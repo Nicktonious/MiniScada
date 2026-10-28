@@ -8,37 +8,31 @@ import type { DigitalChannelType, AnalogChannelType } from './config';
 export type TelemetryQuality = 'GOOD' | 'BAD' | 'COMM_FAILURE';
 
 export type DeviceConnectionStatus =
-  | 'connected'
-  | 'disconnected'
-  | 'connecting'
-  | 'error'
-  | 'ONLINE'
-  | 'OFFLINE'
-  | 'COMM_ERROR';
+    'connected' | 'disconnected' | 'connecting' | 'error' | 'ONLINE' | 'OFFLINE' | 'COMM_ERROR';
 
 /** Состояние цифрового канала (DI/DO) в рантайме */
 export interface IDigitalChannelState {
-  readonly channel_id: string;
-  readonly type: DigitalChannelType;
-  readonly value: boolean | null;
-  readonly raw_value?: number | boolean | null;
-  readonly engineering_value?: boolean | null;
-  readonly quality: TelemetryQuality;
-  readonly timestamp?: string; // ISO 8601
+    readonly channel_id: string;
+    readonly type: DigitalChannelType;
+    readonly value: boolean | null;
+    readonly raw_value?: number | boolean | null;
+    readonly engineering_value?: boolean | null;
+    readonly quality: TelemetryQuality;
+    readonly timestamp?: string; // ISO 8601
 }
 
 /** Состояние аналогового канала (AI) в рантайме */
 export interface IAnalogChannelState {
-  readonly channel_id: string;
-  readonly type: AnalogChannelType;
-  readonly raw_value?: number | null;
-  readonly value?: number | null;
-  readonly engineering_value: number | null;
-  readonly unit?: string;
-  readonly quality: TelemetryQuality;
-  readonly timestamp?: string; // ISO 8601
-  readonly k?: number;
-  readonly b?: number;
+    readonly channel_id: string;
+    readonly type: AnalogChannelType;
+    readonly raw_value?: number | null;
+    readonly value?: number | null;
+    readonly engineering_value: number | null;
+    readonly unit?: string;
+    readonly quality: TelemetryQuality;
+    readonly timestamp?: string; // ISO 8601
+    readonly k?: number;
+    readonly b?: number;
 }
 
 export type IChannelState = IDigitalChannelState | IAnalogChannelState;
@@ -47,17 +41,17 @@ export type IChannelState = IDigitalChannelState | IAnalogChannelState;
  * Пакет телеметрии отдельного канала (нормализованная запись в useTelemetryStore)
  */
 export interface IChannelTelemetry {
-  readonly channel_id: string;
-  readonly name?: string;
-  readonly type?: DigitalChannelType | AnalogChannelType;
-  readonly timestamp?: string; // ISO 8601
-  readonly value?: number | boolean | null;
-  readonly raw_value?: number | boolean | null;
-  readonly engineering_value?: number | boolean | null;
-  readonly unit?: string;
-  readonly k?: number;
-  readonly b?: number;
-  readonly quality?: TelemetryQuality;
+    readonly channel_id: string;
+    readonly name?: string;
+    readonly type?: DigitalChannelType | AnalogChannelType;
+    readonly timestamp?: string; // ISO 8601
+    readonly value?: number | boolean | null;
+    readonly raw_value?: number | boolean | null;
+    readonly engineering_value?: number | boolean | null;
+    readonly unit?: string;
+    readonly k?: number;
+    readonly b?: number;
+    readonly quality?: TelemetryQuality;
 }
 
 export type ChannelTelemetry = IChannelTelemetry;
@@ -66,45 +60,45 @@ export type ChannelTelemetry = IChannelTelemetry;
  * Рантайм-метаданные и статус устройства в хранилище useTelemetryStore
  */
 export interface IDeviceRuntimeInfo {
-  readonly device_id: string;
-  readonly name?: string;
-  readonly status: DeviceConnectionStatus;
-  readonly is_online: boolean;
-  readonly endpoint?: string;
-  readonly last_poll_timestamp?: string | null;
-  readonly error_message?: string | null;
+    readonly device_id: string;
+    readonly name?: string;
+    readonly status: DeviceConnectionStatus;
+    readonly is_online: boolean;
+    readonly endpoint?: string;
+    readonly last_poll_timestamp?: string | null;
+    readonly error_message?: string | null;
 }
 
 /**
  * Агрегированное рантайм-состояние устройства, передаваемое бэкендом в UI
  */
 export interface IDeviceState extends IDeviceRuntimeInfo {
-  /** Карта текущих состояний каналов (ключ - channel_id) */
-  readonly channels: Readonly<Record<string, IChannelState | IChannelTelemetry>>;
+    /** Карта текущих состояний каналов (ключ - channel_id) */
+    readonly channels: Readonly<Record<string, IChannelState | IChannelTelemetry>>;
 }
 
 /** Пакет потокового обновления телеметрии */
 export interface ITelemetryUpdateDTO {
-  readonly event: 'telemetry';
-  readonly device_id: string;
-  readonly timestamp: string;
-  readonly data: readonly IChannelTelemetry[];
+    readonly event: 'telemetry';
+    readonly device_id: string;
+    readonly timestamp: string;
+    readonly data: readonly IChannelTelemetry[];
 }
 
 /** Событие изменения статуса связи с устройством */
 export interface IDeviceStatusDTO {
-  readonly event: 'device_status';
-  readonly device_id: string;
-  readonly is_online: boolean;
-  readonly status: DeviceConnectionStatus;
-  readonly timestamp: string;
-  readonly error?: string | null;
+    readonly event: 'device_status';
+    readonly device_id: string;
+    readonly is_online: boolean;
+    readonly status: DeviceConnectionStatus;
+    readonly timestamp: string;
+    readonly error?: string | null;
 }
 
 export type ITelemetryMessage = ITelemetryUpdateDTO | IDeviceStatusDTO;
 
 /** Команда оператора на запись значения в канал (DO) */
 export interface IWriteChannelCommand {
-  readonly channel_id: string;
-  readonly value: boolean | number;
+    readonly channel_id: string;
+    readonly value: boolean | number;
 }

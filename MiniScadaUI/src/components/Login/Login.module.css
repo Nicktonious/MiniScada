@@ -1,96 +1,96 @@
 /* Центрируем форму по центру доступной области */
 .container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
 }
 
 /* Минималистичная карточка формы */
 .form {
-  width: 100%;
-  max-width: 320px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 24px;
-  border: 1px solid var(--border, #e5e4e7);
-  border-radius: 8px;
-  background-color: var(--bg, #ffffff);
-  box-shadow: var(--shadow, 0 4px 6px -1px rgba(0, 0, 0, 0.05));
+    width: 100%;
+    max-width: 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    border: 1px solid var(--border, #e5e4e7);
+    border-radius: 8px;
+    background-color: var(--bg, #ffffff);
+    box-shadow: var(--shadow, 0 4px 6px -1px rgba(0, 0, 0, 0.05));
 }
 
 .title {
-  margin: 0 0 4px 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text-h, #111827);
-  text-align: center;
+    margin: 0 0 4px 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-h, #111827);
+    text-align: center;
 }
 
 /* Блок для вывода сообщений об ошибках */
 .error {
-  padding: 8px 12px;
-  font-size: 13px;
-  color: var(--status-offline-text, #b91c1c);
-  background-color: var(--status-offline-bg, #fee2e2);
-  border: 1px solid var(--status-offline-border, #fca5a5);
-  border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--status-offline-text, #b91c1c);
+    background-color: var(--status-offline-bg, #fee2e2);
+    border: 1px solid var(--status-offline-border, #fca5a5);
+    border-radius: 6px;
 }
 
 /* Группа поля ввода: метка (label) над инпутом */
 .inputGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
 }
 
 .label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text, #6b6375);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text, #6b6375);
 }
 
 .input {
-  height: 38px;
-  padding: 0 10px;
-  font-size: 14px;
-  font-family: inherit;
-  border: 1px solid var(--border, #e5e4e7);
-  border-radius: 6px;
-  background-color: transparent;
-  color: var(--text-h, #111827);
-  box-sizing: border-box;
-  transition: border-color 0.15s ease;
+    height: 38px;
+    padding: 0 10px;
+    font-size: 14px;
+    font-family: inherit;
+    border: 1px solid var(--border, #e5e4e7);
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--text-h, #111827);
+    box-sizing: border-box;
+    transition: border-color 0.15s ease;
 }
 
 /* Выделение поля при активном фокусе */
 .input:focus {
-  outline: none;
-  border-color: var(--accent, #aa3bff);
+    outline: none;
+    border-color: var(--accent, #aa3bff);
 }
 
 /* Кнопка отправки формы */
 .submitBtn {
-  height: 38px;
-  margin-top: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  font-family: inherit;
-  color: #ffffff;
-  background-color: var(--accent, #aa3bff);
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
+    height: 38px;
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    color: #ffffff;
+    background-color: var(--accent, #aa3bff);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
 }
 
 .submitBtn:hover:not(:disabled) {
-  opacity: 0.9;
+    opacity: 0.9;
 }
 
 .submitBtn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+    opacity: 0.6;
+    cursor: not-allowed;
 }
