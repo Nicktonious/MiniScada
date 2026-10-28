@@ -28,20 +28,7 @@ export function calculateDevicesSummary(
         }
 
         const runtimeState = devicesRuntime[dev.device_id];
-        if (
-            isEnabled &&
-            isDeviceOnlineState(
-                isConnected,
-                runtimeState
-                    ? {
-                          ...runtimeState,
-                          device_id: dev.device_id,
-                          status: 'connected',
-                          is_online: Boolean(runtimeState.is_online),
-                      }
-                    : undefined,
-            )
-        ) {
+        if (isEnabled && isDeviceOnlineState(isConnected, runtimeState)) {
             onlineDevicesCount += 1;
         }
         if (Array.isArray(dev.channels)) {

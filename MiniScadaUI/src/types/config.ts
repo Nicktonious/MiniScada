@@ -131,17 +131,17 @@ export interface IAnalogChannel extends IBaseChannel {
 }
 
 export type IChannel = IDigitalChannel | IAnalogChannel;
-export type ChannelConfig = IChannel;
 
 export interface IDeviceConfig {
-    readonly schema_version: '1.0';
+    readonly schema_version?: string;
     readonly device_id: string;
     readonly name: string;
     readonly description?: string;
     readonly slave_id: number;
-    readonly connection: Readonly<ConnectionConfig>;
+    readonly enabled?: boolean;
+    readonly connection?: Readonly<ConnectionConfig>;
+    readonly tcp?: Readonly<ModbusTcpSettings>;
+    readonly rtu?: Readonly<ModbusRtuSettings>;
     readonly polling?: Readonly<PollingConfig>;
     readonly channels: readonly IChannel[];
 }
-
-export type ModbusDeviceConfig = IDeviceConfig;

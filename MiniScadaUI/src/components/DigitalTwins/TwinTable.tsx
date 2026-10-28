@@ -59,7 +59,7 @@ function TwinRow({
 
         const isConfigEnabled = isDeviceConfigEnabled(devCfg);
         const runtimeDev = telemetryDevices[ch.device_id];
-        const isOnline = isConfigEnabled && isDeviceOnlineState(runtimeDev, isConnected);
+        const isOnline = isConfigEnabled && isDeviceOnlineState(isConnected, runtimeDev);
         if (isOnline) {
             onlineCount += 1;
         }

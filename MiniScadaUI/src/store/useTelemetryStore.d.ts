@@ -15,7 +15,7 @@ export declare const useTelemetryStore: UseBoundStore<StoreApi<ITelemetryStoreSt
 
 export declare function isDeviceOnlineState(
     isConnected: boolean,
-    deviceState?: IDeviceRuntimeInfo,
+    deviceState?: { readonly is_online?: boolean } | null,
 ): boolean;
 
 export declare function useIsConnected(): boolean;

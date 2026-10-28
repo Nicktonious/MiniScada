@@ -61,15 +61,6 @@
     color: var(--accent, #aa3bff);
 }
 
-/* Сетка карточек устройств на CSS Grid */
-.grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: 20px;
-    width: 100%;
-    box-sizing: border-box;
-}
-
 .emptyState {
     padding: 48px 24px;
     text-align: center;
@@ -91,11 +82,4 @@
 .emptyText {
     font-size: 14px;
     max-width: 400px;
-}
-
-@media (max-width: 768px) {
-    .grid {
-        grid-template-columns: 1fr;
-        gap: 16px;
-    }
 }

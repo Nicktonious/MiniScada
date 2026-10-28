@@ -1,0 +1,37 @@
+.statusBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+}
+
+.statusOnline {
+    color: var(--status-online-text, #15803d);
+    background-color: var(--status-online-bg, #dcfce7);
+    border: 1px solid var(--status-online-border, #86efac);
+}
+
+.statusOffline {
+    color: var(--status-offline-text, #b91c1c);
+    background-color: var(--status-offline-bg, #fee2e2);
+    border: 1px solid var(--status-offline-border, #fca5a5);
+}
+
+.statusDisabled {
+    color: var(--text, #6b6375);
+    background-color: var(--code-bg, #f4f3ec);
+    border: 1px solid var(--border, #e5e4e7);
+}
+
+.statusDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+}

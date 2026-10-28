@@ -1,82 +1,23 @@
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { useDevicesSummary } from '../../hooks/useDevicesSummary';
-import { isDeviceConfigEnabled, type IDeviceConfigCompat } from '../../utils/deviceAdapter';
+import { useDevices } from '../../store/useDeviceConfigStore';
+import { isDeviceConfigEnabled } from '../../utils/deviceAdapter';
 import DeviceConfigPanel from '../DeviceConfigPanel/DeviceConfigPanel';
 import DeviceModal from '../DeviceModal/DeviceModal';
 import DeviceTable from '../DeviceTable/DeviceTable';
+import { DevicesViewProvider, useDevicesView } from './DevicesViewContext';
 import styles from './DeviceOverview.module.css';
 
-export interface IDeviceOverviewProps {
-    /** Список конфигураций устройств */
-    readonly devices?: readonly IDeviceConfigCompat[];
-    /** Опциональный обработчик переключения дискретного выхода (DO) */
-    readonly onChannelToggle?: (channelId: string, nextValue: boolean) => void;
-    /** Обработчик импорта (открытия) новых JSON-конфигураций устройств */
-    readonly onImportConfigs?: (
-        configs: readonly IDeviceConfigCompat[],
-        replace: boolean,
-    ) => Promise<void> | void;
-    /** Обработчик включения/выключения выбранных конфигураций устройств */
-    readonly onSetDevicesEnabled?: (
-        deviceIds: readonly string[],
-        enabled: boolean,
-    ) => Promise<void> | void;
-    /** Обработчик сохранения отредактированной конфигурации устройства через REST API */
-    readonly onUpdateDeviceConfig?: (
-        deviceId: string,
-        updatedDevice: IDeviceConfigCompat,
-    ) => Promise<void> | void;
-}
-
-/**
- * Вкладка «Устройства» (DeviceOverview).
- * Отображает панель работы с конфигурациями (импорт/открытие, выключение выбранных конфигов),
- * сводную статистику, таблицу источников Modbus и модальное окно `DeviceModal` с `DeviceCard`
- * при выборе пунктов «Подробнее» или «Редактировать».
- */
-function DeviceOverview({
-    devices = [],
-    onChannelToggle,
-    onImportConfigs,
-    onSetDevicesEnabled,
-    onUpdateDeviceConfig,
-}: IDeviceOverviewProps) {
-    const [hideDisabledCards, setHideDisabledCards] = useState(false);
-    const [modalState, setModalState] = useState<{
-        readonly deviceId: string;
-        readonly mode: 'details' | 'edit';
-    } | null>(null);
-
-    const safeDevices: readonly IDeviceConfigCompat[] = Array.isArray(devices) ? devices : [];
+function DeviceOverviewContent() {
+    const devices = useDevices();
+    const { hideDisabled } = useDevicesView();
 
     const { totalDevices, enabledDevicesCount, onlineDevicesCount, totalChannels } =
-        useDevicesSummary(safeDevices);
+        useDevicesSummary(devices);
 
-    const visibleDevices = hideDisabledCards
-        ? safeDevices.filter((dev) => isDeviceConfigEnabled(dev))
-        : safeDevices;
-
-    const activeModalDevice = modalState
-        ? (safeDevices.find((dev) => dev?.device_id === modalState.deviceId) ?? null)
-        : null;
-
-    const handleToggleSingleDeviceEnabled = onSetDevicesEnabled
-        ? (deviceId: string, enabled: boolean) => {
-              void onSetDevicesEnabled([deviceId], enabled);
-          }
-        : undefined;
-
-    const handleOpenDetails = (deviceId: string) => {
-        setModalState({ deviceId, mode: 'details' });
-    };
-
-    const handleOpenEdit = (deviceId: string) => {
-        setModalState({ deviceId, mode: 'edit' });
-    };
-
-    const handleCloseModal = () => {
-        setModalState(null);
-    };
+    const visibleDevices = hideDisabled
+        ? devices.filter((dev) => isDeviceConfigEnabled(dev))
+        : devices;
 
     return (
         <div className={styles.container}>
@@ -108,48 +49,40 @@ function DeviceOverview({
                 </div>
             </header>
 
-            {/* Панель управления конфигурациями устройств (импорт/открытие, выбор и отключение) */}
-            <DeviceConfigPanel
-                devices={safeDevices}
-                hideDisabledCards={hideDisabledCards}
-                onToggleHideDisabledCards={setHideDisabledCards}
-                onImportConfigs={onImportConfigs}
-                onSetDevicesEnabled={onSetDevicesEnabled}
-            />
+            <DeviceConfigPanel />
 
-            {/* Таблица источников Modbus */}
             {visibleDevices.length > 0 ? (
-                <DeviceTable
-                    devices={visibleDevices}
-                    onOpenDetails={handleOpenDetails}
-                    onOpenEdit={handleOpenEdit}
-                    onToggleDeviceEnabled={handleToggleSingleDeviceEnabled}
-                />
+                <DeviceTable devices={visibleDevices} />
             ) : (
                 <div className={styles.emptyState}>
                     <div className={styles.emptyTitle}>
-                        {safeDevices.length > 0 && hideDisabledCards
+                        {devices.length > 0 && hideDisabled
                             ? 'Все конфигурации устройств сейчас выключены'
                             : 'Нет подключенных устройств'}
                     </div>
                     <div className={styles.emptyText}>
-                        {safeDevices.length > 0 && hideDisabledCards
-                            ? 'Включите нужные конфигурации в панели выше или снимите галочку «Скрывать выключенные карточки».'
+                        {devices.length > 0 && hideDisabled
+                            ? 'Включите нужные конфигурации в панели выше или снимите галочку «Скрывать выключенные устройства».'
                             : 'Импортируйте JSON-конфигурацию устройства с помощью кнопки «Импорт / Открыть JSON…» выше.'}
                     </div>
                 </div>
             )}
 
-            {/* Большая модалка с DeviceCard (открывается по кнопкам «Подробнее» и «Редактировать») */}
-            <DeviceModal
-                device={activeModalDevice}
-                initialMode={modalState?.mode ?? 'details'}
-                onClose={handleCloseModal}
-                onChannelToggle={onChannelToggle}
-                onToggleDeviceEnabled={handleToggleSingleDeviceEnabled}
-                onSaveDeviceConfig={onUpdateDeviceConfig}
-            />
+            <DeviceModal />
         </div>
+    );
+}
+
+/**
+ * Вкладка «Устройства» (DeviceOverview).
+ * Оборачивает представление в `DevicesViewProvider` и берет конфигурации из `useDeviceConfigStore`
+ * без каскадного проброса пропсов.
+ */
+function DeviceOverview() {
+    return (
+        <DevicesViewProvider>
+            <DeviceOverviewContent />
+        </DevicesViewProvider>
     );
 }
 

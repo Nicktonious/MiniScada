@@ -1,38 +1,18 @@
 import { useEffect, useId, useRef, type MouseEvent } from 'react';
-import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
+import { useDeviceById } from '../../store/useDeviceConfigStore';
 import DeviceCard from '../DeviceCard/DeviceCard';
+import { useDevicesView } from '../DeviceOverview/DevicesViewContext';
 import styles from './DeviceModal.module.css';
-
-export interface IDeviceModalProps {
-    /** Открытое в модалке устройство (null, если модалка закрыта) */
-    readonly device: IDeviceConfigCompat | null;
-    /** Начальный режим отображения карточки: просмотр ('details') или редактирование ('edit') */
-    readonly initialMode?: 'details' | 'edit';
-    /** Закрытие модального окна */
-    readonly onClose: () => void;
-    /** Обработчик переключения дискретного выхода (DO) */
-    readonly onChannelToggle?: (channelId: string, nextValue: boolean) => void;
-    /** Обработчик включения/выключения опроса устройства */
-    readonly onToggleDeviceEnabled?: (deviceId: string, enabled: boolean) => void;
-    /** Обработчик сохранения отредактированной конфигурации устройства через REST API */
-    readonly onSaveDeviceConfig?: (
-        deviceId: string,
-        updatedDevice: IDeviceConfigCompat,
-    ) => Promise<void> | void;
-}
 
 /**
  * Большое модальное окно на базе нативного `<dialog closedby="any">` для работы
- * с карточкой конкретного Modbus-источника (`DeviceCard`) и десятками его каналов.
+ * с карточкой конкретного Modbus-источника (`DeviceCard`).
+ * Получает активное устройство из `useDevicesView()` + `useDeviceById()` без транзитного проброса пропсов.
  */
-export default function DeviceModal({
-    device,
-    initialMode = 'details',
-    onClose,
-    onChannelToggle,
-    onToggleDeviceEnabled,
-    onSaveDeviceConfig,
-}: IDeviceModalProps) {
+export default function DeviceModal() {
+    const { activeModal, closeModal } = useDevicesView();
+    const device = useDeviceById(activeModal?.deviceId);
+
     const dialogRef = useRef<HTMLDialogElement | null>(null);
     const titleId = useId();
 
@@ -80,7 +60,7 @@ export default function DeviceModal({
             closedby="any"
             aria-labelledby={titleId}
             className={styles.dialog}
-            onClose={onClose}
+            onClose={closeModal}
             onClick={handleDialogClick}
         >
             <div className={styles.modalShell}>
@@ -102,14 +82,7 @@ export default function DeviceModal({
                 </div>
 
                 <div className={styles.modalBody}>
-                    <DeviceCard
-                        key={`${device.device_id}-${initialMode}`}
-                        device={device}
-                        initialEditing={initialMode === 'edit'}
-                        onChannelToggle={onChannelToggle}
-                        onToggleDeviceEnabled={onToggleDeviceEnabled}
-                        onSaveDeviceConfig={onSaveDeviceConfig}
-                    />
+                    <DeviceCard device={device} />
                 </div>
             </div>
         </dialog>

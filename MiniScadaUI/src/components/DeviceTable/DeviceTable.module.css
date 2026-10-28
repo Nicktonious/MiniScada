@@ -77,7 +77,6 @@
     vertical-align: middle;
 }
 
-/* Колонка 1: Имя / Alias */
 .cellName {
     display: flex;
     flex-direction: column;
@@ -109,7 +108,6 @@
     line-height: 1.35;
 }
 
-/* Колонка 2: Протокол и эндпоинт */
 .cellEndpoint {
     white-space: nowrap;
 }
@@ -140,7 +138,6 @@
     color: var(--text, #6b6375);
 }
 
-/* Колонка 3: ID */
 .cellId {
     white-space: nowrap;
 }
@@ -154,7 +151,6 @@
     color: var(--text-h, #111827);
 }
 
-/* Колонка 4: Число каналов */
 .cellChannels {
     white-space: nowrap;
 }
@@ -172,143 +168,12 @@
     color: var(--text, #6b6375);
 }
 
-/* Колонка 5: Статус */
 .cellStatus {
     white-space: nowrap;
 }
 
-.statusBadge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    font-size: 11px;
-    font-weight: 600;
-    border-radius: 20px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    white-space: nowrap;
-}
-
-.statusOnline {
-    color: var(--status-online-text, #15803d);
-    background-color: var(--status-online-bg, #dcfce7);
-    border: 1px solid var(--status-online-border, #86efac);
-}
-
-.statusOffline {
-    color: var(--status-offline-text, #b91c1c);
-    background-color: var(--status-offline-bg, #fee2e2);
-    border: 1px solid var(--status-offline-border, #fca5a5);
-}
-
-.statusDisabled {
-    color: var(--text, #6b6375);
-    background-color: var(--code-bg, #f4f3ec);
-    border: 1px solid var(--border, #e5e4e7);
-}
-
-.statusDot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: currentColor;
-}
-
-/* Колонка 6: Кнопка троеточия и выпадающее меню */
 .cellActions {
     text-align: right;
     width: 48px;
     position: relative;
-}
-
-.menuContainer {
-    position: relative;
-    display: inline-block;
-}
-
-.kebabBtn {
-    width: 32px;
-    height: 32px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    line-height: 1;
-    font-weight: 700;
-    color: var(--text, #6b6375);
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    cursor: pointer;
-    transition:
-        background-color 0.15s ease,
-        color 0.15s ease,
-        border-color 0.15s ease;
-}
-
-.kebabBtn:hover,
-.kebabBtnActive {
-    color: var(--text-h, #111827);
-    background-color: var(--code-bg, #f4f3ec);
-    border-color: var(--border, #e5e4e7);
-}
-
-.kebabBtn:focus-visible {
-    outline: 2px solid var(--accent, #aa3bff);
-    outline-offset: 2px;
-}
-
-.dropdownMenu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 4px);
-    z-index: 40;
-    min-width: 168px;
-    padding: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    background-color: var(--bg, #ffffff);
-    border: 1px solid var(--border, #e5e4e7);
-    border-radius: 10px;
-    box-shadow: var(--shadow, 0 10px 15px -3px rgba(0, 0, 0, 0.12));
-    text-align: left;
-}
-
-.menuItem {
-    width: 100%;
-    padding: 8px 12px;
-    font-size: 13px;
-    font-weight: 500;
-    font-family: inherit;
-    color: var(--text-h, #111827);
-    background: transparent;
-    border: none;
-    border-radius: 6px;
-    text-align: left;
-    cursor: pointer;
-    transition:
-        background-color 0.12s ease,
-        color 0.12s ease;
-}
-
-.menuItem:hover {
-    background-color: var(--social-bg, rgba(244, 243, 236, 0.7));
-}
-
-.menuItemDanger {
-    color: var(--status-offline-text, #b91c1c);
-}
-
-.menuItemDanger:hover {
-    background-color: var(--status-offline-bg, #fee2e2);
-}
-
-.menuItemSuccess {
-    color: var(--status-online-text, #15803d);
-}
-
-.menuItemSuccess:hover {
-    background-color: var(--status-online-bg, #dcfce7);
 }

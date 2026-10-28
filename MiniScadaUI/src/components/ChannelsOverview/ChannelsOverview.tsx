@@ -8,6 +8,7 @@ import {
     useIsConnected,
     useTelemetryStore,
 } from '../../store/useTelemetryStore';
+import { useDevices } from '../../store/useDeviceConfigStore';
 import type { ChannelType, IChannel } from '../../types';
 import { cn } from '../../utils/cn';
 import { isDeviceConfigEnabled, type IDeviceConfigCompat } from '../../utils/deviceAdapter';
@@ -225,7 +226,8 @@ const ChannelTableRow = memo(function ChannelTableRow({
  * Отображает сводную таблицу всех каналов всех источников (без редактирования)
  * с поддержкой фильтрации и группировки по источникам, типу канала и статусу (Вкл/Выкл + Online/Offline).
  */
-function ChannelsOverview({ devices = [] }: IChannelsOverviewProps) {
+function ChannelsOverview({ devices }: IChannelsOverviewProps) {
+    const storeDevices = useDevices();
     const [sourceFilter, setSourceFilter] = useState<string>('ALL');
     const [typeFilter, setTypeFilter] = useState<'ALL' | ChannelType>('ALL');
     const [powerFilter, setPowerFilter] = useState<ConfigPowerFilter>('all');
@@ -238,8 +240,8 @@ function ChannelsOverview({ devices = [] }: IChannelsOverviewProps) {
     const channelsRuntime = useTelemetryStore((state) => state.channels);
 
     const safeDevices: readonly IDeviceConfigCompat[] = useMemo(
-        () => (Array.isArray(devices) ? devices : []),
-        [devices],
+        () => (Array.isArray(devices) ? devices : storeDevices),
+        [devices, storeDevices],
     );
 
     // Формируем плоский список всех каналов с вычисленным статусом (Вкл/Выкл + Online/Offline)

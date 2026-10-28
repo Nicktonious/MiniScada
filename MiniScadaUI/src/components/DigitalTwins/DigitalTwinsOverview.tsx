@@ -8,6 +8,7 @@ import {
     upsertDigitalTwinOnBackend,
 } from '../../services/digitalTwinService';
 import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
+import { useDevices } from '../../store/useDeviceConfigStore';
 import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
 import TwinConfigPanel from './TwinConfigPanel';
 import TwinModal from './TwinModal';
@@ -18,7 +19,9 @@ export interface DigitalTwinsOverviewProps {
     readonly devices?: readonly IDeviceConfigCompat[];
 }
 
-export default function DigitalTwinsOverview({ devices = [] }: DigitalTwinsOverviewProps) {
+export default function DigitalTwinsOverview({ devices: propDevices }: DigitalTwinsOverviewProps) {
+    const storeDevices = useDevices();
+    const devices = propDevices ?? storeDevices;
     const [twins, setTwins] = useState<readonly IDigitalTwin[]>(initialDigitalTwins);
     const [searchQuery, setSearchQuery] = useState('');
     const [typeFilter, setTypeFilter] = useState<string>('ALL');
