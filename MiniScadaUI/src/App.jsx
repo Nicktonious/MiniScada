@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Layout from './components/Layout/Layout';
 import DeviceOverview from './components/DeviceOverview/DeviceOverview';
+import ChannelsOverview from './components/ChannelsOverview/ChannelsOverview';
 import { initialDevices } from './data/mockDevices';
 import { initTelemetryService } from './services/TelemetryHandler';
 import {
@@ -116,6 +117,8 @@ export default function App() {
           onUpdateDeviceConfig={handleUpdateDeviceConfig}
         />
       )}
+
+      {activeTab === 'channels' && <ChannelsOverview devices={devices} />}
 
       {activeTab === 'monitoring' && (
         <div style={{ textAlign: 'center', padding: '64px 20px', color: 'var(--text)' }}>

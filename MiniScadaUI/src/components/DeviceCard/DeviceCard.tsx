@@ -21,6 +21,8 @@ import styles from './DeviceCard.module.css';
 export interface IDeviceCardProps {
   /** Статическая конфигурация устройства */
   readonly device: IDeviceConfigCompat;
+  /** Открыть карточку сразу в режиме редактирования каналов */
+  readonly initialEditing?: boolean;
   /** Опциональный обработчик переключения дискретного выхода (DO) */
   readonly onChannelToggle?: (channelId: string, nextValue: boolean) => void;
   /** Опциональный обработчик включения/выключения конфигурации устройства */
@@ -42,11 +44,12 @@ export interface IDeviceCardProps {
  */
 function DeviceCard({
   device,
+  initialEditing = false,
   onChannelToggle,
   onToggleDeviceEnabled,
   onSaveDeviceConfig,
 }: IDeviceCardProps) {
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(initialEditing);
   const deviceId = device?.device_id;
 
   const isConnected = useIsConnected();

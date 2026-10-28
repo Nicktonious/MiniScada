@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 import pathlib
 from typing import Any, Dict, Iterable, List, Optional, Set, Union
@@ -35,7 +34,8 @@ class ConfigManager:
     
     Загружает конфигурации через репозиторий (JSON-файлы или БД), валидирует их
     через Pydantic, поддерживает динамический импорт, переключение активности
-    и редактирование параметров устройств и каналов с сохранением в репозиторий.
+    и полное редактирование параметров устройств и каналов (добавление, удаление,
+    смена типа канала, адреса, alias, единицы измерения, скрытие) с сохранением в репозиторий.
     """
 
     def __init__(
@@ -135,7 +135,9 @@ class ConfigManager:
         persist: bool = True,
     ) -> Optional[DeviceDTO]:
         """
-        Обновляет конфигурацию устройства и его каналов (alias, адреса, единицы измерения, скрытие канала)
+        Полностью обновляет конфигурацию устройства и список его каналов
+        (поддерживает добавление новых каналов, удаление существующих, смену типа DI/DO/AI,
+        изменение alias, адресов регистров, единиц измерения, диапазонов, коэффициентов и скрытия)
         и сохраняет изменения через репозиторий (в JSON-файл или БД).
         """
         target_idx: Optional[int] = None
@@ -158,57 +160,50 @@ class ConfigManager:
             else existing_dev.enabled
         )
 
-        # Обновление каналов (если переданы)
+        # Обновление параметров TCP (если переданы)
+        new_tcp = existing_dev.tcp
+        tcp_patch = None
+        if isinstance(update_payload.get("tcp"), dict):
+            tcp_patch = update_payload["tcp"]
+        elif (
+            isinstance(update_payload.get("connection"), dict)
+            and isinstance(update_payload["connection"].get("tcp"), dict)
+        ):
+            tcp_patch = update_payload["connection"]["tcp"]
+
+        if tcp_patch is not None:
+            new_tcp = TcpEndpointDTO(
+                host=str(tcp_patch.get("host", existing_dev.tcp.host)).strip() or existing_dev.tcp.host,
+                port=int(tcp_patch.get("port", existing_dev.tcp.port)),
+                timeout_ms=int(tcp_patch.get("timeout_ms", existing_dev.tcp.timeout_ms)),
+            )
+
+        # Полное обновление списка каналов (с поддержкой добавления, удаления и смены типа)
         updated_channels: List[ChannelDTO] = list(existing_dev.channels)
         incoming_channels = update_payload.get("channels")
 
         if isinstance(incoming_channels, list):
-            incoming_by_id: Dict[str, Dict[str, Any]] = {}
-            for ch_item in incoming_channels:
-                if isinstance(ch_item, dict) and isinstance(ch_item.get("channel_id"), str):
-                    incoming_by_id[ch_item["channel_id"]] = ch_item
-
+            existing_by_id: Dict[str, ChannelDTO] = {
+                ch.channel_id: ch for ch in existing_dev.channels
+            }
+            seen_ids: Set[str] = set()
             next_channels: List[ChannelDTO] = []
-            for ch_dto in existing_dev.channels:
-                patch = incoming_by_id.get(ch_dto.channel_id)
-                if not patch:
-                    next_channels.append(ch_dto)
+
+            for ch_item in incoming_channels:
+                if not isinstance(ch_item, dict):
                     continue
+                raw_ch_id = ch_item.get("channel_id")
+                if not isinstance(raw_ch_id, str) or not raw_ch_id.strip():
+                    raise ValueError("Каждый канал должен иметь непустой строковый 'channel_id'")
 
-                modbus_patch = patch.get("modbus") if isinstance(patch.get("modbus"), dict) else {}
-                raw_addr = patch.get("address", modbus_patch.get("address", ch_dto.address))
-                new_address = int(raw_addr)
+                ch_id = raw_ch_id.strip()
+                if ch_id in seen_ids:
+                    raise ValueError(f"Дублирующийся идентификатор канала: '{ch_id}'")
+                seen_ids.add(ch_id)
 
-                raw_alias = patch.get("alias", ch_dto.alias)
-                new_alias = str(raw_alias).strip() if raw_alias is not None and str(raw_alias).strip() else None
-
-                pr_patch = patch.get("physical_range") if isinstance(patch.get("physical_range"), dict) else {}
-                raw_unit = patch.get("unit", pr_patch.get("unit", ch_dto.unit))
-                new_unit = str(raw_unit).strip() if raw_unit is not None else ch_dto.unit
-
-                new_hidden = (
-                    bool(patch["hidden"])
-                    if "hidden" in patch and isinstance(patch["hidden"], bool)
-                    else ch_dto.hidden
-                )
-
-                new_physical_range = ch_dto.physical_range
-                if new_physical_range is not None and new_unit is not None:
-                    new_physical_range = new_physical_range.model_copy(update={"unit": new_unit})
-
-                updated_ch = ChannelDTO(
-                    channel_id=ch_dto.channel_id,
-                    name=str(patch.get("name", ch_dto.name)).strip() or ch_dto.name,
-                    alias=new_alias,
-                    type=ch_dto.type,
-                    table=str(patch.get("table", modbus_patch.get("table", ch_dto.table))),
-                    address=new_address,
-                    unit=new_unit,
-                    hidden=new_hidden,
-                    physical_range=new_physical_range,
-                    coefficients=ch_dto.coefficients,
-                )
-                next_channels.append(updated_ch)
+                prev_ch = existing_by_id.get(ch_id)
+                parsed_ch = self._build_or_merge_channel_dto(ch_item, prev_ch)
+                next_channels.append(parsed_ch)
 
             updated_channels = next_channels
 
@@ -217,7 +212,7 @@ class ConfigManager:
             name=new_name,
             slave_id=new_slave_id,
             enabled=new_enabled,
-            tcp=existing_dev.tcp,
+            tcp=new_tcp,
             channels=updated_channels,
         )
 
@@ -231,6 +226,151 @@ class ConfigManager:
             self.repository.save_device(updated_dev)
 
         return updated_dev
+
+    @classmethod
+    def _build_or_merge_channel_dto(
+        cls,
+        patch: Dict[str, Any],
+        prev_ch: Optional[ChannelDTO] = None,
+    ) -> ChannelDTO:
+        """
+        Создает новый или обновляет существующий ChannelDTO из входного словаря,
+        корректно обрабатывая смену типа канала (DI / DO / AI).
+        """
+        ch_id = str(patch["channel_id"]).strip()
+        raw_type = patch.get("type", prev_ch.type if prev_ch else "DI")
+        if raw_type not in ("DI", "DO", "AI"):
+            raise ValueError(f"Недопустимый тип канала '{raw_type}' для '{ch_id}' (ожидается DI, DO или AI)")
+        ch_type = str(raw_type)
+
+        type_changed = prev_ch is not None and prev_ch.type != ch_type
+
+        modbus_patch = patch.get("modbus") if isinstance(patch.get("modbus"), dict) else {}
+
+        # Определение таблицы регистров
+        raw_table = patch.get("table") or modbus_patch.get("table")
+        if not raw_table and prev_ch is not None and not type_changed:
+            raw_table = prev_ch.table
+
+        table_str = str(raw_table or "").strip()
+        if ch_type == "DI" and table_str not in ("discrete_inputs", "coils"):
+            table_str = "discrete_inputs"
+        elif ch_type == "DO" and table_str not in ("coils", "discrete_inputs"):
+            table_str = "coils"
+        elif ch_type == "AI" and table_str not in ("input_registers", "holding_registers"):
+            table_str = "input_registers"
+
+        raw_addr = patch.get(
+            "address",
+            modbus_patch.get("address", prev_ch.address if prev_ch else 0),
+        )
+        new_address = int(raw_addr)
+
+        default_name = prev_ch.name if prev_ch else ch_id
+        new_name = str(patch.get("name", default_name)).strip() or ch_id
+
+        raw_alias = patch.get("alias", prev_ch.alias if prev_ch else None)
+        new_alias = str(raw_alias).strip() if raw_alias is not None and str(raw_alias).strip() else None
+
+        new_hidden = (
+            bool(patch["hidden"])
+            if "hidden" in patch and isinstance(patch["hidden"], bool)
+            else (prev_ch.hidden if prev_ch else False)
+        )
+
+        pr_patch = patch.get("physical_range") if isinstance(patch.get("physical_range"), dict) else None
+        raw_unit = patch.get(
+            "unit",
+            pr_patch.get("unit") if pr_patch else (prev_ch.unit if prev_ch else None),
+        )
+        new_unit = str(raw_unit).strip() if raw_unit is not None else None
+
+        # Для дискретных каналов DI/DO очищаем physical_range и coefficients
+        if ch_type in ("DI", "DO"):
+            return ChannelDTO(
+                channel_id=ch_id,
+                name=new_name,
+                alias=new_alias,
+                type=ch_type,  # type: ignore[arg-type]
+                table=table_str,
+                address=new_address,
+                unit=new_unit or None,
+                hidden=new_hidden,
+                physical_range=None,
+                coefficients=None,
+            )
+
+        # Для аналогового канала (AI) формируем physical_range и coefficients
+        prev_pr = prev_ch.physical_range if prev_ch else None
+        if pr_patch is not None:
+            min_val = float(pr_patch.get("min_val", prev_pr.min_val if prev_pr else 0.0))
+            max_val = float(pr_patch.get("max_val", prev_pr.max_val if prev_pr else 100.0))
+            unit_val = new_unit if new_unit is not None else str(pr_patch.get("unit", prev_pr.unit if prev_pr else ""))
+            raw_min = int(pr_patch.get("raw_min", prev_pr.raw_min if prev_pr else 0))
+            raw_max = int(pr_patch.get("raw_max", prev_pr.raw_max if prev_pr else 65535))
+            new_pr = PhysicalRangeDTO(
+                min_val=min_val,
+                max_val=max_val,
+                unit=unit_val,
+                raw_min=raw_min,
+                raw_max=raw_max,
+            )
+        elif prev_pr is not None:
+            new_pr = (
+                prev_pr.model_copy(update={"unit": new_unit})
+                if new_unit is not None
+                else prev_pr
+            )
+        else:
+            new_pr = PhysicalRangeDTO(
+                min_val=0.0,
+                max_val=100.0,
+                unit=new_unit or "",
+                raw_min=0,
+                raw_max=65535,
+            )
+
+        coeffs_patch = patch.get("coefficients") if isinstance(patch.get("coefficients"), dict) else None
+        prev_coeffs = prev_ch.coefficients if prev_ch else None
+        if coeffs_patch is not None and "k" in coeffs_patch and "b" in coeffs_patch:
+            k_info = coeffs_patch["k"] if isinstance(coeffs_patch["k"], dict) else {}
+            b_info = coeffs_patch["b"] if isinstance(coeffs_patch["b"], dict) else {}
+            prev_k = prev_coeffs.k if prev_coeffs else None
+            prev_b = prev_coeffs.b if prev_coeffs else None
+            new_coeffs = AICoefficientsDTO(
+                k=AICoefficientDTO(
+                    table=str(k_info.get("table", prev_k.table if prev_k else "holding_registers")),
+                    address=int(k_info.get("address", prev_k.address if prev_k else 100)),
+                    data_type=str(k_info.get("data_type", prev_k.data_type if prev_k else "float32")),
+                    default_value=float(k_info.get("default_value", prev_k.default_value if prev_k else 1.0)),
+                ),
+                b=AICoefficientDTO(
+                    table=str(b_info.get("table", prev_b.table if prev_b else "holding_registers")),
+                    address=int(b_info.get("address", prev_b.address if prev_b else 102)),
+                    data_type=str(b_info.get("data_type", prev_b.data_type if prev_b else "float32")),
+                    default_value=float(b_info.get("default_value", prev_b.default_value if prev_b else 0.0)),
+                ),
+            )
+        elif prev_coeffs is not None:
+            new_coeffs = prev_coeffs
+        else:
+            new_coeffs = AICoefficientsDTO(
+                k=AICoefficientDTO(address=100, default_value=1.0),
+                b=AICoefficientDTO(address=102, default_value=0.0),
+            )
+
+        return ChannelDTO(
+            channel_id=ch_id,
+            name=new_name,
+            alias=new_alias,
+            type="AI",
+            table=table_str,
+            address=new_address,
+            unit=new_pr.unit,
+            hidden=new_hidden,
+            physical_range=new_pr,
+            coefficients=new_coeffs,
+        )
 
     def import_configs(
         self,
@@ -375,85 +515,12 @@ class ConfigManager:
 
             channels_dto: List[ChannelDTO] = []
             for ch in raw.get("channels", []):
-                if not isinstance(ch, dict):
+                if not isinstance(ch, dict) or "channel_id" not in ch:
                     continue
-                modbus_info = ch.get("modbus", {}) if isinstance(ch.get("modbus"), dict) else {}
                 ch_type = ch.get("type")
                 if ch_type not in ("DI", "DO", "AI"):
                     continue
-
-                # Обработка physical_range для AI
-                range_dto = None
-                if "physical_range" in ch and isinstance(ch["physical_range"], dict):
-                    pr = ch["physical_range"]
-                    range_dto = PhysicalRangeDTO(
-                        min_val=float(pr["min_val"]),
-                        max_val=float(pr["max_val"]),
-                        unit=str(pr.get("unit", "")),
-                        raw_min=int(pr.get("raw_min", 0)),
-                        raw_max=int(pr.get("raw_max", 65535)),
-                    )
-
-                # Обработка коэффициентов k и b для AI
-                coeffs_dto = None
-                if "coefficients" in ch and isinstance(ch["coefficients"], dict):
-                    c_dict = ch["coefficients"]
-                    if "k" in c_dict and "b" in c_dict:
-                        k_info = c_dict["k"]
-                        b_info = c_dict["b"]
-                        coeffs_dto = AICoefficientsDTO(
-                            k=AICoefficientDTO(
-                                table=k_info.get("table", "holding_registers"),
-                                address=int(k_info["address"]),
-                                data_type=k_info.get("data_type", "float32"),
-                                default_value=float(k_info.get("default_value", 0.0)),
-                            ),
-                            b=AICoefficientDTO(
-                                table=b_info.get("table", "holding_registers"),
-                                address=int(b_info["address"]),
-                                data_type=b_info.get("data_type", "float32"),
-                                default_value=float(b_info.get("default_value", 0.0)),
-                            ),
-                        )
-
-                table_str = str(modbus_info.get("table") or ch.get("table") or "")
-                if ch_type == "DI" and not table_str:
-                    table_str = "discrete_inputs"
-                elif ch_type == "DO" and not table_str:
-                    table_str = "coils"
-                elif ch_type == "AI" and not table_str:
-                    table_str = "input_registers"
-
-                raw_addr = modbus_info.get("address", ch.get("address", 0))
-                raw_alias = ch.get("alias")
-                alias_str = str(raw_alias).strip() if raw_alias is not None and str(raw_alias).strip() else None
-
-                raw_unit = ch.get("unit")
-                if raw_unit is not None:
-                    unit_str: Optional[str] = str(raw_unit)
-                elif range_dto is not None:
-                    unit_str = range_dto.unit
-                else:
-                    unit_str = None
-
-                if range_dto is not None and unit_str is not None and range_dto.unit != unit_str:
-                    range_dto = range_dto.model_copy(update={"unit": unit_str})
-
-                hidden_flag = bool(ch.get("hidden", False))
-
-                ch_dto = ChannelDTO(
-                    channel_id=ch["channel_id"],
-                    name=ch.get("name", ch["channel_id"]),
-                    alias=alias_str,
-                    type=ch_type,
-                    table=table_str,
-                    address=int(raw_addr),
-                    unit=unit_str,
-                    hidden=hidden_flag,
-                    physical_range=range_dto,
-                    coefficients=coeffs_dto,
-                )
-                channels_dto.append(ch_dto)
+                channels_dto.append(cls._build_or_merge_channel_dto(ch, None))
 
             return DeviceDTO(
                 device_id=raw["device_id"],

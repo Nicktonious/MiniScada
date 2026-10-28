@@ -1,0 +1,70 @@
+.dialog {
+  width: min(920px, 94vw);
+  max-height: 90vh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border, #e5e4e7);
+  border-radius: 16px;
+  background-color: var(--bg, #ffffff);
+  color: var(--text, #6b6375);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.dialog::backdrop {
+  background-color: rgba(8, 6, 13, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.modalShell {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.modalTopBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background-color: var(--social-bg, rgba(244, 243, 236, 0.5));
+  border-bottom: 1px solid var(--border, #e5e4e7);
+}
+
+.modalSubtitle {
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text, #6b6375);
+}
+
+.closeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--text-h, #111827);
+  background-color: var(--bg, #ffffff);
+  border: 1px solid var(--border, #e5e4e7);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.closeBtn:hover {
+  border-color: var(--accent, #aa3bff);
+  color: var(--accent, #aa3bff);
+}
+
+.modalBody {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+}

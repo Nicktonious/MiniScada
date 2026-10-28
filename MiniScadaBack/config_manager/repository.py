@@ -105,18 +105,22 @@ def merge_device_dto_into_raw(
         if effective_unit is not None:
             prev_ch["unit"] = effective_unit
 
-        if ch_dto.physical_range is not None:
-            pr_dict = ch_dto.physical_range.model_dump()
-            if effective_unit is not None:
-                pr_dict["unit"] = effective_unit
-            prev_ch["physical_range"] = pr_dict
-        elif effective_unit is not None and isinstance(prev_ch.get("physical_range"), dict):
-            pr_copy = dict(prev_ch["physical_range"])
-            pr_copy["unit"] = effective_unit
-            prev_ch["physical_range"] = pr_copy
+        if ch_dto.type in ("DI", "DO"):
+            prev_ch.pop("physical_range", None)
+            prev_ch.pop("coefficients", None)
+        else:
+            if ch_dto.physical_range is not None:
+                pr_dict = ch_dto.physical_range.model_dump()
+                if effective_unit is not None:
+                    pr_dict["unit"] = effective_unit
+                prev_ch["physical_range"] = pr_dict
+            elif effective_unit is not None and isinstance(prev_ch.get("physical_range"), dict):
+                pr_copy = dict(prev_ch["physical_range"])
+                pr_copy["unit"] = effective_unit
+                prev_ch["physical_range"] = pr_copy
 
-        if ch_dto.coefficients is not None:
-            prev_ch["coefficients"] = ch_dto.coefficients.model_dump()
+            if ch_dto.coefficients is not None:
+                prev_ch["coefficients"] = ch_dto.coefficients.model_dump()
 
         merged_channels.append(prev_ch)
 

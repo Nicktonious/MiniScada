@@ -124,7 +124,7 @@
 /* Информация о подключении */
 .connectionBox {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px 12px;
   padding: 10px 12px;
   background-color: var(--code-bg, #f4f3ec);
@@ -180,11 +180,11 @@
   gap: 10px 14px;
 }
 
-/* Текстовый список для AI */
+/* Сетка/список для AI (адаптируется под широкую модалку при большом числе каналов) */
 .aiList {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
 }
 
 .emptyHint {
@@ -227,6 +227,43 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.addChannelBar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.editorSelectCompact {
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--text-h, #111827);
+  background-color: var(--bg, #ffffff);
+  border: 1px solid var(--border, #e5e4e7);
+  border-radius: 6px;
+}
+
+.addChannelBtn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--accent, #aa3bff);
+  background-color: var(--accent-bg, rgba(170, 59, 255, 0.1));
+  border: 1px solid var(--accent-border, rgba(170, 59, 255, 0.35));
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.addChannelBtn:hover:not(:disabled) {
+  background-color: rgba(170, 59, 255, 0.18);
 }
 
 .editorError {
@@ -247,8 +284,8 @@
 .editorChannelRow {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  gap: 10px;
+  padding: 12px;
   background-color: var(--social-bg, rgba(244, 243, 236, 0.5));
   border: 1px solid var(--border, #e5e4e7);
   border-radius: 8px;
@@ -263,31 +300,50 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .editorChannelMeta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
-.editorTypeBadge {
-  padding: 1px 6px;
-  font-size: 10px;
+.editorIndex {
+  font-family: var(--mono, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text, #6b6375);
+}
+
+.editorTypeSelect {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 11px;
   font-weight: 700;
   font-family: var(--mono, monospace);
   color: var(--accent, #aa3bff);
   background-color: var(--accent-bg, rgba(170, 59, 255, 0.1));
   border: 1px solid var(--accent-border, rgba(170, 59, 255, 0.3));
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.newBadge {
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--status-online-text, #15803d);
+  background-color: var(--status-online-bg, #dcfce7);
+  border: 1px solid var(--status-online-border, #86efac);
   border-radius: 4px;
 }
 
-.editorChannelId {
-  font-family: var(--mono, monospace);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-h, #111827);
+.editorRowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .hideToggleLabel {
@@ -305,10 +361,44 @@
   cursor: pointer;
 }
 
-.editorFieldsGrid {
+.deleteChannelBtn {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  font-family: inherit;
+  color: var(--status-offline-text, #b91c1c);
+  background-color: transparent;
+  border: 1px solid var(--status-offline-border, #fca5a5);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.deleteChannelBtn:hover:not(:disabled) {
+  background-color: var(--status-offline-bg, #fee2e2);
+}
+
+.editorFieldsGrid3 {
   display: grid;
-  grid-template-columns: 1.5fr 0.8fr 0.9fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+}
+
+.editorAiParamsBox {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border, #e5e4e7);
+}
+
+@media (max-width: 720px) {
+  .editorFieldsGrid3 {
+    grid-template-columns: 1fr;
+  }
+  .editorAiParamsBox {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .editorField {

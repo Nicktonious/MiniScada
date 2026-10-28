@@ -4,8 +4,9 @@ import {
   isDeviceConfigEnabled,
   type IDeviceConfigCompat,
 } from '../../utils/deviceAdapter';
-import DeviceCard from '../DeviceCard/DeviceCard';
 import DeviceConfigPanel from '../DeviceConfigPanel/DeviceConfigPanel';
+import DeviceModal from '../DeviceModal/DeviceModal';
+import DeviceTable from '../DeviceTable/DeviceTable';
 import styles from './DeviceOverview.module.css';
 
 export interface IDeviceOverviewProps {
@@ -33,7 +34,8 @@ export interface IDeviceOverviewProps {
 /**
  * Вкладка «Устройства» (DeviceOverview).
  * Отображает панель работы с конфигурациями (импорт/открытие, выключение выбранных конфигов),
- * сводную статистику и сетку карточек модулей ввода-вывода.
+ * сводную статистику, таблицу источников Modbus и модальное окно `DeviceModal` с `DeviceCard`
+ * при выборе пунктов «Подробнее» или «Редактировать».
  */
 function DeviceOverview({
   devices = [],
@@ -43,6 +45,10 @@ function DeviceOverview({
   onUpdateDeviceConfig,
 }: IDeviceOverviewProps) {
   const [hideDisabledCards, setHideDisabledCards] = useState(false);
+  const [modalState, setModalState] = useState<{
+    readonly deviceId: string;
+    readonly mode: 'details' | 'edit';
+  } | null>(null);
 
   const safeDevices: readonly IDeviceConfigCompat[] = Array.isArray(devices)
     ? devices
@@ -59,11 +65,27 @@ function DeviceOverview({
     ? safeDevices.filter((dev) => isDeviceConfigEnabled(dev))
     : safeDevices;
 
-  const handleCardToggleEnabled = onSetDevicesEnabled
+  const activeModalDevice = modalState
+    ? safeDevices.find((dev) => dev?.device_id === modalState.deviceId) ?? null
+    : null;
+
+  const handleToggleSingleDeviceEnabled = onSetDevicesEnabled
     ? (deviceId: string, enabled: boolean) => {
         void onSetDevicesEnabled([deviceId], enabled);
       }
     : undefined;
+
+  const handleOpenDetails = (deviceId: string) => {
+    setModalState({ deviceId, mode: 'details' });
+  };
+
+  const handleOpenEdit = (deviceId: string) => {
+    setModalState({ deviceId, mode: 'edit' });
+  };
+
+  const handleCloseModal = () => {
+    setModalState(null);
+  };
 
   return (
     <div className={styles.container}>
@@ -71,7 +93,7 @@ function DeviceOverview({
         <div className={styles.titleArea}>
           <h2 className={styles.title}>Устройства</h2>
           <p className={styles.subtitle}>
-            Сырая конфигурация и текущее состояние модулей ввода-вывода Modbus
+            Сводная таблица источников Modbus и управление конфигурациями
           </p>
         </div>
 
@@ -95,7 +117,7 @@ function DeviceOverview({
         </div>
       </header>
 
-      {/* Панель управления конфигурациями устройств */}
+      {/* Панель управления конфигурациями устройств (импорт/открытие, выбор и отключение) */}
       <DeviceConfigPanel
         devices={safeDevices}
         hideDisabledCards={hideDisabledCards}
@@ -104,26 +126,14 @@ function DeviceOverview({
         onSetDevicesEnabled={onSetDevicesEnabled}
       />
 
+      {/* Таблица источников Modbus */}
       {visibleDevices.length > 0 ? (
-        <section
-          className={styles.grid}
-          aria-label="Список модулей ввода-вывода"
-        >
-          {visibleDevices.map((device) => {
-            if (!device || !device.device_id) {
-              return null;
-            }
-            return (
-              <DeviceCard
-                key={device.device_id}
-                device={device}
-                onChannelToggle={onChannelToggle}
-                onToggleDeviceEnabled={handleCardToggleEnabled}
-                onSaveDeviceConfig={onUpdateDeviceConfig}
-              />
-            );
-          })}
-        </section>
+        <DeviceTable
+          devices={visibleDevices}
+          onOpenDetails={handleOpenDetails}
+          onOpenEdit={handleOpenEdit}
+          onToggleDeviceEnabled={handleToggleSingleDeviceEnabled}
+        />
       ) : (
         <div className={styles.emptyState}>
           <div className={styles.emptyTitle}>
@@ -138,6 +148,16 @@ function DeviceOverview({
           </div>
         </div>
       )}
+
+      {/* Большая модалка с DeviceCard (открывается по кнопкам «Подробнее» и «Редактировать») */}
+      <DeviceModal
+        device={activeModalDevice}
+        initialMode={modalState?.mode ?? 'details'}
+        onClose={handleCloseModal}
+        onChannelToggle={onChannelToggle}
+        onToggleDeviceEnabled={handleToggleSingleDeviceEnabled}
+        onSaveDeviceConfig={onUpdateDeviceConfig}
+      />
     </div>
   );
 }

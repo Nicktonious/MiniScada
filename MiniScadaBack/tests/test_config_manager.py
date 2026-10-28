@@ -176,17 +176,47 @@ class TestConfigManager(unittest.TestCase):
                 {
                     "channels": [
                         {
+                            "channel_id": "di_pump_run_status",
+                            "name": "Состояние работы насоса",
+                            "type": "DO",
+                            "table": "coils",
+                            "address": 4,
+                        },
+                        {
                             "channel_id": "ai_pipe_pressure",
                             "alias": "Давление (Магистраль 1)",
+                            "type": "AI",
                             "address": 12,
                             "unit": "MPa",
                             "hidden": True,
-                        }
+                        },
+                        {
+                            "channel_id": "ai_added_flow",
+                            "name": "Расход теплоносителя",
+                            "alias": "Расход Q1",
+                            "type": "AI",
+                            "table": "input_registers",
+                            "address": 20,
+                            "unit": "m3/h",
+                            "physical_range": {"min_val": 0.0, "max_val": 250.0, "unit": "m3/h"},
+                        },
                     ]
                 },
                 persist=True,
             )
             self.assertIsNotNone(updated)
+            # Канал do_pump_start_relay был удален, а ai_added_flow добавлен -> итого 3 канала
+            self.assertEqual(len(updated.channels), 3)
+            ch_ids = [c.channel_id for c in updated.channels]
+            self.assertNotIn("do_pump_start_relay", ch_ids)
+            self.assertIn("ai_added_flow", ch_ids)
+
+            # Проверка смены типа канала di_pump_run_status -> DO
+            changed_ch = [c for c in updated.channels if c.channel_id == "di_pump_run_status"][0]
+            self.assertEqual(changed_ch.type, "DO")
+            self.assertEqual(changed_ch.table, "coils")
+            self.assertEqual(changed_ch.address, 4)
+
             ai_ch = [c for c in updated.channels if c.channel_id == "ai_pipe_pressure"][0]
             self.assertEqual(ai_ch.alias, "Давление (Магистраль 1)")
             self.assertEqual(ai_ch.address, 12)
@@ -196,6 +226,7 @@ class TestConfigManager(unittest.TestCase):
 
             # Перечитываем с диска в новый экземпляр ConfigManager
             mgr_reloaded = ConfigManager(tmp_file)
+            self.assertEqual(len(mgr_reloaded.devices[0].channels), 3)
             ai_reloaded = [
                 c for c in mgr_reloaded.devices[0].channels if c.channel_id == "ai_pipe_pressure"
             ][0]
@@ -203,6 +234,13 @@ class TestConfigManager(unittest.TestCase):
             self.assertEqual(ai_reloaded.address, 12)
             self.assertEqual(ai_reloaded.unit, "MPa")
             self.assertTrue(ai_reloaded.hidden)
+
+            added_reloaded = [
+                c for c in mgr_reloaded.devices[0].channels if c.channel_id == "ai_added_flow"
+            ][0]
+            self.assertEqual(added_reloaded.type, "AI")
+            self.assertEqual(added_reloaded.address, 20)
+            self.assertEqual(added_reloaded.unit, "m3/h")
 
         # 2. Тестируем DatabaseConfigRepository (SQL)
         db_repo = DatabaseConfigRepository(":memory:")
