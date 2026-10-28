@@ -8,8 +8,8 @@ import { create } from 'zustand';
 /**
  * @typedef {Object} TelemetryState
  * @property {boolean} isConnected - Статус текущего сетевого подключения к бэкенду по SSE
- * @property {Record<string, any>} channels - Карта состояний каналов (ключ - channel_id)
- * @property {Record<string, any>} devices - Карта метаданных и статусов устройств (ключ - device_id)
+ * @property {Record<string, import('../types').IChannelTelemetry>} channels - Карта состояний каналов (ключ - channel_id)
+ * @property {Record<string, import('../types').IDeviceRuntimeInfo>} devices - Карта метаданных и статусов устройств (ключ - device_id)
  * @property {string|null} lastPollTimestamp - Метка времени последнего пакета опроса
  * @property {(status: boolean) => void} setConnectionStatus - Обновление статуса подключения
  * @property {(data: any) => void} updateTelemetry - Точечное обновление телеметрии каналов
@@ -39,7 +39,7 @@ export const useTelemetryStore = create((set, get) => ({
    * Точечное обновление словаря каналов в хранилище.
    * Поддерживает как композитный срез опроса всех устройств от ModbusPoller,
    * так и списки/единичные пакеты обновления телеметрии.
-   * 
+   *
    * @param {any} data
    */
   updateTelemetry: (data) => {
@@ -74,7 +74,10 @@ export const useTelemetryStore = create((set, get) => ({
               // Нормализуем поля (engineering_value и value) для совместимости
               nextChannels[chId] = {
                 ...chData,
-                engineering_value: chData.engineering_value !== undefined ? chData.engineering_value : chData.value,
+                engineering_value:
+                  chData.engineering_value !== undefined
+                    ? chData.engineering_value
+                    : chData.value,
               };
               hasChanges = true;
             }
@@ -87,7 +90,8 @@ export const useTelemetryStore = create((set, get) => ({
           if (ch && ch.channel_id) {
             nextChannels[ch.channel_id] = {
               ...ch,
-              engineering_value: ch.engineering_value !== undefined ? ch.engineering_value : ch.value,
+              engineering_value:
+                ch.engineering_value !== undefined ? ch.engineering_value : ch.value,
             };
             hasChanges = true;
           }
@@ -98,7 +102,8 @@ export const useTelemetryStore = create((set, get) => ({
         if (data.channel_id) {
           nextChannels[data.channel_id] = {
             ...data,
-            engineering_value: data.engineering_value !== undefined ? data.engineering_value : data.value,
+            engineering_value:
+              data.engineering_value !== undefined ? data.engineering_value : data.value,
           };
           hasChanges = true;
         } else if (data.data && Array.isArray(data.data)) {
@@ -106,7 +111,8 @@ export const useTelemetryStore = create((set, get) => ({
             if (ch && ch.channel_id) {
               nextChannels[ch.channel_id] = {
                 ...ch,
-                engineering_value: ch.engineering_value !== undefined ? ch.engineering_value : ch.value,
+                engineering_value:
+                  ch.engineering_value !== undefined ? ch.engineering_value : ch.value,
               };
               hasChanges = true;
             }
@@ -140,23 +146,55 @@ export const useTelemetryStore = create((set, get) => ({
 }));
 
 /**
+ * Единое бизнес-правило: устройство считается онлайн только при активном соединении с сервером
+ * и успешном опросе самого Modbus-устройства.
+ *
+ * @param {boolean} isConnected
+ * @param {import('../types').IDeviceRuntimeInfo | undefined} deviceState
+ * @returns {boolean}
+ */
+export const isDeviceOnlineState = (isConnected, deviceState) => {
+  return Boolean(isConnected && deviceState?.is_online);
+};
+
+/**
+ * Селектор статуса подключения к SSE-серверу.
+ * @returns {boolean}
+ */
+export const useIsConnected = () => {
+  return useTelemetryStore((state) => state.isConnected);
+};
+
+/**
  * Селектор для атомарной подписки на конкретный канал по ID:
  * const channel = useChannelTelemetry('ai_pipe_pressure');
- * 
- * @param {string} channelId
- * @returns {any}
+ *
+ * @param {string | undefined} channelId
+ * @returns {import('../types').IChannelTelemetry | undefined}
  */
 export const useChannelTelemetry = (channelId) => {
-  return useTelemetryStore((state) => state.channels[channelId]);
+  return useTelemetryStore((state) => (channelId ? state.channels[channelId] : undefined));
 };
 
 /**
  * Селектор для атомарной подписки на статус устройства по ID:
  * const deviceState = useDeviceState('io_module_combo_01');
- * 
- * @param {string} deviceId
- * @returns {any}
+ *
+ * @param {string | undefined} deviceId
+ * @returns {import('../types').IDeviceRuntimeInfo | undefined}
  */
 export const useDeviceState = (deviceId) => {
-  return useTelemetryStore((state) => state.devices[deviceId]);
+  return useTelemetryStore((state) => (deviceId ? state.devices[deviceId] : undefined));
+};
+
+/**
+ * Селектор итогового онлайн-статуса конкретного устройства с учетом связи с бэкендом.
+ *
+ * @param {string | undefined} deviceId
+ * @returns {boolean}
+ */
+export const useIsDeviceOnline = (deviceId) => {
+  return useTelemetryStore((state) =>
+    deviceId ? isDeviceOnlineState(state.isConnected, state.devices[deviceId]) : false
+  );
 };

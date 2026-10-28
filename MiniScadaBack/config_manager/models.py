@@ -42,9 +42,12 @@ class ChannelDTO(BaseModel):
     """DTO описания канала ввода-вывода (DI, DO или AI)."""
     channel_id: str = Field(..., description="Уникальный идентификатор канала")
     name: str = Field(..., description="Название канала")
+    alias: Optional[str] = Field(default=None, description="Пользовательское отображаемое имя (псевдоним)")
     type: Literal["DI", "DO", "AI"] = Field(..., description="Тип канала")
     table: str = Field(..., description="Таблица Modbus (discrete_inputs, coils, input_registers)")
     address: int = Field(..., ge=0, le=65535, description="0-based адрес регистра")
+    unit: Optional[str] = Field(default=None, description="Единица измерения канала")
+    hidden: bool = Field(default=False, description="Флаг скрытия канала в интерфейсе")
     physical_range: Optional[PhysicalRangeDTO] = None
     coefficients: Optional[AICoefficientsDTO] = None
 
@@ -54,6 +57,7 @@ class DeviceDTO(BaseModel):
     device_id: str = Field(..., description="Идентификатор устройства")
     name: str = Field(..., description="Название устройства")
     slave_id: int = Field(..., ge=1, le=247, description="Modbus Unit ID / Slave ID")
+    enabled: bool = Field(default=True, description="Флаг активности опроса конфигурации устройства")
     tcp: TcpEndpointDTO = Field(..., description="Сетевые параметры Modbus TCP")
     channels: List[ChannelDTO] = Field(default_factory=list, description="Список каналов устройства")
 

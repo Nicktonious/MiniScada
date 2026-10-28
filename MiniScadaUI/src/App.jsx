@@ -1,8 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Layout from './components/Layout/Layout';
 import DeviceOverview from './components/DeviceOverview/DeviceOverview';
 import { initialDevices } from './data/mockDevices';
 import { initTelemetryService } from './services/TelemetryHandler';
+import {
+  fetchDevicesFromApi,
+  importDevicesOnBackend,
+  updateDeviceConfigOnBackend,
+  updateDevicesStateOnBackend,
+} from './services/deviceConfigService';
+import { withDeviceConfigEnabled } from './utils/deviceAdapter';
 import './App.css';
 
 export default function App() {
@@ -11,38 +18,103 @@ export default function App() {
 
   // Инициализация слоя SSE и загрузка конфигурации устройств
   useEffect(() => {
-    // 1. Запуск слушателя SSE потока телеметрии
     const cleanupSSE = initTelemetryService();
 
-    // 2. Попытка загрузить актуальный список устройств с бэкенда
-    const devicesApiUrl =
-      (typeof import.meta !== 'undefined' && import.meta.env?.VITE_DEVICES_URL) ||
-      (typeof window !== 'undefined' && window.location?.origin
-        ? `${window.location.origin}/api/devices`
-        : 'http://localhost:5001/api/devices');
-
-    fetch(devicesApiUrl)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.devices && Array.isArray(data.devices) && data.devices.length > 0) {
-          console.info(`[App] Загружено ${data.devices.length} устройств из API бэкенда`);
-          setDevices(data.devices);
+    fetchDevicesFromApi()
+      .then((apiDevices) => {
+        if (apiDevices && apiDevices.length > 0) {
+          console.info(`[App] Загружено ${apiDevices.length} устройств из API бэкенда`);
+          setDevices(apiDevices);
         }
       })
       .catch((err) => {
-        console.warn('[App] Бэкенд недоступен для /api/devices, используем локальную конфигурацию:', err.message);
+        console.warn(
+          '[App] Бэкенд недоступен для /api/devices, используем локальную конфигурацию:',
+          err.message
+        );
       });
 
-    // Обязательная очистка ресурсов и отключение SSE при размонтировании
     return () => {
       cleanupSSE();
     };
   }, []);
 
+  // Обработчик импорта/открытия JSON-конфигураций устройств
+  const handleImportConfigs = useCallback(async (importedConfigs, replace = false) => {
+    setDevices((prev) => {
+      if (replace) {
+        return [...importedConfigs];
+      }
+      const next = [...prev];
+      const indexById = new Map(next.map((d, idx) => [d.device_id, idx]));
+      for (const cfg of importedConfigs) {
+        if (indexById.has(cfg.device_id)) {
+          next[indexById.get(cfg.device_id)] = cfg;
+        } else {
+          indexById.set(cfg.device_id, next.length);
+          next.push(cfg);
+        }
+      }
+      return next;
+    });
+
+    try {
+      const serverDevices = await importDevicesOnBackend(importedConfigs, replace);
+      if (serverDevices) {
+        setDevices(serverDevices);
+      }
+    } catch (err) {
+      console.warn(
+        '[App] Не удалось синхронизировать импорт с бэкендом (применено локально):',
+        err
+      );
+    }
+  }, []);
+
+  // Обработчик включения/выключения выбранных конфигураций устройств
+  const handleSetDevicesEnabled = useCallback(async (deviceIds, enabled) => {
+    const targetSet = new Set(deviceIds);
+
+    setDevices((prev) =>
+      prev.map((dev) =>
+        targetSet.has(dev.device_id) ? withDeviceConfigEnabled(dev, enabled) : dev
+      )
+    );
+
+    try {
+      const serverDevices = await updateDevicesStateOnBackend(deviceIds, enabled);
+      if (serverDevices) {
+        setDevices(serverDevices);
+      }
+    } catch (err) {
+      console.warn(
+        '[App] Не удалось синхронизировать статус конфигураций с бэкендом (применено локально):',
+        err
+      );
+    }
+  }, []);
+
+  // Обработчик сохранения отредактированной карточки устройства через REST API
+  const handleUpdateDeviceConfig = useCallback(async (deviceId, updatedDevice) => {
+    setDevices((prev) =>
+      prev.map((dev) => (dev.device_id === deviceId ? updatedDevice : dev))
+    );
+
+    const serverDevices = await updateDeviceConfigOnBackend(deviceId, updatedDevice);
+    if (serverDevices) {
+      setDevices(serverDevices);
+    }
+  }, []);
+
   return (
     <Layout activeTab={activeTab} onTabChange={setActiveTab}>
       {activeTab === 'devices' && (
-        <DeviceOverview devices={devices} />
+        <DeviceOverview
+          devices={devices}
+          onImportConfigs={handleImportConfigs}
+          onSetDevicesEnabled={handleSetDevicesEnabled}
+          onUpdateDeviceConfig={handleUpdateDeviceConfig}
+        />
       )}
 
       {activeTab === 'monitoring' && (

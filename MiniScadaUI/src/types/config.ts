@@ -116,24 +116,29 @@ export interface SimulationConfig {
 export interface IBaseChannel {
   readonly channel_id: string;
   readonly name: string;
+  readonly alias?: string | null;
   readonly description?: string;
   readonly type: ChannelType;
-  readonly modbus: Readonly<ModbusMapping>;
+  readonly table?: RegisterTable;
+  readonly address?: number;
+  readonly unit?: string | null;
+  readonly hidden?: boolean;
+  readonly modbus?: Readonly<ModbusMapping>;
   readonly simulation?: Readonly<SimulationConfig>;
 }
 
 export interface IDigitalChannel extends IBaseChannel {
   readonly type: DigitalChannelType;
-  readonly modbus: Readonly<DigitalModbusMapping>;
+  readonly modbus?: Readonly<DigitalModbusMapping>;
   readonly physical_range?: never;
   readonly coefficients?: never;
 }
 
 export interface IAnalogChannel extends IBaseChannel {
   readonly type: AnalogChannelType;
-  readonly modbus: Readonly<AnalogModbusMapping>;
-  readonly physical_range: Readonly<PhysicalRange>;
-  readonly coefficients: Readonly<AICoefficients>;
+  readonly modbus?: Readonly<AnalogModbusMapping>;
+  readonly physical_range?: Readonly<PhysicalRange>;
+  readonly coefficients?: Readonly<AICoefficients>;
 }
 
 export type IChannel = IDigitalChannel | IAnalogChannel;

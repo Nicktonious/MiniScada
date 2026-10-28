@@ -78,15 +78,67 @@ class TestFlaskEndpoints(unittest.TestCase):
 
         # Создаем мок менеджера конфигурации с 1 устройством
         class DummyConfigManager:
-            devices = [
-                DeviceDTO(
-                    device_id="mock_dev_1",
-                    name="Mock Dev",
-                    slave_id=1,
-                    tcp=TcpEndpointDTO(host="127.0.0.1", port=5020),
-                    channels=[],
-                )
-            ]
+            def __init__(self):
+                self._devices = [
+                    DeviceDTO(
+                        device_id="mock_dev_1",
+                        name="Mock Dev",
+                        slave_id=1,
+                        enabled=True,
+                        tcp=TcpEndpointDTO(host="127.0.0.1", port=5020),
+                        channels=[],
+                    )
+                ]
+
+            @property
+            def all_devices(self):
+                return list(self._devices)
+
+            @property
+            def devices(self):
+                return [d for d in self._devices if d.enabled]
+
+            def set_devices_enabled(self, device_ids, enabled):
+                ids = set(device_ids)
+                updated = []
+                for idx, d in enumerate(self._devices):
+                    if d.device_id in ids:
+                        self._devices[idx] = d.model_copy(update={"enabled": enabled})
+                        updated.append(self._devices[idx])
+                return updated
+
+            def set_device_enabled(self, device_id, enabled):
+                res = self.set_devices_enabled([device_id], enabled)
+                return res[0] if res else None
+
+            def import_configs(self, raw_configs, replace=False, save_to_disk=False):
+                items = raw_configs if isinstance(raw_configs, list) else [raw_configs]
+                imported = []
+                for item in items:
+                    if not isinstance(item, dict) or "device_id" not in item:
+                        raise ValueError("Невалидный конфиг")
+                    dto = DeviceDTO(
+                        device_id=item["device_id"],
+                        name=item.get("name", item["device_id"]),
+                        slave_id=int(item.get("slave_id", 1)),
+                        enabled=bool(item.get("enabled", True)),
+                        tcp=TcpEndpointDTO(host="127.0.0.1", port=5020),
+                        channels=[],
+                    )
+                    imported.append(dto)
+                if replace:
+                    self._devices = list(imported)
+                else:
+                    self._devices.extend(imported)
+                return imported
+
+            def update_device(self, device_id, payload, persist=True):
+                for idx, d in enumerate(self._devices):
+                    if d.device_id == device_id:
+                        new_name = payload.get("name", d.name)
+                        self._devices[idx] = d.model_copy(update={"name": new_name})
+                        return self._devices[idx]
+                return None
 
         self.cfg_mgr = DummyConfigManager()
 
@@ -160,6 +212,51 @@ class TestFlaskEndpoints(unittest.TestCase):
         text = chunk.decode("utf-8") if isinstance(chunk, bytes) else chunk
         self.assertIn("data: ", text)
         self.assertIn('"test": "initial"', text)
+
+    def test_import_and_toggle_devices_endpoints(self) -> None:
+        """POST /api/devices/import и PATCH /api/devices/state управляют конфигурациями."""
+        # 1. Импорт нового устройства
+        resp_import = self.client.post(
+            "/api/devices/import",
+            json={
+                "replace": False,
+                "devices": [
+                    {"device_id": "mock_dev_2", "name": "Mock Dev 2", "slave_id": 2}
+                ],
+            },
+        )
+        self.assertEqual(resp_import.status_code, 200)
+        import_data = resp_import.get_json()
+        self.assertEqual(import_data["imported_count"], 1)
+        self.assertEqual(import_data["count"], 2)
+        self.assertEqual(import_data["active_count"], 2)
+
+        # 2. Выключение выбранного устройства через пакетный PATCH /api/devices/state
+        resp_disable = self.client.patch(
+            "/api/devices/state",
+            json={"device_ids": ["mock_dev_1"], "enabled": False},
+        )
+        self.assertEqual(resp_disable.status_code, 200)
+        disable_data = resp_disable.get_json()
+        self.assertEqual(disable_data["updated_count"], 1)
+        self.assertEqual(disable_data["count"], 2)
+        self.assertEqual(disable_data["active_count"], 1)
+
+        # 3. Включение обратно через PATCH /api/devices/<id>/state
+        resp_enable = self.client.patch(
+            "/api/devices/mock_dev_1/state",
+            json={"enabled": True},
+        )
+        self.assertEqual(resp_enable.status_code, 200)
+        self.assertEqual(resp_enable.get_json()["active_count"], 2)
+
+        # 4. Сохранение изменений устройства через PUT /api/devices/<id>
+        resp_update = self.client.put(
+            "/api/devices/mock_dev_1",
+            json={"name": "Updated Mock Dev 1", "channels": []},
+        )
+        self.assertEqual(resp_update.status_code, 200)
+        self.assertEqual(resp_update.get_json()["device"]["name"], "Updated Mock Dev 1")
 
 
 if __name__ == "__main__":

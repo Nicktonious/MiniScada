@@ -90,6 +90,32 @@ class ModbusPoller:
         self.client_manager.close_all()
         logger.info("ModbusPoller остановлен")
 
+    def update_devices(self, devices: List[DeviceDTO]) -> None:
+        """
+        Горячее обновление списка опрашиваемых устройств в рантайме без перезапуска потока.
+        """
+        active_devices = [d for d in devices if getattr(d, "enabled", True)]
+        active_ids = {d.device_id for d in active_devices}
+
+        with self._lock:
+            self.devices = active_devices
+            self.client_manager.close_all()
+
+            if self._last_snapshot and isinstance(self._last_snapshot.get("devices"), dict):
+                updated_snapshot = {
+                    **self._last_snapshot,
+                    "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                    "devices": {
+                        dev_id: dev_data
+                        for dev_id, dev_data in self._last_snapshot["devices"].items()
+                        if dev_id in active_ids
+                    },
+                }
+                self._last_snapshot = updated_snapshot
+                self.event_bus.publish_telemetry(updated_snapshot, sender=self)
+
+        logger.info("ModbusPoller обновил список активных устройств: %d шт.", len(active_devices))
+
     def _worker_loop(self) -> None:
         """Бесконечный цикл опроса с фиксированным интервалом в 5 секунд."""
         logger.info("Старт фонового цикла опроса устройств")
@@ -126,7 +152,12 @@ class ModbusPoller:
             "devices": {},
         }
 
-        for dev in self.devices:
+        with self._lock:
+            current_devices = list(self.devices)
+
+        for dev in current_devices:
+            if not getattr(dev, "enabled", True):
+                continue
             dev_result = self._poll_single_device(dev, now_iso)
             payload["devices"][dev.device_id] = dev_result
 
@@ -257,11 +288,16 @@ class ModbusPoller:
 
             # 3. Вычисление физического значения y = k * x + b
             eng_y = calculate_linear(raw_x, k_val, b_val)
-            unit_str = ch.physical_range.unit if ch.physical_range else ""
+            unit_str = (
+                ch.unit
+                if ch.unit is not None
+                else (ch.physical_range.unit if ch.physical_range else "")
+            )
 
             return {
                 "channel_id": ch.channel_id,
                 "name": ch.name,
+                "alias": ch.alias,
                 "type": "AI",
                 "table": "input_registers",
                 "address": ch.address,
@@ -278,14 +314,20 @@ class ModbusPoller:
 
     def _make_comm_failure_channel(self, ch: ChannelDTO, timestamp: str) -> Dict[str, Any]:
         """Формирует заглушку для канала при ошибке связи."""
+        unit_str = (
+            ch.unit
+            if ch.unit is not None
+            else (ch.physical_range.unit if ch.physical_range else "")
+        )
         return {
             "channel_id": ch.channel_id,
             "name": ch.name,
+            "alias": ch.alias,
             "type": ch.type,
             "address": ch.address,
             "raw_value": None,
             "value": None,
-            "unit": ch.physical_range.unit if ch.physical_range else "",
+            "unit": unit_str,
             "quality": "COMM_FAILURE",
             "timestamp": timestamp,
         }
