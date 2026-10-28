@@ -27,6 +27,7 @@ WSGIRequestHandler.protocol_version = "HTTP/1.1"
 from MiniScadaBack.api.routes import api_bp
 from MiniScadaBack.config import AppConfig
 from MiniScadaBack.config_manager.loader import ConfigManager
+from MiniScadaBack.config_manager.twin_repository import TwinConfigManager
 from MiniScadaBack.events.bus import EventBus
 from MiniScadaBack.poller.poller import ModbusPoller
 
@@ -45,6 +46,7 @@ def create_app(
     event_bus: Optional[EventBus] = None,
     config_manager: Optional[ConfigManager] = None,
     poller: Optional[ModbusPoller] = None,
+    twin_manager: Optional[TwinConfigManager] = None,
 ) -> Flask:
     """
     Фабрика создания экземпляра Flask приложения.
@@ -54,6 +56,7 @@ def create_app(
     :param event_bus: Опциональный экземпляр EventBus (для внедрения зависимостей в тестах).
     :param config_manager: Опциональный менеджер конфигурации (DI).
     :param poller: Опциональный экземпляр ModbusPoller (DI).
+    :param twin_manager: Опциональный менеджер цифровых двойников (DI).
     :return: Сконфигурированное приложение Flask.
     """
     app = Flask(__name__)
@@ -72,6 +75,21 @@ def create_app(
             logger.error("Ошибка при инициализации ConfigManager: %s", e)
             config_manager = None
 
+    # 1b. Загрузка конфигурации цифровых двойников
+    if twin_manager is None:
+        try:
+            twins_path = getattr(cfg, "TWINS_CONFIG_PATH", None)
+            if twins_path is not None:
+                twin_manager = TwinConfigManager(twins_path=twins_path)
+                logger.info(
+                    "Загружено %d цифровых двойников из %s",
+                    len(twin_manager.twins),
+                    twins_path,
+                )
+        except Exception as e:
+            logger.error("Ошибка при инициализации TwinConfigManager: %s", e)
+            twin_manager = None
+
     # 2. Инициализация шины событий
     bus = event_bus or EventBus("scada_bus")
 
@@ -87,6 +105,7 @@ def create_app(
     # 4. Сохранение зависимостей в конфигурацию приложения (Inversion of Control)
     app.config["SCADA_CONFIG"] = cfg
     app.config["CONFIG_MANAGER"] = config_manager
+    app.config["TWIN_MANAGER"] = twin_manager
     app.config["EVENT_BUS"] = bus
     app.config["POLLER"] = modbus_poller
 
@@ -95,7 +114,7 @@ def create_app(
     def add_cors_headers(response):
         origin = getattr(cfg, "CORS_ORIGIN", "*")
         response.headers["Access-Control-Allow-Origin"] = origin
-        response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS, PUT, DELETE"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS, PUT, PATCH, DELETE"
         response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
         return response
 
@@ -112,6 +131,7 @@ def create_app(
                 "sse_stream": "/api/events",
                 "health": "/api/health",
                 "devices": "/api/devices",
+                "twins": "/api/twins",
                 "latest": "/api/latest",
             },
         })

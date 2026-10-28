@@ -247,3 +247,109 @@ def get_latest_telemetry() -> Response:
         }), 200
 
     return jsonify(last_telemetry)
+
+
+# ---------------------------------------------------------------------------
+# Базовый REST API для Цифровых двойников (Digital Twins)
+# ---------------------------------------------------------------------------
+
+
+def _resolve_twin_manager() -> Optional[Any]:
+    """Извлекает менеджер конфигураций цифровых двойников из контекста Flask приложения."""
+    tm = current_app.config.get("TWIN_MANAGER")
+    if tm is not None and hasattr(tm, "twins"):
+        return tm
+    return None
+
+
+def _serialize_twins_response(twin_mgr: Any) -> dict[str, Any]:
+    """Формирует стандартный ответ со списком цифровых двойников."""
+    twins_list = [t.to_storage_dict() for t in twin_mgr.twins]
+    return {
+        "count": len(twins_list),
+        "twins": twins_list,
+    }
+
+
+@api_bp.route("/twins", methods=["GET"])
+def list_twins() -> Response:
+    """Возвращает список цифровых двойников."""
+    twin_mgr = _resolve_twin_manager()
+    if not twin_mgr:
+        return jsonify({"error": "TwinConfigManager не инициализирован"}), 503
+    return jsonify(_serialize_twins_response(twin_mgr)), 200
+
+
+@api_bp.route("/twins/import", methods=["POST"])
+def import_twins() -> Response:
+    """
+    Пакетный импорт цифровых двойников из переданного JSON.
+    Поддерживает параметры replace (заменить текущий список) и persist (сохранить в хранилище).
+    """
+    twin_mgr = _resolve_twin_manager()
+    if not twin_mgr or not hasattr(twin_mgr, "import_twins"):
+        return jsonify({"error": "TwinConfigManager не поддерживает импорт"}), 503
+
+    payload = request.get_json(silent=True)
+    if payload is None:
+        return jsonify({"error": "Тело запроса должно содержать валидный JSON"}), 400
+
+    replace = False
+    persist = True
+    raw_twins: Any = payload
+
+    if isinstance(payload, dict) and "twins" in payload:
+        replace = bool(payload.get("replace", False))
+        persist = bool(payload.get("persist", payload.get("save", True)))
+        raw_twins = payload["twins"]
+    else:
+        replace = str(request.args.get("replace", "false")).lower() in ("true", "1", "yes")
+        persist = str(request.args.get("persist", "true")).lower() not in ("false", "0", "no")
+
+    try:
+        imported = twin_mgr.import_twins(raw_twins, replace=replace, persist=persist)
+        response_data = _serialize_twins_response(twin_mgr)
+        response_data["imported_count"] = len(imported)
+        return jsonify(response_data), 200
+    except Exception as err:
+        return jsonify({"error": f"Ошибка импорта цифровых двойников: {err}"}), 400
+
+
+@api_bp.route("/twins/<twin_id>", methods=["PUT", "PATCH"])
+def upsert_twin(twin_id: str) -> Response:
+    """Создает или обновляет конфигурацию цифрового двойника с сохранением через Repository."""
+    twin_mgr = _resolve_twin_manager()
+    if not twin_mgr or not hasattr(twin_mgr, "upsert_twin"):
+        return jsonify({"error": "TwinConfigManager не поддерживает сохранение двойников"}), 503
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Тело запроса должно быть JSON-объектом цифрового двойника"}), 400
+
+    persist = str(request.args.get("persist", "true")).lower() not in ("false", "0", "no")
+
+    try:
+        saved_twin = twin_mgr.upsert_twin(twin_id, payload, persist=persist)
+    except Exception as err:
+        return jsonify({"error": f"Ошибка валидации цифрового двойника: {err}"}), 400
+
+    response_data = _serialize_twins_response(twin_mgr)
+    response_data["twin"] = saved_twin.to_storage_dict()
+    return jsonify(response_data), 200
+
+
+@api_bp.route("/twins/<twin_id>", methods=["DELETE"])
+def delete_twin(twin_id: str) -> Response:
+    """Удаляет цифровой двойник по его twin_id."""
+    twin_mgr = _resolve_twin_manager()
+    if not twin_mgr or not hasattr(twin_mgr, "delete_twin"):
+        return jsonify({"error": "TwinConfigManager не поддерживает удаление двойников"}), 503
+
+    persist = str(request.args.get("persist", "true")).lower() not in ("false", "0", "no")
+    removed = twin_mgr.delete_twin(twin_id, persist=persist)
+    if not removed:
+        return jsonify({"error": f"Цифровой двойник '{twin_id}' не найден"}), 404
+
+    response_data = _serialize_twins_response(twin_mgr)
+    response_data["deleted_twin_id"] = twin_id
+    return jsonify(response_data), 200

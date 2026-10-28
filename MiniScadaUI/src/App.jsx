@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Layout from './components/Layout/Layout';
 import DeviceOverview from './components/DeviceOverview/DeviceOverview';
 import ChannelsOverview from './components/ChannelsOverview/ChannelsOverview';
+import DigitalTwinsOverview from './components/DigitalTwins/DigitalTwinsOverview';
 import { initialDevices } from './data/mockDevices';
 import { initTelemetryService } from './services/TelemetryHandler';
 import {
@@ -119,6 +120,8 @@ export default function App() {
       )}
 
       {activeTab === 'channels' && <ChannelsOverview devices={devices} />}
+
+      {activeTab === 'twins' && <DigitalTwinsOverview devices={devices} />}
 
       {activeTab === 'monitoring' && (
         <div style={{ textAlign: 'center', padding: '64px 20px', color: 'var(--text)' }}>

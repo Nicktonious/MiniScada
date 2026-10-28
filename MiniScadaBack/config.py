@@ -12,6 +12,7 @@ BACKEND_DIR = pathlib.Path(__file__).resolve().parent
 PROJECT_ROOT = BACKEND_DIR.parent
 DEFAULT_CONFIG_DIR = PROJECT_ROOT / "Common" / "devices"
 DEFAULT_SINGLE_CONFIG = PROJECT_ROOT / "Common" / "device_config.example.json"
+DEFAULT_TWINS_CONFIG = PROJECT_ROOT / "Common" / "digital_twins.json"
 
 class AppConfig:
     """Параметры конфигурации приложения."""
@@ -19,6 +20,11 @@ class AppConfig:
     # Путь к каталогу или файлу с JSON-конфигурациями устройств Modbus
     CONFIG_PATH: pathlib.Path = pathlib.Path(
         os.getenv("SCADA_CONFIG_PATH", str(DEFAULT_CONFIG_DIR if DEFAULT_CONFIG_DIR.exists() else DEFAULT_SINGLE_CONFIG))
+    )
+
+    # Путь к файлу конфигураций цифровых двойников
+    TWINS_CONFIG_PATH: pathlib.Path = pathlib.Path(
+        os.getenv("SCADA_TWINS_CONFIG_PATH", str(DEFAULT_TWINS_CONFIG))
     )
     
     # Интервал опроса Modbus-устройств в секундах (строго 5 секунд согласно ТЗ)
