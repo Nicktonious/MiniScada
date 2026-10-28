@@ -14,6 +14,7 @@
 
 ```
 ModbusSlaveEmu/
+├── main.py                     # [Главная точка входа] Автономный запуск эмулятора с CLI
 ├── __init__.py                 # Единая точка экспорта публичного API
 ├── README.md                   # Документация пакета
 ├── device/                     # [Модуль устройства]
@@ -38,7 +39,25 @@ ModbusSlaveEmu/
     ├── __init__.py
     ├── test_device.py          # Тесты эмулятора устройства и математических моделей
     ├── test_manager.py         # Тесты менеджера (чтение, запись, байты, observer)
-    └── test_bridge.py          # Тесты шлюза и сетевого обмена с pymodbus
+    ├── test_bridge.py          # Тесты шлюза и сетевого обмена с pymodbus
+    └── test_main.py            # Тесты точки входа main.py и CLI аргументов
+```
+
+---
+
+## 🚀 Быстрый запуск эмулятора (`main.py`)
+
+Для автономного запуска эмулятора всех Modbus TCP устройств из папки `Common/devices`:
+
+```bash
+# Стандартный запуск (читает Common/devices, слушает TCP 127.0.0.1:5020)
+python3 ModbusSlaveEmu/main.py
+
+# Запуск с указанием кастомной папки конфигов и подробным логом аудита PDU
+python3 ModbusSlaveEmu/main.py --config-dir Common/devices --verbose
+
+# Переопределение порта или хоста
+python3 ModbusSlaveEmu/main.py --port 5020 --host 0.0.0.0
 ```
 
 ---

@@ -1,0 +1,4 @@
+Flask>=3.0.0
+pymodbus>=3.8.0
+pydantic>=2.0.0
+blinker>=1.8.0

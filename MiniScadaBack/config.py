@@ -1,0 +1,33 @@
+"""
+Настройки конфигурации бэкенда MiniScadaBack.
+"""
+
+from __future__ import annotations
+
+import os
+import pathlib
+
+# Базовые пути проекта
+BACKEND_DIR = pathlib.Path(__file__).resolve().parent
+PROJECT_ROOT = BACKEND_DIR.parent
+DEFAULT_CONFIG_DIR = PROJECT_ROOT / "Common" / "devices"
+DEFAULT_SINGLE_CONFIG = PROJECT_ROOT / "Common" / "device_config.example.json"
+
+class AppConfig:
+    """Параметры конфигурации приложения."""
+    
+    # Путь к каталогу или файлу с JSON-конфигурациями устройств Modbus
+    CONFIG_PATH: pathlib.Path = pathlib.Path(
+        os.getenv("SCADA_CONFIG_PATH", str(DEFAULT_CONFIG_DIR if DEFAULT_CONFIG_DIR.exists() else DEFAULT_SINGLE_CONFIG))
+    )
+    
+    # Интервал опроса Modbus-устройств в секундах (строго 5 секунд согласно ТЗ)
+    POLL_INTERVAL_SECONDS: float = float(os.getenv("SCADA_POLL_INTERVAL_SECONDS", "5.0"))
+    
+    # Параметры веб-сервера Flask
+    HOST: str = os.getenv("SCADA_SERVER_HOST", "0.0.0.0")
+    PORT: int = int(os.getenv("SCADA_SERVER_PORT", "5001"))
+    DEBUG: bool = os.getenv("SCADA_DEBUG", "false").lower() in ("true", "1", "yes")
+    
+    # CORS разрешенные источники
+    CORS_ORIGIN: str = os.getenv("SCADA_CORS_ORIGIN", "*")
