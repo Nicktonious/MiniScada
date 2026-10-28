@@ -21,10 +21,7 @@ export interface IDeviceConfigStoreState {
         replace?: boolean,
     ) => Promise<void>;
     /** Пакетное включение или выключение опроса выбранных устройств */
-    readonly setDevicesEnabled: (
-        deviceIds: readonly string[],
-        enabled: boolean,
-    ) => Promise<void>;
+    readonly setDevicesEnabled: (deviceIds: readonly string[], enabled: boolean) => Promise<void>;
     /** Включение или выключение опроса одного устройства */
     readonly toggleDeviceEnabled: (deviceId: string, enabled: boolean) => Promise<void>;
     /** Сохранение отредактированной конфигурации устройства и его каналов */
@@ -124,9 +121,7 @@ export const useDeviceConfigStore = create<IDeviceConfigStoreState>((set, get) =
 
     updateDeviceConfig: async (deviceId, updatedDevice) => {
         set((state) => ({
-            devices: state.devices.map((dev) =>
-                dev.device_id === deviceId ? updatedDevice : dev,
-            ),
+            devices: state.devices.map((dev) => (dev.device_id === deviceId ? updatedDevice : dev)),
         }));
 
         const serverDevices = await updateDeviceConfigOnBackend(deviceId, updatedDevice);

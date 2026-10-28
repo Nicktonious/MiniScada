@@ -80,9 +80,7 @@ function DeviceCard({ device, initialEditing = false }: IDeviceCardProps) {
                     <button
                         type="button"
                         className={styles.powerBtn}
-                        onClick={() =>
-                            void toggleDeviceEnabled(device.device_id, !isConfigEnabled)
-                        }
+                        onClick={() => void toggleDeviceEnabled(device.device_id, !isConfigEnabled)}
                         title={
                             isConfigEnabled
                                 ? 'Выключить опрос этого устройства'

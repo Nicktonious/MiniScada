@@ -21,12 +21,7 @@ const VARIANT_MAP: Record<StatusBadgeVariant, string> = {
 /**
  * Универсальный бейдж статуса с индикаторной точкой (`Online`, `Offline`, `Частично`, `Disabled` и т.д.).
  */
-export function StatusBadge({
-    variant,
-    label,
-    tooltip,
-    showDot = true,
-}: IStatusBadgeProps) {
+export function StatusBadge({ variant, label, tooltip, showDot = true }: IStatusBadgeProps) {
     return (
         <span
             className={cn(styles.statusBadge, VARIANT_MAP[variant])}

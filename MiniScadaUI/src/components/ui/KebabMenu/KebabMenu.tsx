@@ -25,10 +25,7 @@ export function KebabMenu({ ariaLabel, items }: IKebabMenuProps) {
         if (!isOpen) return;
 
         const handleOutsideClick = (event: MouseEvent) => {
-            if (
-                containerRef.current &&
-                !containerRef.current.contains(event.target as Node)
-            ) {
+            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
                 setIsOpen(false);
             }
         };
@@ -74,7 +71,10 @@ export function KebabMenu({ ariaLabel, items }: IKebabMenuProps) {
                 >
                     {items.map((item, idx) => (
                         <div key={item.label}>
-                            {(item.dividerBefore ?? (idx === items.length - 1 && item.variant && item.variant !== 'default')) && (
+                            {(item.dividerBefore ??
+                                (idx === items.length - 1 &&
+                                    item.variant &&
+                                    item.variant !== 'default')) && (
                                 <div className={styles.menuDivider} />
                             )}
                             <button

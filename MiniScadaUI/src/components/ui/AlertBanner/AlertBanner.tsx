@@ -14,12 +14,7 @@ export interface IAlertBannerProps {
 /**
  * Баннер уведомления об успехе или ошибке с опциональной кнопкой закрытия `✕`.
  */
-export function AlertBanner({
-    variant,
-    children,
-    onDismiss,
-    className,
-}: IAlertBannerProps) {
+export function AlertBanner({ variant, children, onDismiss, className }: IAlertBannerProps) {
     return (
         <div
             className={cn(

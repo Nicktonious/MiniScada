@@ -12,12 +12,7 @@ export interface IEmptyStateProps {
 /**
  * Переиспользуемый блок пустого состояния страницы, таблицы или вложенной секции (`compact`).
  */
-export function EmptyState({
-    title,
-    description,
-    compact = false,
-    className,
-}: IEmptyStateProps) {
+export function EmptyState({ title, description, compact = false, className }: IEmptyStateProps) {
     if (compact) {
         return <div className={cn(styles.emptyCompact, className)}>{title ?? description}</div>;
     }

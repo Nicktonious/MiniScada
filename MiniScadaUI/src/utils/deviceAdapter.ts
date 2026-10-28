@@ -1,9 +1,4 @@
-import type {
-    IDeviceConfig,
-    IChannel,
-    ChannelType,
-    RegisterTable,
-} from '../types';
+import type { IDeviceConfig, IChannel, ChannelType, RegisterTable } from '../types';
 import { isAnalogChannel } from '../types';
 
 export * from './channelEditAdapter';
@@ -168,8 +163,10 @@ export function extractConnectionInfo(device: IDeviceConfigCompat): IDeviceConne
             : '5000 мс',
     };
 
-    const tcp = device.tcp ?? (device.connection?.type === 'tcp' ? device.connection.tcp : undefined);
-    const rtu = device.rtu ?? (device.connection?.type === 'rtu' ? device.connection.rtu : undefined);
+    const tcp =
+        device.tcp ?? (device.connection?.type === 'tcp' ? device.connection.tcp : undefined);
+    const rtu =
+        device.rtu ?? (device.connection?.type === 'rtu' ? device.connection.rtu : undefined);
 
     if (tcp) {
         connectionInfo.protocol = 'Modbus TCP';

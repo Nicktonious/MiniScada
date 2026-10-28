@@ -10,11 +10,7 @@ export interface IDeviceStatusBadgeProps {
 /**
  * Статус-бейдж устройства (Online / Offline / Disabled), построенный поверх атомарного `StatusBadge`.
  */
-function DeviceStatusBadge({
-    isConfigEnabled,
-    isOnline,
-    isConnected,
-}: IDeviceStatusBadgeProps) {
+function DeviceStatusBadge({ isConfigEnabled, isOnline, isConnected }: IDeviceStatusBadgeProps) {
     const variant: StatusBadgeVariant = !isConfigEnabled
         ? 'disabled'
         : isOnline

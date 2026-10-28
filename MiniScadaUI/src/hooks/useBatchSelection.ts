@@ -26,8 +26,7 @@ export function useBatchSelection(availableIds: readonly string[]): IUseBatchSel
         [availableIds, selectedIds],
     );
 
-    const allSelected =
-        availableIds.length > 0 && validSelectedIds.length === availableIds.length;
+    const allSelected = availableIds.length > 0 && validSelectedIds.length === availableIds.length;
 
     const toggleSelect = useCallback((id: string) => {
         setSelectedIds((prev) => {

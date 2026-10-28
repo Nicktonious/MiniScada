@@ -195,9 +195,7 @@ const ChannelTableRow = memo(function ChannelTableRow({
                     />
 
                     <StatusBadge
-                        variant={
-                            !isConfigEnabled ? 'disabled' : isOnline ? 'online' : 'offline'
-                        }
+                        variant={!isConfigEnabled ? 'disabled' : isOnline ? 'online' : 'offline'}
                         label={isOnline ? 'Online' : 'Offline'}
                     />
                 </div>
@@ -497,9 +495,7 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
                             key={bucket.groupKey}
                             groupTitle={bucket.groupTitle || undefined}
                             groupCountLabel={
-                                bucket.groupTitle
-                                    ? `Каналов: ${bucket.items.length}`
-                                    : undefined
+                                bucket.groupTitle ? `Каналов: ${bucket.items.length}` : undefined
                             }
                         >
                             <table

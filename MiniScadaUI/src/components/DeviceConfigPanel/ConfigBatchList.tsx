@@ -25,13 +25,8 @@ function ConfigBatchList({ onFeedback }: IConfigBatchListProps) {
     const [isUpdating, setIsUpdating] = useState(false);
 
     const availableIds = useMemo(() => devices.map((d) => d.device_id), [devices]);
-    const {
-        selectedIds,
-        validSelectedIds,
-        allSelected,
-        toggleSelect,
-        toggleSelectAll,
-    } = useBatchSelection(availableIds);
+    const { selectedIds, validSelectedIds, allSelected, toggleSelect, toggleSelectAll } =
+        useBatchSelection(availableIds);
 
     const handleBatchToggle = async (enabled: boolean) => {
         if (validSelectedIds.length === 0) return;

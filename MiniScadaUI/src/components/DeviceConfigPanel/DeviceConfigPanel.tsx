@@ -1,9 +1,6 @@
 import { useId, useState } from 'react';
 import { useDeviceConfigStore, useDevices } from '../../store/useDeviceConfigStore';
-import {
-    parseUploadedDeviceConfigs,
-    type IDeviceConfigCompat,
-} from '../../utils/deviceAdapter';
+import { parseUploadedDeviceConfigs, type IDeviceConfigCompat } from '../../utils/deviceAdapter';
 import { useDevicesView } from '../DeviceOverview/DevicesViewContext';
 import { AlertBanner, Button, JsonFileUploadButton } from '../ui';
 import ConfigBatchList, { type IConfigFeedback } from './ConfigBatchList';

@@ -7,13 +7,7 @@ import {
     type ITwinRelation,
 } from '../../types/digitalTwin';
 import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
-import {
-    AlertBanner,
-    Button,
-    FormField,
-    KeyValueListEditor,
-    type IKeyValueDraftItem,
-} from '../ui';
+import { AlertBanner, Button, FormField, KeyValueListEditor, type IKeyValueDraftItem } from '../ui';
 import styles from './TwinModal.module.css';
 
 interface ChannelBindingDraft {
