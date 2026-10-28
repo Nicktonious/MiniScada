@@ -9,7 +9,7 @@ import {
 } from '../../utils/deviceAdapter';
 import { useDevicesView } from '../DeviceOverview/DevicesViewContext';
 import DeviceStatusBadge from '../DeviceStatusBadge/DeviceStatusBadge';
-import KebabMenu, { type IKebabMenuItem } from '../KebabMenu/KebabMenu';
+import { KebabMenu, type IKebabMenuItem } from '../ui';
 import styles from './DeviceTable.module.css';
 
 export interface IDeviceTableRowProps {

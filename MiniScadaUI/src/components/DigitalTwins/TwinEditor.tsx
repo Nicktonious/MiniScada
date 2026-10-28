@@ -7,13 +7,14 @@ import {
     type ITwinRelation,
 } from '../../types/digitalTwin';
 import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
+import {
+    AlertBanner,
+    Button,
+    FormField,
+    KeyValueListEditor,
+    type IKeyValueDraftItem,
+} from '../ui';
 import styles from './TwinModal.module.css';
-
-interface KeyValueDraft {
-    readonly id: string;
-    key: string;
-    value: string;
-}
 
 interface ChannelBindingDraft {
     readonly id: string;
@@ -21,7 +22,7 @@ interface ChannelBindingDraft {
     device_id: string;
     channel_id: string;
     label: string;
-    metaDrafts: KeyValueDraft[];
+    metaDrafts: IKeyValueDraftItem[];
 }
 
 interface RelationDraft {
@@ -58,7 +59,7 @@ export default function TwinEditor({
     const [type, setType] = useState<string>(initialTwin.type || 'equipment');
     const [description, setDescription] = useState(initialTwin.description || '');
 
-    const [propertyDrafts, setPropertyDrafts] = useState<KeyValueDraft[]>(() =>
+    const [propertyDrafts, setPropertyDrafts] = useState<IKeyValueDraftItem[]>(() =>
         Object.entries(initialTwin.properties || {}).map(([key, val]) => ({
             id: nextUid('prop'),
             key,
@@ -92,7 +93,6 @@ export default function TwinEditor({
     const [errorText, setErrorText] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
 
-    // Управление свойствами двойника (properties)
     const handleAddProperty = () => {
         setPropertyDrafts((prev) => [...prev, { id: nextUid('prop'), key: '', value: '' }]);
     };
@@ -105,7 +105,6 @@ export default function TwinEditor({
         setPropertyDrafts((prev) => prev.filter((p) => p.id !== id));
     };
 
-    // Управление каналами двойника (channels)
     const handleAddChannelBinding = () => {
         const firstDev = devices[0];
         const firstCh = firstDev?.channels?.[0];
@@ -221,7 +220,6 @@ export default function TwinEditor({
         );
     };
 
-    // Управление связями (relations)
     const handleAddRelation = () => {
         const otherTwinId = existingTwinIds.find((id) => id !== twinId.trim()) || '';
         setRelationDrafts((prev) => [
@@ -352,20 +350,19 @@ export default function TwinEditor({
             onSubmit={handleSubmit}
         >
             {errorText && (
-                <div
-                    className={styles.errorBanner}
-                    role="alert"
+                <AlertBanner
+                    variant="error"
+                    onDismiss={() => setErrorText(null)}
                 >
                     {errorText}
-                </div>
+                </AlertBanner>
             )}
 
             {/* 1. Паспортные атрибуты двойника */}
             <section className={styles.editorSection}>
                 <h4 className={styles.sectionSubTitle}>1. Паспорт цифрового двойника</h4>
                 <div className={styles.formGrid}>
-                    <label className={styles.fieldGroup}>
-                        <span className={styles.fieldLabel}>ID двойника (twin_id) *</span>
+                    <FormField label="ID двойника (twin_id) *">
                         <input
                             type="text"
                             className={styles.textInput}
@@ -374,10 +371,9 @@ export default function TwinEditor({
                             placeholder="pump_station_1"
                             required
                         />
-                    </label>
+                    </FormField>
 
-                    <label className={styles.fieldGroup}>
-                        <span className={styles.fieldLabel}>Наименование *</span>
+                    <FormField label="Наименование *">
                         <input
                             type="text"
                             className={styles.textInput}
@@ -386,10 +382,9 @@ export default function TwinEditor({
                             placeholder="Насосная станция подачи №1"
                             required
                         />
-                    </label>
+                    </FormField>
 
-                    <label className={styles.fieldGroup}>
-                        <span className={styles.fieldLabel}>Тип узла</span>
+                    <FormField label="Тип узла">
                         <select
                             className={styles.selectInput}
                             value={type}
@@ -404,10 +399,12 @@ export default function TwinEditor({
                                 </option>
                             ))}
                         </select>
-                    </label>
+                    </FormField>
 
-                    <label className={`${styles.fieldGroup} ${styles.fieldFull}`}>
-                        <span className={styles.fieldLabel}>Описание</span>
+                    <FormField
+                        label="Описание"
+                        fullWidth
+                    >
                         <input
                             type="text"
                             className={styles.textInput}
@@ -415,7 +412,7 @@ export default function TwinEditor({
                             onChange={(e) => setDescription(e.target.value)}
                             placeholder="Назначение сложного устройства или технологического узла"
                         />
-                    </label>
+                    </FormField>
                 </div>
             </section>
 
@@ -425,13 +422,13 @@ export default function TwinEditor({
                     <h4 className={styles.sectionSubTitle}>
                         2. Метаинформация и паспортные свойства ({propertyDrafts.length})
                     </h4>
-                    <button
-                        type="button"
-                        className={styles.btnSmallAdd}
+                    <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={handleAddProperty}
                     >
                         + Добавить свойство
-                    </button>
+                    </Button>
                 </div>
 
                 {propertyDrafts.length === 0 ? (
@@ -439,41 +436,14 @@ export default function TwinEditor({
                         Нет статических свойств (например, max_pressure_bar, location).
                     </p>
                 ) : (
-                    <div className={styles.kvRowsList}>
-                        {propertyDrafts.map((prop) => (
-                            <div
-                                key={prop.id}
-                                className={styles.kvRow}
-                            >
-                                <input
-                                    type="text"
-                                    className={styles.textInput}
-                                    placeholder="Ключ (например, max_pressure_bar)"
-                                    value={prop.key}
-                                    onChange={(e) =>
-                                        handleUpdateProperty(prop.id, 'key', e.target.value)
-                                    }
-                                />
-                                <input
-                                    type="text"
-                                    className={styles.textInput}
-                                    placeholder="Значение (например, 16.0)"
-                                    value={prop.value}
-                                    onChange={(e) =>
-                                        handleUpdateProperty(prop.id, 'value', e.target.value)
-                                    }
-                                />
-                                <button
-                                    type="button"
-                                    className={styles.btnIconDanger}
-                                    onClick={() => handleRemoveProperty(prop.id)}
-                                    title="Удалить свойство"
-                                >
-                                    ✕
-                                </button>
-                            </div>
-                        ))}
-                    </div>
+                    <KeyValueListEditor
+                        items={propertyDrafts}
+                        keyPlaceholder="Ключ (например, max_pressure_bar)"
+                        valuePlaceholder="Значение (например, 16.0)"
+                        removeTitle="Удалить свойство"
+                        onChange={handleUpdateProperty}
+                        onRemove={handleRemoveProperty}
+                    />
                 )}
             </section>
 
@@ -483,13 +453,13 @@ export default function TwinEditor({
                     <h4 className={styles.sectionSubTitle}>
                         3. Сгруппированные каналы и метаданные каналов ({channelDrafts.length})
                     </h4>
-                    <button
-                        type="button"
-                        className={styles.btnSmallAdd}
+                    <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={handleAddChannelBinding}
                     >
                         + Привязать канал
-                    </button>
+                    </Button>
                 </div>
 
                 {channelDrafts.length === 0 ? (
@@ -514,20 +484,17 @@ export default function TwinEditor({
                                         <span className={styles.channelDraftIndex}>
                                             Канал #{index + 1}
                                         </span>
-                                        <button
-                                            type="button"
-                                            className={styles.btnRemoveText}
+                                        <Button
+                                            variant="danger"
+                                            size="sm"
                                             onClick={() => handleRemoveChannelBinding(chDraft.id)}
                                         >
                                             Удалить из двойника
-                                        </button>
+                                        </Button>
                                     </div>
 
                                     <div className={styles.channelDraftGrid}>
-                                        <label className={styles.fieldGroup}>
-                                            <span className={styles.fieldLabel}>
-                                                Источник (device_id)
-                                            </span>
+                                        <FormField label="Источник (device_id)">
                                             <select
                                                 className={styles.selectInput}
                                                 value={chDraft.device_id}
@@ -548,12 +515,9 @@ export default function TwinEditor({
                                                     </option>
                                                 ))}
                                             </select>
-                                        </label>
+                                        </FormField>
 
-                                        <label className={styles.fieldGroup}>
-                                            <span className={styles.fieldLabel}>
-                                                Канал источника (channel_id)
-                                            </span>
+                                        <FormField label="Канал источника (channel_id)">
                                             <select
                                                 className={styles.selectInput}
                                                 value={chDraft.channel_id}
@@ -576,12 +540,9 @@ export default function TwinEditor({
                                                     </option>
                                                 ))}
                                             </select>
-                                        </label>
+                                        </FormField>
 
-                                        <label className={styles.fieldGroup}>
-                                            <span className={styles.fieldLabel}>
-                                                Роль / ключ в двойнике (role)
-                                            </span>
+                                        <FormField label="Роль / ключ в двойнике (role)">
                                             <input
                                                 type="text"
                                                 className={styles.textInput}
@@ -595,12 +556,9 @@ export default function TwinEditor({
                                                 }
                                                 placeholder="discharge_pressure"
                                             />
-                                        </label>
+                                        </FormField>
 
-                                        <label className={styles.fieldGroup}>
-                                            <span className={styles.fieldLabel}>
-                                                Отображаемое имя (label)
-                                            </span>
+                                        <FormField label="Отображаемое имя (label)">
                                             <input
                                                 type="text"
                                                 className={styles.textInput}
@@ -614,75 +572,42 @@ export default function TwinEditor({
                                                 }
                                                 placeholder="Давление на выкиде насоса"
                                             />
-                                        </label>
+                                        </FormField>
                                     </div>
 
-                                    {/* Метаданные конкретного канала внутри двойника */}
                                     <div className={styles.channelMetaEditor}>
                                         <div className={styles.channelMetaHeader}>
                                             <span className={styles.fieldLabel}>
                                                 Метаданные канала (группа, уставки, теги):
                                             </span>
-                                            <button
-                                                type="button"
-                                                className={styles.btnMicroAdd}
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
                                                 onClick={() => handleAddChannelMeta(chDraft.id)}
                                             >
                                                 + Мета-тег канала
-                                            </button>
+                                            </Button>
                                         </div>
 
                                         {chDraft.metaDrafts.length > 0 && (
-                                            <div className={styles.channelMetaList}>
-                                                {chDraft.metaDrafts.map((m) => (
-                                                    <div
-                                                        key={m.id}
-                                                        className={styles.channelMetaRow}
-                                                    >
-                                                        <input
-                                                            type="text"
-                                                            className={styles.textInputSmall}
-                                                            placeholder="Ключ (напр. group)"
-                                                            value={m.key}
-                                                            onChange={(e) =>
-                                                                handleUpdateChannelMeta(
-                                                                    chDraft.id,
-                                                                    m.id,
-                                                                    'key',
-                                                                    e.target.value,
-                                                                )
-                                                            }
-                                                        />
-                                                        <input
-                                                            type="text"
-                                                            className={styles.textInputSmall}
-                                                            placeholder="Значение (напр. Гидравлика)"
-                                                            value={m.value}
-                                                            onChange={(e) =>
-                                                                handleUpdateChannelMeta(
-                                                                    chDraft.id,
-                                                                    m.id,
-                                                                    'value',
-                                                                    e.target.value,
-                                                                )
-                                                            }
-                                                        />
-                                                        <button
-                                                            type="button"
-                                                            className={styles.btnIconDanger}
-                                                            onClick={() =>
-                                                                handleRemoveChannelMeta(
-                                                                    chDraft.id,
-                                                                    m.id,
-                                                                )
-                                                            }
-                                                            title="Удалить мета-тег"
-                                                        >
-                                                            ✕
-                                                        </button>
-                                                    </div>
-                                                ))}
-                                            </div>
+                                            <KeyValueListEditor
+                                                items={chDraft.metaDrafts}
+                                                compact
+                                                keyPlaceholder="Ключ (напр. group)"
+                                                valuePlaceholder="Значение (напр. Гидравлика)"
+                                                removeTitle="Удалить мета-тег"
+                                                onChange={(metaId, field, nextVal) =>
+                                                    handleUpdateChannelMeta(
+                                                        chDraft.id,
+                                                        metaId,
+                                                        field,
+                                                        nextVal,
+                                                    )
+                                                }
+                                                onRemove={(metaId) =>
+                                                    handleRemoveChannelMeta(chDraft.id, metaId)
+                                                }
+                                            />
                                         )}
                                     </div>
                                 </div>
@@ -698,13 +623,13 @@ export default function TwinEditor({
                     <h4 className={styles.sectionSubTitle}>
                         4. Связи с другими двойниками ({relationDrafts.length})
                     </h4>
-                    <button
-                        type="button"
-                        className={styles.btnSmallAdd}
+                    <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={handleAddRelation}
                     >
                         + Добавить связь
-                    </button>
+                    </Button>
                 </div>
 
                 {relationDrafts.length === 0 ? (
@@ -775,21 +700,20 @@ export default function TwinEditor({
             </section>
 
             <div className={styles.editorFooter}>
-                <button
-                    type="button"
-                    className={styles.btnOutline}
+                <Button
+                    variant="secondary"
                     onClick={onCancel}
                     disabled={isSaving}
                 >
                     Отмена
-                </button>
-                <button
+                </Button>
+                <Button
                     type="submit"
-                    className={styles.btnPrimary}
+                    variant="primary"
                     disabled={isSaving}
                 >
                     {isSaving ? 'Сохранение...' : 'Сохранить цифровой двойник'}
-                </button>
+                </Button>
             </div>
         </form>
     );

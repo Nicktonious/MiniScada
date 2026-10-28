@@ -1,0 +1,85 @@
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: inherit;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        opacity 0.15s ease,
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.btn:focus-visible {
+    outline: 2px solid var(--accent, #aa3bff);
+    outline-offset: 2px;
+}
+
+/* Sizes */
+.sizeMd {
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sizeSm {
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 6px;
+}
+
+/* Variants */
+.variantPrimary {
+    color: #ffffff;
+    background-color: var(--accent, #aa3bff);
+    border: 1px solid transparent;
+}
+
+.variantPrimary:hover:not(:disabled) {
+    opacity: 0.9;
+}
+
+.variantSecondary {
+    color: var(--text-h, #111827);
+    background-color: var(--bg, #ffffff);
+    border: 1px solid var(--border, #e5e4e7);
+}
+
+.variantSecondary:hover:not(:disabled) {
+    border-color: var(--accent-border, rgba(170, 59, 255, 0.45));
+    color: var(--accent, #aa3bff);
+}
+
+.variantDanger {
+    color: var(--status-offline-text, #b91c1c);
+    background-color: var(--bg, #ffffff);
+    border: 1px solid var(--status-offline-border, #fca5a5);
+}
+
+.variantDanger:hover:not(:disabled) {
+    background-color: var(--status-offline-bg, #fee2e2);
+}
+
+.variantGhost {
+    color: var(--accent, #aa3bff);
+    background-color: var(--accent-bg, rgba(170, 59, 255, 0.08));
+    border: 1px solid var(--accent-border, rgba(170, 59, 255, 0.3));
+}
+
+.variantGhost:hover:not(:disabled) {
+    background-color: rgba(170, 59, 255, 0.15);
+}
+
+.hiddenFileInput {
+    display: none;
+}

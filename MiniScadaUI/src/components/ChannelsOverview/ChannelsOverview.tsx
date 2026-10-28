@@ -3,15 +3,24 @@ import {
     useAnalogChannelDisplayData,
     useDigitalChannelDisplayData,
 } from '../../hooks/useChannelDisplayData';
+import { useDevices } from '../../store/useDeviceConfigStore';
 import {
     isDeviceOnlineState,
     useIsConnected,
     useTelemetryStore,
 } from '../../store/useTelemetryStore';
-import { useDevices } from '../../store/useDeviceConfigStore';
 import type { ChannelType, IChannel } from '../../types';
 import { cn } from '../../utils/cn';
 import { isDeviceConfigEnabled, type IDeviceConfigCompat } from '../../utils/deviceAdapter';
+import {
+    Button,
+    ChannelTypeBadge,
+    EmptyState,
+    FormField,
+    PageHeader,
+    StatusBadge,
+    TableCard,
+} from '../ui';
 import styles from './ChannelsOverview.module.css';
 
 export interface IChannelsOverviewProps {
@@ -157,18 +166,7 @@ const ChannelTableRow = memo(function ChannelTableRow({
 
             {/* 3. Тип канала */}
             <td className={styles.cellType}>
-                <span
-                    className={cn(
-                        styles.typeBadge,
-                        channel.type === 'AI'
-                            ? styles.typeAi
-                            : channel.type === 'DO'
-                              ? styles.typeDo
-                              : styles.typeDi,
-                    )}
-                >
-                    {channel.type}
-                </span>
+                <ChannelTypeBadge type={channel.type} />
                 <span className={styles.addressMeta}>рег. #{address}</span>
             </td>
 
@@ -190,31 +188,18 @@ const ChannelTableRow = memo(function ChannelTableRow({
             {/* 5. Статус (Вкл/Выкл + Online/Offline) */}
             <td className={styles.cellStatus}>
                 <div className={styles.statusBadgesWrap}>
-                    <span
-                        className={cn(
-                            styles.powerBadge,
-                            isConfigEnabled ? styles.powerEnabled : styles.powerDisabled,
-                        )}
-                    >
-                        {isConfigEnabled ? 'Вкл' : 'Выкл'}
-                    </span>
+                    <StatusBadge
+                        variant={isConfigEnabled ? 'online' : 'disabled'}
+                        label={isConfigEnabled ? 'Вкл' : 'Выкл'}
+                        showDot={false}
+                    />
 
-                    <span
-                        className={cn(
-                            styles.netBadge,
-                            !isConfigEnabled
-                                ? styles.netDisabled
-                                : isOnline
-                                  ? styles.netOnline
-                                  : styles.netOffline,
-                        )}
-                    >
-                        <span
-                            className={styles.netDot}
-                            aria-hidden="true"
-                        />
-                        <span>{isOnline ? 'Online' : 'Offline'}</span>
-                    </span>
+                    <StatusBadge
+                        variant={
+                            !isConfigEnabled ? 'disabled' : isOnline ? 'online' : 'offline'
+                        }
+                        label={isOnline ? 'Online' : 'Offline'}
+                    />
                 </div>
             </td>
         </tr>
@@ -223,8 +208,6 @@ const ChannelTableRow = memo(function ChannelTableRow({
 
 /**
  * Вкладка «Каналы» (ChannelsOverview).
- * Отображает сводную таблицу всех каналов всех источников (без редактирования)
- * с поддержкой фильтрации и группировки по источникам, типу канала и статусу (Вкл/Выкл + Online/Offline).
  */
 function ChannelsOverview({ devices }: IChannelsOverviewProps) {
     const storeDevices = useDevices();
@@ -244,7 +227,6 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
         [devices, storeDevices],
     );
 
-    // Формируем плоский список всех каналов с вычисленным статусом (Вкл/Выкл + Online/Offline)
     const allChannelItems: readonly IFlattenedChannelItem[] = useMemo(() => {
         const items: IFlattenedChannelItem[] = [];
 
@@ -282,7 +264,6 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
         return items;
     }, [safeDevices, isConnected, devicesRuntime, channelsRuntime]);
 
-    // Фильтрация по источнику, типу, статусу (Вкл/Выкл и Online/Offline) и поисковому запросу
     const filteredItems: readonly IFlattenedChannelItem[] = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
 
@@ -323,7 +304,6 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
         });
     }, [allChannelItems, sourceFilter, typeFilter, powerFilter, onlineFilter, searchQuery]);
 
-    // Группировка отфильтрованных каналов
     const groupedBuckets: readonly IChannelGroupBucket[] = useMemo(() => {
         if (groupBy === 'none') {
             return [
@@ -398,40 +378,27 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
 
     return (
         <div className={styles.container}>
-            {/* Шапка вкладки */}
-            <header className={styles.header}>
-                <div className={styles.titleArea}>
-                    <h2 className={styles.title}>Каналы</h2>
-                    <p className={styles.subtitle}>
-                        Сводный реестр каналов ввода-вывода всех источников с фильтрацией и
-                        группировкой
-                    </p>
-                </div>
+            <PageHeader
+                title="Каналы"
+                subtitle="Сводный реестр каналов ввода-вывода всех источников с фильтрацией и группировкой"
+                stats={[
+                    {
+                        label: 'Показано',
+                        value: `${filteredItems.length} из ${allChannelItems.length}`,
+                    },
+                    {
+                        label: 'В сети',
+                        value: `${onlineChannelsCount}/${allChannelItems.length} онлайн`,
+                    },
+                ]}
+            />
 
-                <div className={styles.statsBar}>
-                    <div className={styles.statBadge}>
-                        <span>Показано:</span>
-                        <span className={styles.statValue}>
-                            {filteredItems.length} из {allChannelItems.length}
-                        </span>
-                    </div>
-                    <div className={styles.statBadge}>
-                        <span>В сети:</span>
-                        <span className={styles.statValue}>
-                            {onlineChannelsCount}/{allChannelItems.length} онлайн
-                        </span>
-                    </div>
-                </div>
-            </header>
-
-            {/* Панель фильтрации и группировки */}
             <section
                 className={styles.controlsPanel}
                 aria-label="Фильтрация и группировка каналов"
             >
                 <div className={styles.filtersGrid}>
-                    <label className={styles.controlField}>
-                        <span className={styles.controlLabel}>Поиск по имени / ID</span>
+                    <FormField label="Поиск по имени / ID">
                         <input
                             type="search"
                             className={styles.controlInput}
@@ -439,10 +406,9 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
-                    </label>
+                    </FormField>
 
-                    <label className={styles.controlField}>
-                        <span className={styles.controlLabel}>Источник</span>
+                    <FormField label="Источник">
                         <select
                             className={styles.controlSelect}
                             value={sourceFilter}
@@ -458,10 +424,9 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
                                 </option>
                             ))}
                         </select>
-                    </label>
+                    </FormField>
 
-                    <label className={styles.controlField}>
-                        <span className={styles.controlLabel}>Тип канала</span>
+                    <FormField label="Тип канала">
                         <select
                             className={styles.controlSelect}
                             value={typeFilter}
@@ -472,10 +437,9 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
                             <option value="DO">DO (Дискретный выход)</option>
                             <option value="AI">AI (Аналоговый вход)</option>
                         </select>
-                    </label>
+                    </FormField>
 
-                    <label className={styles.controlField}>
-                        <span className={styles.controlLabel}>Активность (Вкл / Выкл)</span>
+                    <FormField label="Активность (Вкл / Выкл)">
                         <select
                             className={styles.controlSelect}
                             value={powerFilter}
@@ -485,10 +449,9 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
                             <option value="enabled">Только Вкл (Активные)</option>
                             <option value="disabled">Только Выкл (Отключенные / Скрытые)</option>
                         </select>
-                    </label>
+                    </FormField>
 
-                    <label className={styles.controlField}>
-                        <span className={styles.controlLabel}>Связь (Online / Offline)</span>
+                    <FormField label="Связь (Online / Offline)">
                         <select
                             className={styles.controlSelect}
                             value={onlineFilter}
@@ -498,10 +461,9 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
                             <option value="online">Только Online</option>
                             <option value="offline">Только Offline</option>
                         </select>
-                    </label>
+                    </FormField>
 
-                    <label className={styles.controlField}>
-                        <span className={styles.controlLabel}>Группировка</span>
+                    <FormField label="Группировка">
                         <select
                             className={styles.controlSelect}
                             value={groupBy}
@@ -512,76 +474,64 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
                             <option value="type">По типу канала</option>
                             <option value="status">По статусу</option>
                         </select>
-                    </label>
+                    </FormField>
                 </div>
 
                 {hasActiveFilters && (
                     <div className={styles.controlsFooter}>
-                        <button
-                            type="button"
-                            className={styles.resetBtn}
+                        <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={handleResetFilters}
                         >
                             Сбросить фильтры и группировку
-                        </button>
+                        </Button>
                     </div>
                 )}
             </section>
 
-            {/* Таблица каналов (с поддержкой секций группировки) */}
             {filteredItems.length > 0 ? (
                 <div className={styles.groupsContainer}>
                     {groupedBuckets.map((bucket) => (
-                        <div
+                        <TableCard
                             key={bucket.groupKey}
-                            className={styles.tableCard}
+                            groupTitle={bucket.groupTitle || undefined}
+                            groupCountLabel={
+                                bucket.groupTitle
+                                    ? `Каналов: ${bucket.items.length}`
+                                    : undefined
+                            }
                         >
-                            {bucket.groupTitle && (
-                                <div className={styles.groupBanner}>
-                                    <span className={styles.groupBannerTitle}>
-                                        {bucket.groupTitle}
-                                    </span>
-                                    <span className={styles.groupBannerCount}>
-                                        Каналов: {bucket.items.length}
-                                    </span>
-                                </div>
-                            )}
-
-                            <div className={styles.tableScroll}>
-                                <table
-                                    className={styles.table}
-                                    aria-label={bucket.groupTitle || 'Таблица каналов'}
-                                >
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">Имя</th>
-                                            <th scope="col">Источник</th>
-                                            <th scope="col">Тип</th>
-                                            <th scope="col">Последнее значение</th>
-                                            <th scope="col">Статус</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {bucket.items.map((item) => (
-                                            <ChannelTableRow
-                                                key={item.key}
-                                                item={item}
-                                            />
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+                            <table
+                                className={styles.table}
+                                aria-label={bucket.groupTitle || 'Таблица каналов'}
+                            >
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Имя</th>
+                                        <th scope="col">Источник</th>
+                                        <th scope="col">Тип</th>
+                                        <th scope="col">Последнее значение</th>
+                                        <th scope="col">Статус</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {bucket.items.map((item) => (
+                                        <ChannelTableRow
+                                            key={item.key}
+                                            item={item}
+                                        />
+                                    ))}
+                                </tbody>
+                            </table>
+                        </TableCard>
                     ))}
                 </div>
             ) : (
-                <div className={styles.emptyState}>
-                    <div className={styles.emptyTitle}>Каналы не найдены</div>
-                    <div className={styles.emptyText}>
-                        По выбранным условиям фильтрации нет подходящих каналов. Попробуйте изменить
-                        фильтры.
-                    </div>
-                </div>
+                <EmptyState
+                    title="Каналы не найдены"
+                    description="По выбранным условиям фильтрации нет подходящих каналов. Попробуйте изменить фильтры."
+                />
             )}
         </div>
     );

@@ -8,6 +8,7 @@ import {
     type IChannelEditDraft,
     type IDeviceConfigCompat,
 } from '../../utils/deviceAdapter';
+import { AlertBanner, Button, EmptyState } from '../ui';
 import ChannelDraftRow from './ChannelDraftRow';
 import styles from './DeviceChannelEditor.module.css';
 
@@ -114,24 +115,24 @@ export default function DeviceChannelEditor({
                         ))}
                     </select>
 
-                    <button
-                        type="button"
-                        className={styles.addChannelBtn}
+                    <Button
+                        variant="ghost"
+                        size="sm"
                         disabled={isSaving}
                         onClick={handleAddChannel}
                     >
                         + Добавить канал
-                    </button>
+                    </Button>
                 </div>
             </div>
 
             {errorMessage && (
-                <div
-                    className={styles.editorError}
-                    role="alert"
+                <AlertBanner
+                    variant="error"
+                    onDismiss={() => setErrorMessage('')}
                 >
                     {errorMessage}
-                </div>
+                </AlertBanner>
             )}
 
             {drafts.length > 0 ? (
@@ -149,28 +150,27 @@ export default function DeviceChannelEditor({
                     ))}
                 </div>
             ) : (
-                <div className={styles.emptyHint}>
-                    Список каналов пуст. Нажмите «+ Добавить канал», чтобы сконфигурировать каналы
-                    источника.
-                </div>
+                <EmptyState
+                    compact
+                    title="Список каналов пуст. Нажмите «+ Добавить канал», чтобы сконфигурировать каналы источника."
+                />
             )}
 
             <div className={styles.editorActions}>
-                <button
-                    type="button"
-                    className={styles.editorCancelBtn}
+                <Button
+                    variant="secondary"
                     disabled={isSaving}
                     onClick={onCancel}
                 >
                     Отмена
-                </button>
-                <button
+                </Button>
+                <Button
                     type="submit"
-                    className={styles.editorSaveBtn}
+                    variant="primary"
                     disabled={isSaving}
                 >
                     {isSaving ? 'Сохранение…' : 'Сохранить конфигурацию'}
-                </button>
+                </Button>
             </div>
         </form>
     );

@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
-import { isDeviceConfigEnabled, type IDeviceConfigCompat } from '../../utils/deviceAdapter';
 import {
     isDeviceOnlineState,
     useIsConnected,
     useTelemetryStore,
 } from '../../store/useTelemetryStore';
+import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
+import { isDeviceConfigEnabled, type IDeviceConfigCompat } from '../../utils/deviceAdapter';
+import {
+    KebabMenu,
+    StatusBadge,
+    TableCard,
+    type IKebabMenuItem,
+    type StatusBadgeVariant,
+} from '../ui';
 import styles from './TwinTable.module.css';
 
 export interface TwinTableProps {
@@ -20,9 +26,6 @@ export interface TwinTableProps {
 interface TwinRowProps {
     readonly twin: IDigitalTwin;
     readonly devicesMap: ReadonlyMap<string, IDeviceConfigCompat>;
-    readonly isMenuOpen: boolean;
-    readonly onToggleMenu: (twinId: string) => void;
-    readonly onCloseMenu: () => void;
     readonly onOpenDetails: (twin: IDigitalTwin) => void;
     readonly onOpenEdit: (twin: IDigitalTwin) => void;
     readonly onExportTwin: (twin: IDigitalTwin) => void;
@@ -32,9 +35,6 @@ interface TwinRowProps {
 function TwinRow({
     twin,
     devicesMap,
-    isMenuOpen,
-    onToggleMenu,
-    onCloseMenu,
     onOpenDetails,
     onOpenEdit,
     onExportTwin,
@@ -43,7 +43,6 @@ function TwinRow({
     const isConnected = useIsConnected();
     const telemetryDevices = useTelemetryStore((state) => state.devices);
 
-    // Анализируем привязанные каналы и их живой статус
     const totalChannels = twin.channels.length;
     const uniqueDeviceIds = new Set(twin.channels.map((c) => c.device_id));
     let onlineCount = 0;
@@ -65,22 +64,34 @@ function TwinRow({
         }
     }
 
-    let statusKind: 'online' | 'partial' | 'offline' | 'empty' = 'offline';
+    let statusVariant: StatusBadgeVariant = 'offline';
     let statusText = 'Offline';
 
     if (totalChannels === 0) {
-        statusKind = 'empty';
+        statusVariant = 'disabled';
         statusText = 'Нет каналов';
     } else if (onlineCount === totalChannels) {
-        statusKind = 'online';
+        statusVariant = 'online';
         statusText = 'Online';
     } else if (onlineCount > 0) {
-        statusKind = 'partial';
+        statusVariant = 'warning';
         statusText = `Частично (${onlineCount}/${totalChannels})`;
     }
 
     const propEntries = Object.entries(twin.properties || {});
     const relationsCount = twin.relations?.length ?? 0;
+
+    const menuItems: IKebabMenuItem[] = [
+        { label: 'Подробнее', onClick: () => onOpenDetails(twin) },
+        { label: 'Редактировать', onClick: () => onOpenEdit(twin) },
+        { label: 'Экспорт JSON', onClick: () => onExportTwin(twin) },
+        {
+            label: 'Удалить',
+            variant: 'danger',
+            dividerBefore: true,
+            onClick: () => onDeleteTwin(twin),
+        },
+    ];
 
     return (
         <tr
@@ -153,91 +164,17 @@ function TwinRow({
             </td>
 
             <td className={styles.colStatus}>
-                <span
-                    className={`${styles.statusBadge} ${
-                        statusKind === 'online'
-                            ? styles.statusOnline
-                            : statusKind === 'partial'
-                              ? styles.statusPartial
-                              : statusKind === 'empty'
-                                ? styles.statusEmpty
-                                : styles.statusOffline
-                    }`}
-                >
-                    <span className={styles.statusDot} />
-                    {statusText}
-                </span>
+                <StatusBadge
+                    variant={statusVariant}
+                    label={statusText}
+                />
             </td>
 
             <td className={styles.colActions}>
-                <div className={styles.menuContainer}>
-                    <button
-                        type="button"
-                        className={styles.kebabBtn}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleMenu(twin.twin_id);
-                        }}
-                        aria-label={`Действия для двойника ${twin.name}`}
-                        aria-expanded={isMenuOpen}
-                    >
-                        ⋮
-                    </button>
-
-                    {isMenuOpen && (
-                        <div
-                            className={styles.dropdownMenu}
-                            role="menu"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <button
-                                type="button"
-                                role="menuitem"
-                                className={styles.menuItem}
-                                onClick={() => {
-                                    onCloseMenu();
-                                    onOpenDetails(twin);
-                                }}
-                            >
-                                Подробнее
-                            </button>
-                            <button
-                                type="button"
-                                role="menuitem"
-                                className={styles.menuItem}
-                                onClick={() => {
-                                    onCloseMenu();
-                                    onOpenEdit(twin);
-                                }}
-                            >
-                                Редактировать
-                            </button>
-                            <button
-                                type="button"
-                                role="menuitem"
-                                className={styles.menuItem}
-                                onClick={() => {
-                                    onCloseMenu();
-                                    onExportTwin(twin);
-                                }}
-                            >
-                                Экспорт JSON
-                            </button>
-                            <div className={styles.menuDivider} />
-                            <button
-                                type="button"
-                                role="menuitem"
-                                className={`${styles.menuItem} ${styles.menuItemDanger}`}
-                                onClick={() => {
-                                    onCloseMenu();
-                                    onDeleteTwin(twin);
-                                }}
-                            >
-                                Удалить
-                            </button>
-                        </div>
-                    )}
-                </div>
+                <KebabMenu
+                    ariaLabel={`Действия для двойника ${twin.name}`}
+                    items={menuItems}
+                />
             </td>
         </tr>
     );
@@ -251,78 +188,39 @@ export default function TwinTable({
     onExportTwin,
     onDeleteTwin,
 }: TwinTableProps) {
-    const [openMenuTwinId, setOpenMenuTwinId] = useState<string | null>(null);
-    const tableWrapperRef = useRef<HTMLDivElement | null>(null);
-
     const devicesMap = new Map<string, IDeviceConfigCompat>(devices.map((d) => [d.device_id, d]));
 
-    useEffect(() => {
-        if (!openMenuTwinId) return;
-
-        const handleOutsideClick = (e: MouseEvent) => {
-            if (tableWrapperRef.current && !tableWrapperRef.current.contains(e.target as Node)) {
-                setOpenMenuTwinId(null);
-            }
-        };
-
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setOpenMenuTwinId(null);
-            }
-        };
-
-        document.addEventListener('click', handleOutsideClick);
-        document.addEventListener('keydown', handleKeyDown);
-        return () => {
-            document.removeEventListener('click', handleOutsideClick);
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [openMenuTwinId]);
-
-    const handleToggleMenu = (twinId: string) => {
-        setOpenMenuTwinId((prev) => (prev === twinId ? null : twinId));
-    };
-
     return (
-        <div
-            ref={tableWrapperRef}
-            className={styles.tableContainer}
-            onClick={() => setOpenMenuTwinId(null)}
-        >
-            <div className={styles.tableScroll}>
-                <table className={styles.table}>
-                    <thead>
-                        <tr>
-                            <th>Имя / Описание</th>
-                            <th>Тип</th>
-                            <th>ID</th>
-                            <th>Метаданные</th>
-                            <th>Каналы</th>
-                            <th>Статус</th>
-                            <th
-                                className={styles.thActions}
-                                aria-label="Действия"
-                            />
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {twins.map((twin) => (
-                            <TwinRow
-                                key={twin.twin_id}
-                                twin={twin}
-                                devicesMap={devicesMap}
-                                isMenuOpen={openMenuTwinId === twin.twin_id}
-                                onToggleMenu={handleToggleMenu}
-                                onCloseMenu={() => setOpenMenuTwinId(null)}
-                                onOpenDetails={onOpenDetails}
-                                onOpenEdit={onOpenEdit}
-                                onExportTwin={onExportTwin}
-                                onDeleteTwin={onDeleteTwin}
-                            />
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <TableCard>
+            <table className={styles.table}>
+                <thead>
+                    <tr>
+                        <th>Имя / Описание</th>
+                        <th>Тип</th>
+                        <th>ID</th>
+                        <th>Метаданные</th>
+                        <th>Каналы</th>
+                        <th>Статус</th>
+                        <th
+                            className={styles.thActions}
+                            aria-label="Действия"
+                        />
+                    </tr>
+                </thead>
+                <tbody>
+                    {twins.map((twin) => (
+                        <TwinRow
+                            key={twin.twin_id}
+                            twin={twin}
+                            devicesMap={devicesMap}
+                            onOpenDetails={onOpenDetails}
+                            onOpenEdit={onOpenEdit}
+                            onExportTwin={onExportTwin}
+                            onDeleteTwin={onDeleteTwin}
+                        />
+                    ))}
+                </tbody>
+            </table>
+        </TableCard>
     );
 }

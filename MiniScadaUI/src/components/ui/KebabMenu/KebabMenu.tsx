@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { cn } from '../../utils/cn';
+import { cn } from '../../../utils/cn';
 import styles from './KebabMenu.module.css';
 
 export interface IKebabMenuItem {
@@ -15,10 +15,9 @@ export interface IKebabMenuProps {
 }
 
 /**
- * Универсальное выпадающее меню «вертикальное троеточие» (⋮) для строк таблиц и карточек.
- * Самостоятельно управляет открытием/закрытием по клику вне меню и нажатию клавиши Escape.
+ * Переиспользуемое контекстное меню строки таблицы (`⋮`) с закрытием по клику вне области и клавише `Escape`.
  */
-function KebabMenu({ ariaLabel, items }: IKebabMenuProps) {
+export function KebabMenu({ ariaLabel, items }: IKebabMenuProps) {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -26,7 +25,10 @@ function KebabMenu({ ariaLabel, items }: IKebabMenuProps) {
         if (!isOpen) return;
 
         const handleOutsideClick = (event: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+            if (
+                containerRef.current &&
+                !containerRef.current.contains(event.target as Node)
+            ) {
                 setIsOpen(false);
             }
         };
@@ -49,7 +51,6 @@ function KebabMenu({ ariaLabel, items }: IKebabMenuProps) {
         <div
             ref={containerRef}
             className={styles.menuContainer}
-            onClick={(e) => e.stopPropagation()}
         >
             <button
                 type="button"
@@ -57,20 +58,25 @@ function KebabMenu({ ariaLabel, items }: IKebabMenuProps) {
                 aria-label={ariaLabel}
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
-                onClick={() => setIsOpen((prev) => !prev)}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    setIsOpen((prev) => !prev);
+                }}
             >
                 ⋮
             </button>
 
             {isOpen && (
                 <div
-                    className={styles.dropdownMenu}
                     role="menu"
-                    aria-label={ariaLabel}
+                    className={styles.dropdownMenu}
+                    onClick={(e) => e.stopPropagation()}
                 >
-                    {items.map((item) => (
+                    {items.map((item, idx) => (
                         <div key={item.label}>
-                            {item.dividerBefore && <div className={styles.menuDivider} />}
+                            {(item.dividerBefore ?? (idx === items.length - 1 && item.variant && item.variant !== 'default')) && (
+                                <div className={styles.menuDivider} />
+                            )}
                             <button
                                 type="button"
                                 role="menuitem"

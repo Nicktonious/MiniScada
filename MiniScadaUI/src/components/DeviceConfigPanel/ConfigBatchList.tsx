@@ -3,6 +3,7 @@ import { useBatchSelection } from '../../hooks/useBatchSelection';
 import { useDeviceConfigStore, useDevices } from '../../store/useDeviceConfigStore';
 import { cn } from '../../utils/cn';
 import { isDeviceConfigEnabled } from '../../utils/deviceAdapter';
+import { Button, EmptyState, StatusBadge } from '../ui';
 import styles from './DeviceConfigPanel.module.css';
 
 export interface IConfigFeedback {
@@ -17,7 +18,6 @@ export interface IConfigBatchListProps {
 
 /**
  * Раскрывающийся список конфигураций устройств для пакетного включения/выключения опроса.
- * Сам управляет выделением через `useBatchSelection` и вызывает экшены `useDeviceConfigStore`.
  */
 function ConfigBatchList({ onFeedback }: IConfigBatchListProps) {
     const devices = useDevices();
@@ -83,22 +83,22 @@ function ConfigBatchList({ onFeedback }: IConfigBatchListProps) {
                 </label>
 
                 <div className={styles.batchActions}>
-                    <button
-                        type="button"
-                        className={styles.dangerOutlineBtn}
+                    <Button
+                        variant="danger"
+                        size="sm"
                         disabled={validSelectedIds.length === 0 || isUpdating}
                         onClick={() => void handleBatchToggle(false)}
                     >
                         Выключить выбранные
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.secondaryBtn}
+                    </Button>
+                    <Button
+                        variant="secondary"
+                        size="sm"
                         disabled={validSelectedIds.length === 0 || isUpdating}
                         onClick={() => void handleBatchToggle(true)}
                     >
                         Включить выбранные
-                    </button>
+                    </Button>
                 </div>
             </div>
 
@@ -132,33 +132,31 @@ function ConfigBatchList({ onFeedback }: IConfigBatchListProps) {
                                 </label>
 
                                 <div className={styles.rowRight}>
-                                    <span
-                                        className={cn(
-                                            styles.stateTag,
-                                            isEnabled ? styles.stateActive : styles.stateDisabled,
-                                        )}
-                                    >
-                                        {isEnabled ? 'Активен' : 'Выключен'}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        className={styles.rowToggleBtn}
+                                    <StatusBadge
+                                        variant={isEnabled ? 'online' : 'disabled'}
+                                        label={isEnabled ? 'Активен' : 'Выключен'}
+                                        showDot={false}
+                                    />
+                                    <Button
+                                        variant="secondary"
+                                        size="sm"
                                         disabled={isUpdating}
                                         onClick={() =>
                                             void handleSingleToggle(dev.device_id, !isEnabled)
                                         }
                                     >
                                         {isEnabled ? 'Выключить' : 'Включить'}
-                                    </button>
+                                    </Button>
                                 </div>
                             </li>
                         );
                     })}
                 </ul>
             ) : (
-                <div className={styles.emptyListHint}>
-                    Список конфигураций пуст. Импортируйте JSON-файл устройства.
-                </div>
+                <EmptyState
+                    compact
+                    title="Список конфигураций пуст. Импортируйте JSON-файл устройства."
+                />
             )}
         </div>
     );

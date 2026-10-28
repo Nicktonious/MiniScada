@@ -1,0 +1,31 @@
+.banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.variantSuccess {
+    color: var(--status-online-text, #15803d);
+    background-color: var(--status-online-bg, #dcfce7);
+    border: 1px solid var(--status-online-border, #86efac);
+}
+
+.variantError {
+    color: var(--status-offline-text, #b91c1c);
+    background-color: var(--status-offline-bg, #fee2e2);
+    border: 1px solid var(--status-offline-border, #fca5a5);
+}
+
+.dismissBtn {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 2px 6px;
+    line-height: 1;
+}

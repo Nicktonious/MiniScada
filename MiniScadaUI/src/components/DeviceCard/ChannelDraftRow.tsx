@@ -2,6 +2,7 @@ import { memo, useState } from 'react';
 import type { ChannelType, RegisterTable } from '../../types';
 import { cn } from '../../utils/cn';
 import type { IChannelEditDraft } from '../../utils/deviceAdapter';
+import { Button, FormField } from '../ui';
 import styles from './DeviceChannelEditor.module.css';
 
 export interface IChannelDraftRowProps {
@@ -87,21 +88,20 @@ function ChannelDraftRow({
                         <span>Скрыть</span>
                     </label>
 
-                    <button
-                        type="button"
-                        className={styles.deleteChannelBtn}
+                    <Button
+                        variant="danger"
+                        size="sm"
                         disabled={isSaving}
                         title="Удалить этот канал из конфигурации источника"
                         onClick={() => onDelete(draft.uid)}
                     >
                         Удалить
-                    </button>
+                    </Button>
                 </div>
             </div>
 
             <div className={styles.primaryFieldsGrid}>
-                <label className={styles.editorField}>
-                    <span className={styles.editorFieldLabel}>ID канала (channel_id) *</span>
+                <FormField label="ID канала (channel_id) *">
                     <input
                         type="text"
                         className={styles.editorInput}
@@ -111,10 +111,9 @@ function ChannelDraftRow({
                         placeholder="ai_pressure_1"
                         onChange={(e) => onUpdate(draft.uid, { channel_id: e.target.value })}
                     />
-                </label>
+                </FormField>
 
-                <label className={styles.editorField}>
-                    <span className={styles.editorFieldLabel}>Alias (отображаемое имя)</span>
+                <FormField label="Alias (отображаемое имя)">
                     <input
                         type="text"
                         className={styles.editorInput}
@@ -123,10 +122,9 @@ function ChannelDraftRow({
                         placeholder={draft.name || draft.channel_id}
                         onChange={(e) => onUpdate(draft.uid, { alias: e.target.value })}
                     />
-                </label>
+                </FormField>
 
-                <label className={styles.editorField}>
-                    <span className={styles.editorFieldLabel}>Адрес регистра (0..65535) *</span>
+                <FormField label="Адрес регистра (0..65535) *">
                     <input
                         type="number"
                         min={0}
@@ -137,10 +135,9 @@ function ChannelDraftRow({
                         required
                         onChange={(e) => onUpdate(draft.uid, { address: Number(e.target.value) })}
                     />
-                </label>
+                </FormField>
 
-                <label className={styles.editorField}>
-                    <span className={styles.editorFieldLabel}>Ед. измерения (unit)</span>
+                <FormField label="Ед. измерения (unit)">
                     <input
                         type="text"
                         className={styles.editorInput}
@@ -149,14 +146,13 @@ function ChannelDraftRow({
                         placeholder={draft.type === 'AI' ? 'bar, °C, mA…' : '—'}
                         onChange={(e) => onUpdate(draft.uid, { unit: e.target.value })}
                     />
-                </label>
+                </FormField>
             </div>
 
             {showAdvanced && (
                 <div className={styles.advancedSection}>
                     <div className={styles.advancedFieldsGrid}>
-                        <label className={styles.editorField}>
-                            <span className={styles.editorFieldLabel}>Паспортное имя (name)</span>
+                        <FormField label="Паспортное имя (name)">
                             <input
                                 type="text"
                                 className={styles.editorInput}
@@ -165,12 +161,9 @@ function ChannelDraftRow({
                                 placeholder={draft.channel_id}
                                 onChange={(e) => onUpdate(draft.uid, { name: e.target.value })}
                             />
-                        </label>
+                        </FormField>
 
-                        <label className={styles.editorField}>
-                            <span className={styles.editorFieldLabel}>
-                                Таблица регистров Modbus
-                            </span>
+                        <FormField label="Таблица регистров Modbus">
                             <select
                                 className={styles.editorInput}
                                 value={draft.table}
@@ -190,17 +183,16 @@ function ChannelDraftRow({
                                     </option>
                                 ))}
                             </select>
-                        </label>
+                        </FormField>
                     </div>
 
                     {draft.type === 'AI' && (
                         <div className={styles.editorAiParamsBox}>
                             {AI_NUMERIC_FIELDS.map(({ key, label, isRegister }) => (
-                                <label
+                                <FormField
                                     key={key}
-                                    className={styles.editorField}
+                                    label={label}
                                 >
-                                    <span className={styles.editorFieldLabel}>{label}</span>
                                     <input
                                         type="number"
                                         step={isRegister ? 1 : 'any'}
@@ -213,7 +205,7 @@ function ChannelDraftRow({
                                             onUpdate(draft.uid, { [key]: Number(e.target.value) })
                                         }
                                     />
-                                </label>
+                                </FormField>
                             ))}
                         </div>
                     )}

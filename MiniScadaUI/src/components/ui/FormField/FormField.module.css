@@ -1,0 +1,73 @@
+.fieldGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+}
+
+.fieldFull {
+    grid-column: 1 / -1;
+}
+
+.fieldLabel {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text, #6b6375);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* KeyValueListEditor */
+.kvList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.kvRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: center;
+}
+
+.kvInput {
+    width: 100%;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--text-h, #111827);
+    background-color: var(--bg, #ffffff);
+    border: 1px solid var(--border, #e5e4e7);
+    border-radius: 7px;
+    box-sizing: border-box;
+}
+
+.kvInputSm {
+    padding: 5px 8px;
+    font-size: 12px;
+}
+
+.kvInput:focus {
+    outline: 2px solid var(--accent, #aa3bff);
+    outline-offset: 1px;
+}
+
+.kvRemoveBtn {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: var(--status-offline-text, #b91c1c);
+    background-color: var(--bg, #ffffff);
+    border: 1px solid var(--status-offline-border, #fca5a5);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.kvRemoveBtn:hover {
+    background-color: var(--status-offline-bg, #fee2e2);
+}

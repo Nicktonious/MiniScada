@@ -7,9 +7,10 @@ import {
     importDigitalTwinsOnBackend,
     upsertDigitalTwinOnBackend,
 } from '../../services/digitalTwinService';
-import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
 import { useDevices } from '../../store/useDeviceConfigStore';
+import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
 import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
+import { EmptyState, PageHeader } from '../ui';
 import TwinConfigPanel from './TwinConfigPanel';
 import TwinModal from './TwinModal';
 import TwinTable from './TwinTable';
@@ -22,6 +23,7 @@ export interface DigitalTwinsOverviewProps {
 export default function DigitalTwinsOverview({ devices: propDevices }: DigitalTwinsOverviewProps) {
     const storeDevices = useDevices();
     const devices = propDevices ?? storeDevices;
+
     const [twins, setTwins] = useState<readonly IDigitalTwin[]>(initialDigitalTwins);
     const [searchQuery, setSearchQuery] = useState('');
     const [typeFilter, setTypeFilter] = useState<string>('ALL');
@@ -30,7 +32,6 @@ export default function DigitalTwinsOverview({ devices: propDevices }: DigitalTw
     const [modalMode, setModalMode] = useState<'view' | 'edit' | 'create'>('view');
     const [draftNewTwin, setDraftNewTwin] = useState<IDigitalTwin | null>(null);
 
-    // Загрузка списка цифровых двойников с бэкенда при открытии вкладки
     useEffect(() => {
         let isMounted = true;
         fetchDigitalTwinsFromApi()
@@ -59,8 +60,9 @@ export default function DigitalTwinsOverview({ devices: propDevices }: DigitalTw
                 const next = [...prev];
                 const indexById = new Map(next.map((t, idx) => [t.twin_id, idx]));
                 for (const item of imported) {
-                    if (indexById.has(item.twin_id)) {
-                        next[indexById.get(item.twin_id)!] = item;
+                    const existingIdx = indexById.get(item.twin_id);
+                    if (existingIdx !== undefined) {
+                        next[existingIdx] = item;
                     } else {
                         indexById.set(item.twin_id, next.length);
                         next.push(item);
@@ -215,24 +217,14 @@ export default function DigitalTwinsOverview({ devices: propDevices }: DigitalTw
 
     return (
         <div className={styles.overviewContainer}>
-            <div className={styles.pageHeader}>
-                <div className={styles.titleBlock}>
-                    <h2 className={styles.pageTitle}>Цифровые двойники сложных устройств</h2>
-                    <p className={styles.pageSubtitle}>
-                        Агрегация каналов из различных источников Modbus с назначением логических
-                        ролей и метаинформации
-                    </p>
-                </div>
-
-                <div className={styles.summaryBar}>
-                    <div className={styles.statBadge}>
-                        Двойников: <strong>{twins.length}</strong>
-                    </div>
-                    <div className={styles.statBadge}>
-                        Сгруппировано каналов: <strong>{totalBoundChannels}</strong>
-                    </div>
-                </div>
-            </div>
+            <PageHeader
+                title="Цифровые двойники сложных устройств"
+                subtitle="Агрегация каналов из различных источников Modbus с назначением логических ролей и метаинформации"
+                stats={[
+                    { label: 'Двойников', value: twins.length },
+                    { label: 'Сгруппировано каналов', value: totalBoundChannels },
+                ]}
+            />
 
             <TwinConfigPanel
                 twinsCount={twins.length}
@@ -272,10 +264,10 @@ export default function DigitalTwinsOverview({ devices: propDevices }: DigitalTw
             </section>
 
             {filteredTwins.length === 0 ? (
-                <div className={styles.emptyState}>
-                    Цифровые двойники не найдены. Создайте новый двойник или импортируйте
-                    JSON-конфигурацию.
-                </div>
+                <EmptyState
+                    title="Цифровые двойники не найдены"
+                    description="Создайте новый двойник или импортируйте JSON-конфигурацию."
+                />
             ) : (
                 <TwinTable
                     twins={filteredTwins}

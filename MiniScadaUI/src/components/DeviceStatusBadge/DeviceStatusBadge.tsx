@@ -1,6 +1,5 @@
 import { memo } from 'react';
-import { cn } from '../../utils/cn';
-import styles from './DeviceStatusBadge.module.css';
+import { StatusBadge, type StatusBadgeVariant } from '../ui';
 
 export interface IDeviceStatusBadgeProps {
     readonly isConfigEnabled: boolean;
@@ -9,36 +8,35 @@ export interface IDeviceStatusBadgeProps {
 }
 
 /**
- * Единый бейдж статуса устройства (Online / Offline / Disabled) с подсказкой причины состояния.
+ * Статус-бейдж устройства (Online / Offline / Disabled), построенный поверх атомарного `StatusBadge`.
  */
-function DeviceStatusBadge({ isConfigEnabled, isOnline, isConnected }: IDeviceStatusBadgeProps) {
-    const statusClass = !isConfigEnabled
-        ? styles.statusDisabled
+function DeviceStatusBadge({
+    isConfigEnabled,
+    isOnline,
+    isConnected,
+}: IDeviceStatusBadgeProps) {
+    const variant: StatusBadgeVariant = !isConfigEnabled
+        ? 'disabled'
         : isOnline
-          ? styles.statusOnline
-          : styles.statusOffline;
+          ? 'online'
+          : 'offline';
 
     const statusLabel = !isConfigEnabled ? 'Disabled' : isOnline ? 'Online' : 'Offline';
 
     const statusTooltip = !isConfigEnabled
-        ? 'Опрос устройства отключен в конфигурации'
+        ? 'Конфигурация устройства отключена пользователем'
         : !isConnected
-          ? 'Связь с сервером SCADA потеряна'
+          ? 'Потеряна связь с сервером телеметрии'
           : isOnline
-            ? 'Устройство отвечает на запросы'
-            : 'Связь с устройством потеряна (таймаут Modbus)';
+            ? 'Устройство на связи'
+            : 'Ошибка опроса устройства (Offline)';
 
     return (
-        <span
-            className={cn(styles.statusBadge, statusClass)}
-            title={statusTooltip}
-        >
-            <span
-                className={styles.statusDot}
-                aria-hidden="true"
-            />
-            <span>{statusLabel}</span>
-        </span>
+        <StatusBadge
+            variant={variant}
+            label={statusLabel}
+            tooltip={statusTooltip}
+        />
     );
 }
 

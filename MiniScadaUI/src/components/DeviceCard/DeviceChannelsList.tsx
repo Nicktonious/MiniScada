@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import type { IChannel } from '../../types';
 import { AnalogChannelIndicator, DigitalChannelIndicator } from '../ChannelIndicators';
+import { EmptyState } from '../ui';
 import styles from './DeviceCard.module.css';
 
 export interface IDeviceChannelsListProps {
@@ -66,13 +67,17 @@ function DeviceChannelsList({ channels, isOnline, onOpenEditor }: IDeviceChannel
             )}
 
             {visibleChannels.length === 0 && channels.length === 0 && (
-                <div className={styles.emptyHint}>Нет сконфигурированных каналов</div>
+                <EmptyState
+                    compact
+                    title="Нет сконфигурированных каналов"
+                />
             )}
 
             {visibleChannels.length === 0 && channels.length > 0 && (
-                <div className={styles.emptyHint}>
-                    Все каналы этого устройства скрыты ({hiddenCount} шт.)
-                </div>
+                <EmptyState
+                    compact
+                    title={`Все каналы этого устройства скрыты (${hiddenCount} шт.)`}
+                />
             )}
 
             {hiddenCount > 0 && visibleChannels.length > 0 && (

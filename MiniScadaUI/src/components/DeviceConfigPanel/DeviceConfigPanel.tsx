@@ -1,25 +1,22 @@
-import { useId, useRef, useState, type ChangeEvent } from 'react';
+import { useId, useState } from 'react';
 import { useDeviceConfigStore, useDevices } from '../../store/useDeviceConfigStore';
-import { cn } from '../../utils/cn';
 import {
     parseUploadedDeviceConfigs,
     type IDeviceConfigCompat,
 } from '../../utils/deviceAdapter';
 import { useDevicesView } from '../DeviceOverview/DevicesViewContext';
+import { AlertBanner, Button, JsonFileUploadButton } from '../ui';
 import ConfigBatchList, { type IConfigFeedback } from './ConfigBatchList';
 import styles from './DeviceConfigPanel.module.css';
 
 /**
  * Панель управления конфигурациями устройств на вкладке «Устройства».
- * Берет список устройств и экшен импорта из `useDeviceConfigStore`,
- * а состояние фильтра `hideDisabled` — из `useDevicesView()`.
  */
 export default function DeviceConfigPanel() {
     const devices = useDevices();
     const importConfigs = useDeviceConfigStore((state) => state.importConfigs);
     const { hideDisabled, setHideDisabled } = useDevicesView();
 
-    const fileInputRef = useRef<HTMLInputElement | null>(null);
     const replaceModeId = useId();
     const hideDisabledId = useId();
 
@@ -28,22 +25,14 @@ export default function DeviceConfigPanel() {
     const [isImporting, setIsImporting] = useState(false);
     const [feedback, setFeedback] = useState<IConfigFeedback | null>(null);
 
-    const handleOpenFileClick = () => {
-        setFeedback(null);
-        fileInputRef.current?.click();
-    };
-
-    const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-        const fileList = event.target.files;
-        if (!fileList || fileList.length === 0) return;
-
+    const handleFilesSelected = async (files: readonly File[]) => {
         setIsImporting(true);
         setFeedback(null);
 
         try {
             const aggregated: IDeviceConfigCompat[] = [];
 
-            for (const file of Array.from(fileList)) {
+            for (const file of files) {
                 const text = await file.text();
                 let rawJson: unknown;
                 try {
@@ -71,7 +60,6 @@ export default function DeviceConfigPanel() {
             setFeedback({ type: 'error', message: msg });
         } finally {
             setIsImporting(false);
-            event.target.value = '';
         }
     };
 
@@ -82,22 +70,14 @@ export default function DeviceConfigPanel() {
         >
             <div className={styles.toolbar}>
                 <div className={styles.toolbarLeft}>
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".json,application/json"
-                        multiple
-                        className={styles.hiddenFileInput}
-                        onChange={handleFileChange}
-                    />
-                    <button
-                        type="button"
-                        className={styles.primaryBtn}
+                    <JsonFileUploadButton
+                        variant="primary"
                         disabled={isImporting}
-                        onClick={handleOpenFileClick}
+                        onBeforeOpen={() => setFeedback(null)}
+                        onFilesSelected={handleFilesSelected}
                     >
                         Импорт / Открыть JSON…
-                    </button>
+                    </JsonFileUploadButton>
 
                     <label
                         htmlFor={replaceModeId}
@@ -128,37 +108,25 @@ export default function DeviceConfigPanel() {
                         <span>Скрывать выключенные устройства</span>
                     </label>
 
-                    <button
-                        type="button"
-                        className={styles.secondaryBtn}
+                    <Button
+                        variant="secondary"
                         aria-expanded={isExpanded}
                         onClick={() => setIsExpanded((prev) => !prev)}
                     >
                         {isExpanded
                             ? 'Свернуть список конфигов'
                             : `Выбор и отключение конфигов (${devices.length})`}
-                    </button>
+                    </Button>
                 </div>
             </div>
 
             {feedback && (
-                <div
-                    className={cn(
-                        styles.feedbackBanner,
-                        feedback.type === 'error' ? styles.feedbackError : styles.feedbackSuccess,
-                    )}
-                    role={feedback.type === 'error' ? 'alert' : 'status'}
+                <AlertBanner
+                    variant={feedback.type}
+                    onDismiss={() => setFeedback(null)}
                 >
-                    <span>{feedback.message}</span>
-                    <button
-                        type="button"
-                        className={styles.dismissBtn}
-                        onClick={() => setFeedback(null)}
-                        aria-label="Закрыть уведомление"
-                    >
-                        ✕
-                    </button>
-                </div>
+                    {feedback.message}
+                </AlertBanner>
             )}
 
             {isExpanded && <ConfigBatchList onFeedback={setFeedback} />}

@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { parseDigitalTwinsJsonPayload, type IDigitalTwin } from '../../types/digitalTwin';
+import { AlertBanner, Button, JsonFileUploadButton } from '../ui';
 import styles from './TwinConfigPanel.module.css';
 
 export interface TwinConfigPanelProps {
@@ -21,24 +22,15 @@ export default function TwinConfigPanel({
     const [isExpanded, setIsExpanded] = useState(false);
     const [replaceExisting, setReplaceExisting] = useState(false);
     const [statusMessage, setStatusMessage] = useState<{
-        type: 'ok' | 'error';
+        type: 'success' | 'error';
         text: string;
     } | null>(null);
-    const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-    const handleOpenFileDialog = () => {
-        setStatusMessage(null);
-        fileInputRef.current?.click();
-    };
-
-    const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const fileList = e.target.files;
-        if (!fileList || fileList.length === 0) return;
-
+    const handleFilesSelected = async (files: readonly File[]) => {
         const loadedTwins: IDigitalTwin[] = [];
         const errors: string[] = [];
 
-        for (const file of Array.from(fileList)) {
+        for (const file of files) {
             try {
                 const text = await file.text();
                 const rawJson = JSON.parse(text);
@@ -55,13 +47,11 @@ export default function TwinConfigPanel({
             }
         }
 
-        e.target.value = '';
-
         if (loadedTwins.length > 0) {
             try {
                 await onImportTwins(loadedTwins, replaceExisting);
                 setStatusMessage({
-                    type: 'ok',
+                    type: 'success',
                     text: `Успешно импортировано цифровых двойников: ${loadedTwins.length} шт.${
                         errors.length > 0 ? ` (пропущено с ошибками: ${errors.length})` : ''
                     }`,
@@ -105,58 +95,40 @@ export default function TwinConfigPanel({
                 </div>
 
                 <div className={styles.quickActions}>
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".json,application/json"
-                        multiple
-                        className={styles.hiddenFileInput}
-                        onChange={handleFilesSelected}
-                    />
-                    <button
-                        type="button"
-                        className={styles.btnPrimary}
+                    <Button
+                        variant="primary"
                         onClick={onCreateNewTwin}
                     >
                         + Создать двойник
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.btnImport}
-                        onClick={handleOpenFileDialog}
+                    </Button>
+
+                    <JsonFileUploadButton
+                        variant="ghost"
                         title="Импортировать JSON-файлы цифровых двойников"
+                        onBeforeOpen={() => setStatusMessage(null)}
+                        onFilesSelected={handleFilesSelected}
                     >
                         Импорт / Открыть JSON
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.btnSecondary}
+                    </JsonFileUploadButton>
+
+                    <Button
+                        variant="secondary"
                         onClick={onExportAllTwins}
                         disabled={twinsCount === 0}
                         title="Скачать текущие конфигурации всех двойников в JSON-файл"
                     >
                         Скачать JSON
-                    </button>
+                    </Button>
                 </div>
             </div>
 
             {statusMessage && (
-                <div
-                    className={`${styles.statusBanner} ${
-                        statusMessage.type === 'error' ? styles.statusError : styles.statusOk
-                    }`}
-                    role="status"
+                <AlertBanner
+                    variant={statusMessage.type}
+                    onDismiss={() => setStatusMessage(null)}
                 >
-                    <span>{statusMessage.text}</span>
-                    <button
-                        type="button"
-                        className={styles.dismissBtn}
-                        onClick={() => setStatusMessage(null)}
-                        aria-label="Закрыть уведомление"
-                    >
-                        ✕
-                    </button>
-                </div>
+                    {statusMessage.text}
+                </AlertBanner>
             )}
 
             {isExpanded && (

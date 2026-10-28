@@ -1,15 +1,16 @@
 import {
+    useAnalogChannelDisplayData,
+    useDigitalChannelDisplayData,
+} from '../../hooks/useChannelDisplayData';
+import type { IChannel } from '../../types';
+import {
     TWIN_RELATION_LABELS,
     TWIN_TYPE_LABELS,
     type IDigitalTwin,
     type ITwinChannelBinding,
 } from '../../types/digitalTwin';
 import { isDeviceConfigEnabled, type IDeviceConfigCompat } from '../../utils/deviceAdapter';
-import type { IChannel } from '../../types';
-import {
-    useAnalogChannelDisplayData,
-    useDigitalChannelDisplayData,
-} from '../../hooks/useChannelDisplayData';
+import { Button, ChannelTypeBadge, EmptyState, StatusBadge } from '../ui';
 import styles from './TwinModal.module.css';
 
 interface TwinLiveChannelRowProps {
@@ -39,7 +40,11 @@ function TwinAnalogBindingValue({
                 title="Источник отключен"
             >
                 <span className={styles.valueMuted}>—</span>
-                <span className={`${styles.qualityPill} ${styles.qualityOffline}`}>ВЫКЛ</span>
+                <StatusBadge
+                    variant="disabled"
+                    label="ВЫКЛ"
+                    showDot={false}
+                />
             </div>
         );
     }
@@ -52,13 +57,11 @@ function TwinAnalogBindingValue({
             <span className={`${styles.valueMono} ${isCommFailure ? styles.valueMuted : ''}`}>
                 {valueText}
             </span>
-            <span
-                className={`${styles.qualityPill} ${
-                    isCommFailure ? styles.qualityOffline : styles.qualityOk
-                }`}
-            >
-                {isCommFailure ? 'OFFLINE' : 'ONLINE'}
-            </span>
+            <StatusBadge
+                variant={isCommFailure ? 'offline' : 'online'}
+                label={isCommFailure ? 'OFFLINE' : 'ONLINE'}
+                showDot={false}
+            />
         </div>
     );
 }
@@ -84,7 +87,11 @@ function TwinDigitalBindingValue({
                 title="Источник отключен"
             >
                 <span className={styles.valueMuted}>—</span>
-                <span className={`${styles.qualityPill} ${styles.qualityOffline}`}>ВЫКЛ</span>
+                <StatusBadge
+                    variant="disabled"
+                    label="ВЫКЛ"
+                    showDot={false}
+                />
             </div>
         );
     }
@@ -102,13 +109,11 @@ function TwinDigitalBindingValue({
             <span className={`${styles.valueMono} ${isCommFailure ? styles.valueMuted : ''}`}>
                 {statusLabel}
             </span>
-            <span
-                className={`${styles.qualityPill} ${
-                    isCommFailure ? styles.qualityOffline : styles.qualityOk
-                }`}
-            >
-                {isCommFailure ? 'OFFLINE' : 'ONLINE'}
-            </span>
+            <StatusBadge
+                variant={isCommFailure ? 'offline' : 'online'}
+                label={isCommFailure ? 'OFFLINE' : 'ONLINE'}
+                showDot={false}
+            />
         </div>
     );
 }
@@ -126,19 +131,7 @@ function TwinLiveChannelRow({ binding, deviceConfig, channelConfig }: TwinLiveCh
                 <div className={styles.channelBindingTitleRow}>
                     <code className={styles.roleBadge}>{binding.role}</code>
                     <span className={styles.channelBindingLabel}>{displayTitle}</span>
-                    {channelConfig && (
-                        <span
-                            className={`${styles.channelTypeBadge} ${
-                                channelConfig.type === 'AI'
-                                    ? styles.typeAI
-                                    : channelConfig.type === 'DI'
-                                      ? styles.typeDI
-                                      : styles.typeDO
-                            }`}
-                        >
-                            {channelConfig.type}
-                        </span>
-                    )}
+                    {channelConfig && <ChannelTypeBadge type={channelConfig.type} />}
                 </div>
 
                 <div className={styles.channelSourceLine}>
@@ -169,9 +162,11 @@ function TwinLiveChannelRow({ binding, deviceConfig, channelConfig }: TwinLiveCh
 
             <div className={styles.channelBindingTelemetry}>
                 {!channelConfig ? (
-                    <span className={`${styles.qualityPill} ${styles.qualityOffline}`}>
-                        НЕ НАЙДЕН
-                    </span>
+                    <StatusBadge
+                        variant="offline"
+                        label="НЕ НАЙДЕН"
+                        showDot={false}
+                    />
                 ) : channelConfig.type === 'AI' ? (
                     <TwinAnalogBindingValue
                         channelConfig={channelConfig}
@@ -221,20 +216,18 @@ export default function TwinCard({ twin, devices, onSwitchToEdit, onExportTwin }
                     </div>
 
                     <div className={styles.cardToolbar}>
-                        <button
-                            type="button"
-                            className={styles.btnOutline}
+                        <Button
+                            variant="secondary"
                             onClick={() => onExportTwin(twin)}
                         >
                             Экспорт JSON
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.btnPrimary}
+                        </Button>
+                        <Button
+                            variant="primary"
                             onClick={onSwitchToEdit}
                         >
                             Редактировать двойник
-                        </button>
+                        </Button>
                     </div>
                 </div>
 
@@ -299,10 +292,10 @@ export default function TwinCard({ twin, devices, onSwitchToEdit, onExportTwin }
                 </div>
 
                 {twin.channels.length === 0 ? (
-                    <div className={styles.emptyChannelsBox}>
-                        К этому цифровому двойнику пока не привязано ни одного канала. Нажмите
-                        «Редактировать двойник», чтобы добавить каналы.
-                    </div>
+                    <EmptyState
+                        compact
+                        title="К этому цифровому двойнику пока не привязано ни одного канала. Нажмите «Редактировать двойник», чтобы добавить каналы."
+                    />
                 ) : (
                     <div className={styles.channelBindingsList}>
                         {twin.channels.map((binding, idx) => {
