@@ -1,324 +1,127 @@
-import {
-    useAnalogChannelDisplayData,
-    useDigitalChannelDisplayData,
-} from '../../hooks/useChannelDisplayData';
-import type { IChannel } from '../../types';
-import {
-    TWIN_RELATION_LABELS,
-    TWIN_TYPE_LABELS,
-    type IDigitalTwin,
-    type ITwinChannelBinding,
-} from '../../types/digitalTwin';
-import { isDeviceConfigEnabled, type IDeviceConfigCompat } from '../../utils/deviceAdapter';
-import { Button, ChannelTypeBadge, EmptyState, StatusBadge } from '../ui';
-import styles from './TwinModal.module.css';
+import { useTwinStatus } from '../../hooks/useTwinStatus';
+import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
+import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
+import { pluralizeRu } from '../../utils/pluralize';
+import { KebabMenu, StatusBadge, type IKebabMenuItem } from '../ui';
+import { TwinChannelValue } from './TwinChannelValue';
+import styles from './TwinCard.module.css';
 
-interface TwinLiveChannelRowProps {
-    readonly binding: ITwinChannelBinding;
-    readonly deviceConfig?: IDeviceConfigCompat;
-    readonly channelConfig?: IChannel;
-}
-
-function TwinAnalogBindingValue({
-    channelConfig,
-    label,
-    isConfigEnabled,
-}: {
-    readonly channelConfig: IChannel;
-    readonly label?: string;
-    readonly isConfigEnabled: boolean;
-}) {
-    const { valueText, isCommFailure, tooltip } = useAnalogChannelDisplayData({
-        channel: channelConfig,
-        label,
-    });
-
-    if (!isConfigEnabled) {
-        return (
-            <div
-                className={styles.liveValueBox}
-                title="Источник отключен"
-            >
-                <span className={styles.valueMuted}>—</span>
-                <StatusBadge
-                    variant="disabled"
-                    label="ВЫКЛ"
-                    showDot={false}
-                />
-            </div>
-        );
-    }
-
-    return (
-        <div
-            className={styles.liveValueBox}
-            title={tooltip}
-        >
-            <span className={`${styles.valueMono} ${isCommFailure ? styles.valueMuted : ''}`}>
-                {valueText}
-            </span>
-            {isCommFailure && (
-                <StatusBadge
-                    variant="offline"
-                    label="OFFLINE"
-                    showDot={false}
-                />
-            )}
-        </div>
-    );
-}
-
-function TwinDigitalBindingValue({
-    channelConfig,
-    label,
-    isConfigEnabled,
-}: {
-    readonly channelConfig: IChannel;
-    readonly label?: string;
-    readonly isConfigEnabled: boolean;
-}) {
-    const { isOn, isCommFailure, statusLabel, tooltip } = useDigitalChannelDisplayData({
-        channel: channelConfig,
-        label,
-    });
-
-    if (!isConfigEnabled) {
-        return (
-            <div
-                className={styles.liveValueBox}
-                title="Источник отключен"
-            >
-                <span className={styles.valueMuted}>—</span>
-                <StatusBadge
-                    variant="disabled"
-                    label="ВЫКЛ"
-                    showDot={false}
-                />
-            </div>
-        );
-    }
-
-    return (
-        <div
-            className={styles.liveValueBox}
-            title={tooltip}
-        >
-            <span
-                className={`${styles.digitalDot} ${
-                    isCommFailure ? styles.dotError : isOn ? styles.dotOn : styles.dotOff
-                }`}
-            />
-            <span className={`${styles.valueMono} ${isCommFailure ? styles.valueMuted : ''}`}>
-                {statusLabel}
-            </span>
-            {isCommFailure && (
-                <StatusBadge
-                    variant="offline"
-                    label="OFFLINE"
-                    showDot={false}
-                />
-            )}
-        </div>
-    );
-}
-
-function TwinLiveChannelRow({ binding, deviceConfig, channelConfig }: TwinLiveChannelRowProps) {
-    const metaEntries = Object.entries(binding.meta || {});
-    const isConfigEnabled = deviceConfig ? isDeviceConfigEnabled(deviceConfig) : false;
-
-    const displayTitle =
-        binding.label || channelConfig?.alias || channelConfig?.name || binding.role;
-
-    return (
-        <div className={styles.channelBindingCard}>
-            <div className={styles.channelBindingInfo}>
-                <div className={styles.channelBindingTitleRow}>
-                    <code className={styles.roleBadge}>{binding.role}</code>
-                    <span className={styles.channelBindingLabel}>{displayTitle}</span>
-                    {channelConfig && <ChannelTypeBadge type={channelConfig.type} />}
-                </div>
-
-                <div className={styles.channelSourceLine}>
-                    <span>
-                        Источник: <strong>{deviceConfig?.name || binding.device_id}</strong> (
-                        <code>{binding.device_id}</code> &rarr; <code>{binding.channel_id}</code>)
-                    </span>
-                    {!channelConfig && (
-                        <span className={styles.missingSourceAlert}>
-                            Канал отсутствует в загруженных источниках
-                        </span>
-                    )}
-                </div>
-
-                {metaEntries.length > 0 && (
-                    <div className={styles.channelMetaTags}>
-                        {metaEntries.map(([k, v]) => (
-                            <span
-                                key={k}
-                                className={styles.channelMetaTag}
-                            >
-                                <span className={styles.metaKey}>{k}:</span> {v}
-                            </span>
-                        ))}
-                    </div>
-                )}
-            </div>
-
-            <div className={styles.channelBindingTelemetry}>
-                {!channelConfig ? (
-                    <StatusBadge
-                        variant="offline"
-                        label="НЕ НАЙДЕН"
-                        showDot={false}
-                    />
-                ) : channelConfig.type === 'AI' ? (
-                    <TwinAnalogBindingValue
-                        channelConfig={channelConfig}
-                        label={displayTitle}
-                        isConfigEnabled={isConfigEnabled}
-                    />
-                ) : (
-                    <TwinDigitalBindingValue
-                        channelConfig={channelConfig}
-                        label={displayTitle}
-                        isConfigEnabled={isConfigEnabled}
-                    />
-                )}
-            </div>
-        </div>
-    );
-}
+const PREVIEW_CHANNELS_LIMIT = 3;
 
 export interface TwinCardProps {
     readonly twin: IDigitalTwin;
-    readonly devices: readonly IDeviceConfigCompat[];
-    readonly onSwitchToEdit: () => void;
+    readonly devicesMap: ReadonlyMap<string, IDeviceConfigCompat>;
+    readonly onOpenDetails: (twin: IDigitalTwin) => void;
+    readonly onOpenEdit: (twin: IDigitalTwin) => void;
     readonly onExportTwin: (twin: IDigitalTwin) => void;
+    readonly onDeleteTwin: (twin: IDigitalTwin) => void;
 }
 
-export default function TwinCard({ twin, devices, onSwitchToEdit, onExportTwin }: TwinCardProps) {
-    const devicesMap = new Map<string, IDeviceConfigCompat>(devices.map((d) => [d.device_id, d]));
+/**
+ * Компактная карточка цифрового двойника для сетки: название, тип, живые значения
+ * первых каналов, агрегированный статус и действия в меню.
+ */
+export default function TwinCard({
+    twin,
+    devicesMap,
+    onOpenDetails,
+    onOpenEdit,
+    onExportTwin,
+    onDeleteTwin,
+}: TwinCardProps) {
+    const status = useTwinStatus(twin, devicesMap);
 
-    const propEntries = Object.entries(twin.properties || {});
-    const relations = twin.relations || [];
+    const menuItems: IKebabMenuItem[] = [
+        { label: 'Подробнее', onClick: () => onOpenDetails(twin) },
+        { label: 'Редактировать', onClick: () => onOpenEdit(twin) },
+        { label: 'Экспорт JSON', onClick: () => onExportTwin(twin) },
+        {
+            label: 'Удалить',
+            variant: 'danger',
+            dividerBefore: true,
+            onClick: () => onDeleteTwin(twin),
+        },
+    ];
+
+    const channelsCount = twin.channels.length;
+    const relationsCount = twin.relations.length;
+    const preview = twin.channels.slice(0, PREVIEW_CHANNELS_LIMIT);
 
     return (
-        <div className={styles.cardBody}>
-            <div className={styles.passportSection}>
-                <div className={styles.passportHeader}>
-                    <div>
-                        <div className={styles.passportBadges}>
-                            <span className={styles.typePill}>
-                                {TWIN_TYPE_LABELS[twin.type] || twin.type}
-                            </span>
-                            <code className={styles.twinIdCode}>ID: {twin.twin_id}</code>
-                        </div>
-                        <h3 className={styles.twinTitle}>{twin.name}</h3>
-                        {twin.description && (
-                            <p className={styles.twinDescription}>{twin.description}</p>
-                        )}
-                    </div>
+        <article
+            className={styles.card}
+            onClick={() => onOpenDetails(twin)}
+        >
+            <header className={styles.header}>
+                <h3 className={styles.title}>
+                    <button
+                        type="button"
+                        className={styles.titleButton}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenDetails(twin);
+                        }}
+                    >
+                        {twin.name}
+                    </button>
+                </h3>
+                <KebabMenu
+                    ariaLabel={`Действия для двойника ${twin.name}`}
+                    items={menuItems}
+                />
+            </header>
 
-                    <div className={styles.cardToolbar}>
-                        <Button
-                            variant="secondary"
-                            onClick={() => onExportTwin(twin)}
-                        >
-                            Экспорт JSON
-                        </Button>
-                        <Button
-                            variant="primary"
-                            onClick={onSwitchToEdit}
-                        >
-                            Редактировать двойник
-                        </Button>
-                    </div>
-                </div>
+            <p className={styles.meta}>
+                {twin.twin_id} · {TWIN_TYPE_LABELS[twin.type] || twin.type}
+            </p>
 
-                <div className={styles.metaGrid}>
-                    <div className={styles.metaBox}>
-                        <h4 className={styles.sectionSubTitle}>
-                            Метаданные и свойства двойника ({propEntries.length})
-                        </h4>
-                        {propEntries.length === 0 ? (
-                            <p className={styles.emptyHint}>Статические свойства не заданы</p>
-                        ) : (
-                            <dl className={styles.propsList}>
-                                {propEntries.map(([key, val]) => (
-                                    <div
-                                        key={key}
-                                        className={styles.propRow}
-                                    >
-                                        <dt>{key}</dt>
-                                        <dd>{String(val)}</dd>
-                                    </div>
-                                ))}
-                            </dl>
-                        )}
-                    </div>
+            {twin.description && <p className={styles.description}>{twin.description}</p>}
 
-                    <div className={styles.metaBox}>
-                        <h4 className={styles.sectionSubTitle}>
-                            Технологические связи ({relations.length})
-                        </h4>
-                        {relations.length === 0 ? (
-                            <p className={styles.emptyHint}>
-                                Связи с другими цифровыми двойниками не указаны
-                            </p>
-                        ) : (
-                            <ul className={styles.relationsList}>
-                                {relations.map((rel, idx) => (
-                                    <li
-                                        key={`${rel.relation_type}-${rel.target_twin_id}-${idx}`}
-                                        className={styles.relationItem}
-                                    >
-                                        <span className={styles.relationType}>
-                                            {TWIN_RELATION_LABELS[rel.relation_type] ||
-                                                rel.relation_type}
-                                        </span>
-                                        <span className={styles.relationArrow}>&rarr;</span>
-                                        <code className={styles.relationTarget}>
-                                            {rel.target_twin_id}
-                                        </code>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            <div className={styles.channelsSection}>
-                <div className={styles.channelsSectionHeader}>
-                    <h4 className={styles.sectionSubTitle}>
-                        Сгруппированные каналы и живая телеметрия ({twin.channels.length})
-                    </h4>
-                </div>
-
-                {twin.channels.length === 0 ? (
-                    <EmptyState
-                        compact
-                        title="К этому цифровому двойнику пока не привязано ни одного канала. Нажмите «Редактировать двойник», чтобы добавить каналы."
-                    />
-                ) : (
-                    <div className={styles.channelBindingsList}>
-                        {twin.channels.map((binding, idx) => {
-                            const devCfg = devicesMap.get(binding.device_id);
-                            const chCfg = devCfg?.channels?.find(
-                                (c) => c.channel_id === binding.channel_id,
-                            );
-                            return (
-                                <TwinLiveChannelRow
-                                    key={`${binding.role}-${binding.device_id}-${binding.channel_id}-${idx}`}
-                                    binding={binding}
-                                    deviceConfig={devCfg}
-                                    channelConfig={chCfg}
+            {preview.length > 0 && (
+                <ul className={styles.values}>
+                    {preview.map((binding) => {
+                        const deviceConfig = devicesMap.get(binding.device_id);
+                        const channelConfig = deviceConfig?.channels?.find(
+                            (c) => c.channel_id === binding.channel_id,
+                        );
+                        const label =
+                            binding.label ||
+                            channelConfig?.alias ||
+                            channelConfig?.name ||
+                            binding.role;
+                        return (
+                            <li
+                                key={binding.role}
+                                className={styles.value}
+                            >
+                                <span className={styles.valueLabel}>{label}</span>
+                                <TwinChannelValue
+                                    deviceConfig={deviceConfig}
+                                    channelConfig={channelConfig}
+                                    label={label}
                                 />
-                            );
-                        })}
-                    </div>
-                )}
-            </div>
-        </div>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+
+            <footer className={styles.footer}>
+                <StatusBadge
+                    variant={status.variant}
+                    label={status.label}
+                    tooltip={
+                        status.unresolvedCount > 0
+                            ? `Не найдено каналов: ${status.unresolvedCount}`
+                            : undefined
+                    }
+                />
+                <span className={styles.counts}>
+                    {channelsCount}{' '}
+                    {pluralizeRu(channelsCount, ['канал', 'канала', 'каналов'])} · {relationsCount}{' '}
+                    {pluralizeRu(relationsCount, ['связь', 'связи', 'связей'])}
+                </span>
+            </footer>
+        </article>
     );
 }

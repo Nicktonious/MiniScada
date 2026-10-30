@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { IDigitalTwin } from '../../types/digitalTwin';
 import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
 import { ModalDialog } from '../ui';
-import TwinCard from './TwinCard';
+import TwinDetails from './TwinDetails';
 import TwinEditor from './TwinEditor';
 
 export interface TwinModalProps {
@@ -57,7 +57,7 @@ export default function TwinModal({
         >
             {twin &&
                 (mode === 'view' ? (
-                    <TwinCard
+                    <TwinDetails
                         twin={twin}
                         devices={devices}
                         onSwitchToEdit={() => setMode('edit')}

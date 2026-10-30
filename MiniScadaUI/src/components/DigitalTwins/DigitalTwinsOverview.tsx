@@ -13,7 +13,7 @@ import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
 import { EmptyState, PageHeader } from '../ui';
 import TwinConfigPanel from './TwinConfigPanel';
 import TwinModal from './TwinModal';
-import TwinTable from './TwinTable';
+import TwinGrid from './TwinGrid';
 import styles from './DigitalTwinsOverview.module.css';
 
 export interface DigitalTwinsOverviewProps {
@@ -269,7 +269,7 @@ export default function DigitalTwinsOverview({ devices: propDevices }: DigitalTw
                     description="Создайте новый двойник или импортируйте JSON-конфигурацию."
                 />
             ) : (
-                <TwinTable
+                <TwinGrid
                     twins={filteredTwins}
                     devices={devices}
                     onOpenDetails={(twin) => {
