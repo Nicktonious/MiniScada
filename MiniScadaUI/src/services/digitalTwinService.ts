@@ -1,4 +1,4 @@
-import { parseDigitalTwinsJsonPayload, type IDigitalTwin } from '../types/digitalTwin';
+import { parseDigitalTwinsJsonPayload, type IDigitalTwin } from '../types/digitalTwin.ts';
 
 export interface ITwinsApiResponse {
     readonly count: number;

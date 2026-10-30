@@ -4,16 +4,17 @@ import DeviceOverview from './components/DeviceOverview/DeviceOverview';
 import ChannelsOverview from './components/ChannelsOverview/ChannelsOverview';
 import DigitalTwinsOverview from './components/DigitalTwins/DigitalTwinsOverview';
 import { initTelemetryService } from './services/TelemetryHandler';
-import { useDeviceConfigStore } from './store/useDeviceConfigStore';
+import { useWorkspaceStore } from './store/useWorkspaceStore';
 import './App.css';
 
 export default function App() {
     const [activeTab, setActiveTab] = useState('devices');
 
-    // Инициализация слоя SSE и загрузка конфигурации устройств в Zustand-стор
+    // Инициализация слоя SSE, загрузка активного рабочего пространства и списка конфигураций
     useEffect(() => {
         const cleanupSSE = initTelemetryService();
-        void useDeviceConfigStore.getState().fetchDevices();
+        void useWorkspaceStore.getState().fetchActiveWorkspace();
+        void useWorkspaceStore.getState().fetchWorkspaces();
 
         return () => {
             cleanupSSE();

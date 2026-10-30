@@ -1,7 +1,7 @@
-import type { IDeviceConfig, IChannel, ChannelType, RegisterTable } from '../types';
-import { isAnalogChannel } from '../types';
+import type { IDeviceConfig, IChannel, ChannelType, RegisterTable } from '../types/index.ts';
+import { isAnalogChannel } from '../types/index.ts';
 
-export * from './channelEditAdapter';
+export * from './channelEditAdapter.ts';
 
 /**
  * Канонический тип конфигурации устройства (ре-экспорт IDeviceConfig).

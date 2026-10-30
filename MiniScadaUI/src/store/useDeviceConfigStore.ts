@@ -1,18 +1,20 @@
 import { create } from 'zustand';
-import { initialDevices } from '../data/mockDevices';
+import { initialDevices } from '../data/mockDevices.js';
 import {
     fetchDevicesFromApi,
     importDevicesOnBackend,
     updateDeviceConfigOnBackend,
     updateDevicesStateOnBackend,
-} from '../services/deviceConfigService';
-import { withDeviceConfigEnabled, type IDeviceConfigCompat } from '../utils/deviceAdapter';
+} from '../services/deviceConfigService.ts';
+import { withDeviceConfigEnabled, type IDeviceConfigCompat } from '../utils/deviceAdapter.ts';
 
 export interface IDeviceConfigStoreState {
     /** Список всех конфигураций устройств Modbus */
     readonly devices: readonly IDeviceConfigCompat[];
     /** Флаг выполнения сетевого запроса загрузки/мутации */
     readonly isLoading: boolean;
+    /** Непосредственная установка списка устройств (например, при переключении рабочего пространства) */
+    readonly setDevices: (devices: readonly IDeviceConfigCompat[]) => void;
     /** Начальная загрузка списка устройств с бэкенда */
     readonly fetchDevices: () => Promise<void>;
     /** Импорт JSON-конфигураций с опциональной полной заменой */
@@ -38,8 +40,12 @@ export interface IDeviceConfigStoreState {
  * Устраняет Props Drilling массива `devices` и REST-колбэков через App -> DeviceOverview -> ...
  */
 export const useDeviceConfigStore = create<IDeviceConfigStoreState>((set, get) => ({
-    devices: initialDevices,
+    devices: [],
     isLoading: false,
+
+    setDevices: (devices) => {
+        set({ devices: [...devices] });
+    },
 
     fetchDevices: async () => {
         set({ isLoading: true });
@@ -131,7 +137,7 @@ export const useDeviceConfigStore = create<IDeviceConfigStoreState>((set, get) =
     },
 
     reset: () => {
-        set({ devices: initialDevices, isLoading: false });
+        set({ devices: [], isLoading: false });
     },
 }));
 

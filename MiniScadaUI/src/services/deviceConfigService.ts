@@ -1,4 +1,4 @@
-import type { IDeviceConfigCompat } from '../utils/deviceAdapter';
+import type { IDeviceConfigCompat } from '../utils/deviceAdapter.ts';
 
 export interface IDevicesApiResponse {
     readonly count: number;

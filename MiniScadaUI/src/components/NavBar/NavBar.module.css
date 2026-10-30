@@ -121,6 +121,20 @@
     color: var(--accent, #aa3bff);
 }
 
+.workspaceName {
+    font-weight: 600;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.menuDivider {
+    height: 1px;
+    background-color: var(--border, #e5e4e7);
+    margin: 4px 0;
+}
+
 .statusIndicator {
     display: inline-flex;
     align-items: center;

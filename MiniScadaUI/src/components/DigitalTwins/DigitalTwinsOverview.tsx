@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { initialDigitalTwins } from '../../data/mockDigitalTwins';
-import {
-    deleteDigitalTwinOnBackend,
-    downloadJsonFile,
-    fetchDigitalTwinsFromApi,
-    importDigitalTwinsOnBackend,
-    upsertDigitalTwinOnBackend,
-} from '../../services/digitalTwinService';
+import { downloadJsonFile } from '../../services/digitalTwinService';
 import { useDevices } from '../../store/useDeviceConfigStore';
+import { useTwinConfigStore } from '../../store/useTwinConfigStore';
 import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
 import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
 import { EmptyState, PageHeader } from '../ui';
@@ -24,7 +18,12 @@ export default function DigitalTwinsOverview({ devices: propDevices }: DigitalTw
     const storeDevices = useDevices();
     const devices = propDevices ?? storeDevices;
 
-    const [twins, setTwins] = useState<readonly IDigitalTwin[]>(initialDigitalTwins);
+    const twins = useTwinConfigStore((state) => state.twins);
+    const fetchTwins = useTwinConfigStore((state) => state.fetchTwins);
+    const importTwins = useTwinConfigStore((state) => state.importTwins);
+    const upsertTwin = useTwinConfigStore((state) => state.upsertTwin);
+    const deleteTwinStore = useTwinConfigStore((state) => state.deleteTwin);
+
     const [searchQuery, setSearchQuery] = useState('');
     const [typeFilter, setTypeFilter] = useState<string>('ALL');
 
@@ -33,111 +32,32 @@ export default function DigitalTwinsOverview({ devices: propDevices }: DigitalTw
     const [draftNewTwin, setDraftNewTwin] = useState<IDigitalTwin | null>(null);
 
     useEffect(() => {
-        let isMounted = true;
-        fetchDigitalTwinsFromApi()
-            .then((apiTwins) => {
-                if (isMounted && apiTwins && apiTwins.length > 0) {
-                    setTwins(apiTwins);
-                }
-            })
-            .catch((err) => {
-                console.warn(
-                    '[DigitalTwinsOverview] Бэкенд недоступен для /api/twins, используем локальный реестр:',
-                    err instanceof Error ? err.message : err,
-                );
-            });
-        return () => {
-            isMounted = false;
-        };
-    }, []);
+        void fetchTwins();
+    }, [fetchTwins]);
 
     const handleImportTwins = useCallback(
         async (imported: readonly IDigitalTwin[], replace: boolean) => {
-            setTwins((prev) => {
-                if (replace) {
-                    return [...imported];
-                }
-                const next = [...prev];
-                const indexById = new Map(next.map((t, idx) => [t.twin_id, idx]));
-                for (const item of imported) {
-                    const existingIdx = indexById.get(item.twin_id);
-                    if (existingIdx !== undefined) {
-                        next[existingIdx] = item;
-                    } else {
-                        indexById.set(item.twin_id, next.length);
-                        next.push(item);
-                    }
-                }
-                return next;
-            });
-
-            try {
-                const serverTwins = await importDigitalTwinsOnBackend(imported, replace);
-                if (serverTwins) {
-                    setTwins(serverTwins);
-                }
-            } catch (err) {
-                console.warn(
-                    '[DigitalTwinsOverview] Не удалось синхронизировать импорт двойников с бэкендом (сохранено локально):',
-                    err,
-                );
-            }
+            await importTwins(imported, replace);
         },
-        [],
+        [importTwins],
     );
 
     const handleSaveTwin = useCallback(
         async (originalTwinId: string, updatedTwin: IDigitalTwin) => {
-            setTwins((prev) => {
-                const exists = prev.some(
-                    (t) => t.twin_id === originalTwinId || t.twin_id === updatedTwin.twin_id,
-                );
-                if (!exists) {
-                    return [...prev, updatedTwin];
-                }
-                return prev.map((t) =>
-                    t.twin_id === originalTwinId || t.twin_id === updatedTwin.twin_id
-                        ? updatedTwin
-                        : t,
-                );
-            });
+            await upsertTwin(originalTwinId, updatedTwin);
             setModalTwinId(updatedTwin.twin_id);
-
-            try {
-                const serverTwins = await upsertDigitalTwinOnBackend(originalTwinId, updatedTwin);
-                if (serverTwins) {
-                    setTwins(serverTwins);
-                }
-            } catch (err) {
-                console.warn(
-                    '[DigitalTwinsOverview] Не удалось сохранить двойник на бэкенде (применено локально):',
-                    err,
-                );
-            }
         },
-        [],
+        [upsertTwin],
     );
 
     const handleDeleteTwin = useCallback(
         async (twin: IDigitalTwin) => {
-            setTwins((prev) => prev.filter((t) => t.twin_id !== twin.twin_id));
+            await deleteTwinStore(twin.twin_id);
             if (modalTwinId === twin.twin_id) {
                 setModalTwinId(null);
             }
-
-            try {
-                const serverTwins = await deleteDigitalTwinOnBackend(twin.twin_id);
-                if (serverTwins) {
-                    setTwins(serverTwins);
-                }
-            } catch (err) {
-                console.warn(
-                    '[DigitalTwinsOverview] Не удалось удалить двойник на бэкенде (удалено локально):',
-                    err,
-                );
-            }
         },
-        [modalTwinId],
+        [deleteTwinStore, modalTwinId],
     );
 
     const handleCreateNewTwin = () => {

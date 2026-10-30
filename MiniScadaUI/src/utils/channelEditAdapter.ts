@@ -6,13 +6,13 @@ import type {
     RegisterTable,
     DigitalRegisterTable,
     AnalogRegisterTable,
-} from '../types';
-import { isAnalogChannel } from '../types';
+} from '../types/index.ts';
+import { isAnalogChannel } from '../types/index.ts';
 import {
     getChannelModbusMeta,
     getDefaultTableForChannelType,
     type IDeviceConfigCompat,
-} from './deviceAdapter';
+} from './deviceAdapter.ts';
 
 /**
  * Черновик редактирования канала в карточке устройства.

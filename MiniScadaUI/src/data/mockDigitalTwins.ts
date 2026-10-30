@@ -1,4 +1,4 @@
-import type { IDigitalTwin } from '../types/digitalTwin';
+import type { IDigitalTwin } from '../types/digitalTwin.ts';
 
 /**
  * Начальные конфигурации цифровых двойников для демонстрации и работы в оффлайн-режиме.
