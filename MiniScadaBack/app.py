@@ -80,7 +80,12 @@ def create_app(
         try:
             twins_path = getattr(cfg, "TWINS_CONFIG_PATH", None)
             if twins_path is not None:
-                twin_manager = TwinConfigManager(twins_path=twins_path)
+                twin_manager = TwinConfigManager(
+                    twins_path=twins_path,
+                    device_catalog=(
+                        (lambda: config_manager.all_devices) if config_manager is not None else None
+                    ),
+                )
                 logger.info(
                     "Загружено %d цифровых двойников из %s",
                     len(twin_manager.twins),

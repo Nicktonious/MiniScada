@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://miniscada.local/schemas/digital-twin-config.v1.json",
+  "title": "DigitalTwinConfig",
+  "description": "Конфигурация цифрового двойника: тип, свойства, подключенная телеметрия и связи с другими двойниками. Хранится в колонке JSONB таблицы scada_configs (kind = 'twin').",
+  "type": "object",
+  "required": ["schema_version", "twin_id", "name", "type", "properties", "channels", "relations"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "string",
+      "description": "Версия схемы конфигурации",
+      "enum": ["1.0"]
+    },
+    "twin_id": {
+      "type": "string",
+      "description": "Уникальный идентификатор двойника (slug); совпадает с config_id в таблице",
+      "pattern": "^[a-zA-Z0-9_-]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Отображаемое наименование"
+    },
+    "type": {
+      "type": "string",
+      "description": "Тип узла",
+      "enum": ["equipment", "tank", "warehouse", "conveyor", "custom"]
+    },
+    "description": {
+      "type": "string",
+      "description": "Описание двойника"
+    },
+    "properties": {
+      "type": "object",
+      "description": "Статические паспортные свойства (ключ → скалярное значение)",
+      "additionalProperties": {
+        "type": ["string", "number", "boolean"]
+      }
+    },
+    "channels": {
+      "type": "array",
+      "description": "Подключенная телеметрия: привязки каналов устройств. Значение role уникально внутри двойника",
+      "items": { "$ref": "#/$defs/channelBinding" }
+    },
+    "relations": {
+      "type": "array",
+      "description": "Связи с другими двойниками. Самоссылки и повторы пары (relation_type, target_twin_id) запрещены",
+      "items": { "$ref": "#/$defs/relation" }
+    }
+  },
+  "$defs": {
+    "channelBinding": {
+      "type": "object",
+      "required": ["role", "device_id", "channel_id"],
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Логическая роль параметра в рамках двойника (например, discharge_pressure)"
+        },
+        "device_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "device_id устройства-источника (scada_configs, kind = 'device')"
+        },
+        "channel_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "channel_id канала в устройстве-источнике"
+        },
+        "label": {
+          "type": ["string", "null"],
+          "description": "Отображаемое имя параметра в двойнике"
+        },
+        "meta": {
+          "type": "object",
+          "description": "Метаданные канала в двойнике (группа, уставки, теги)",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "required": ["relation_type", "target_twin_id"],
+      "additionalProperties": false,
+      "properties": {
+        "relation_type": {
+          "type": "string",
+          "enum": ["feeds_into", "consumes_from", "is_part_of", "depends_on"]
+        },
+        "target_twin_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "twin_id целевого двойника, обязан существовать в том же рабочем пространстве"
+        }
+      }
+    }
+  }
+}
