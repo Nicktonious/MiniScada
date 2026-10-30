@@ -6,14 +6,12 @@ import styles from './DeviceCard.module.css';
 
 export interface IDeviceChannelsListProps {
     readonly channels: readonly IChannel[];
-    readonly isOnline: boolean;
-    readonly onOpenEditor: () => void;
 }
 
 /**
  * Секция отображения видимых каналов устройства (группы DI, DO, AI и счетчик скрытых каналов).
  */
-function DeviceChannelsList({ channels, isOnline, onOpenEditor }: IDeviceChannelsListProps) {
+function DeviceChannelsList({ channels }: IDeviceChannelsListProps) {
     const visibleChannels = channels.filter((ch) => ch && !ch.hidden);
     const hiddenCount = channels.length - visibleChannels.length;
 
@@ -45,7 +43,6 @@ function DeviceChannelsList({ channels, isOnline, onOpenEditor }: IDeviceChannel
                             <DigitalChannelIndicator
                                 key={channel.channel_id}
                                 channel={channel}
-                                disabled={!isOnline}
                             />
                         ))}
                     </div>
@@ -83,13 +80,6 @@ function DeviceChannelsList({ channels, isOnline, onOpenEditor }: IDeviceChannel
             {hiddenCount > 0 && visibleChannels.length > 0 && (
                 <div className={styles.hiddenChannelsFooter}>
                     <span>Скрыто каналов: {hiddenCount}</span>
-                    <button
-                        type="button"
-                        className={styles.inlineLinkBtn}
-                        onClick={onOpenEditor}
-                    >
-                        Показать / настроить
-                    </button>
                 </div>
             )}
         </div>

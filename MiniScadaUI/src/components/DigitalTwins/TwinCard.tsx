@@ -57,11 +57,13 @@ function TwinAnalogBindingValue({
             <span className={`${styles.valueMono} ${isCommFailure ? styles.valueMuted : ''}`}>
                 {valueText}
             </span>
-            <StatusBadge
-                variant={isCommFailure ? 'offline' : 'online'}
-                label={isCommFailure ? 'OFFLINE' : 'ONLINE'}
-                showDot={false}
-            />
+            {isCommFailure && (
+                <StatusBadge
+                    variant="offline"
+                    label="OFFLINE"
+                    showDot={false}
+                />
+            )}
         </div>
     );
 }
@@ -109,11 +111,13 @@ function TwinDigitalBindingValue({
             <span className={`${styles.valueMono} ${isCommFailure ? styles.valueMuted : ''}`}>
                 {statusLabel}
             </span>
-            <StatusBadge
-                variant={isCommFailure ? 'offline' : 'online'}
-                label={isCommFailure ? 'OFFLINE' : 'ONLINE'}
-                showDot={false}
-            />
+            {isCommFailure && (
+                <StatusBadge
+                    variant="offline"
+                    label="OFFLINE"
+                    showDot={false}
+                />
+            )}
         </div>
     );
 }

@@ -131,11 +131,7 @@ function DeviceCard({ device, initialEditing = false }: IDeviceCardProps) {
                     onCancel={() => setEditing(false)}
                 />
             ) : (
-                <DeviceChannelsList
-                    channels={allChannels}
-                    isOnline={isOnline}
-                    onOpenEditor={() => setEditing(true)}
-                />
+                <DeviceChannelsList channels={allChannels} />
             )}
         </article>
     );

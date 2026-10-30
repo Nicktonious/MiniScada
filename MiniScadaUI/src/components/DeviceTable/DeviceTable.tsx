@@ -11,7 +11,7 @@ export interface IDeviceTableProps {
 
 /**
  * Таблица сконфигурированных Modbus-источников на вкладке «Устройства».
- * Колонки: | Имя / Alias | Протокол + Эндпоинт | ID | Число каналов | Статус | ⋮ |
+ * Колонки: | Имя / ID | Подключение | Каналы | Статус | ⋮ |
  */
 function DeviceTable({ devices }: IDeviceTableProps) {
     return (
@@ -22,10 +22,9 @@ function DeviceTable({ devices }: IDeviceTableProps) {
             >
                 <thead>
                     <tr>
-                        <th scope="col">Имя / Alias</th>
-                        <th scope="col">Протокол и эндпоинт</th>
-                        <th scope="col">ID</th>
-                        <th scope="col">Число каналов</th>
+                        <th scope="col">Устройство</th>
+                        <th scope="col">Подключение</th>
+                        <th scope="col">Каналы</th>
                         <th scope="col">Статус</th>
                         <th
                             scope="col"

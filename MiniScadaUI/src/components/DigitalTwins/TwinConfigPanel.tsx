@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { parseDigitalTwinsJsonPayload, type IDigitalTwin } from '../../types/digitalTwin';
 import { AlertBanner, Button, JsonFileUploadButton } from '../ui';
 import styles from './TwinConfigPanel.module.css';
@@ -19,7 +19,7 @@ export default function TwinConfigPanel({
     onExportAllTwins,
     onCreateNewTwin,
 }: TwinConfigPanelProps) {
-    const [isExpanded, setIsExpanded] = useState(false);
+    const replaceModeId = useId();
     const [replaceExisting, setReplaceExisting] = useState(false);
     const [statusMessage, setStatusMessage] = useState<{
         type: 'success' | 'error';
@@ -78,23 +78,8 @@ export default function TwinConfigPanel({
             className={styles.panel}
             aria-label="Управление конфигурациями цифровых двойников"
         >
-            <div className={styles.panelBar}>
-                <div className={styles.panelTitleGroup}>
-                    <button
-                        type="button"
-                        className={styles.expandToggle}
-                        onClick={() => setIsExpanded((prev) => !prev)}
-                        aria-expanded={isExpanded}
-                    >
-                        <span className={styles.chevron}>{isExpanded ? '▾' : '▸'}</span>
-                        <span className={styles.panelTitle}>
-                            Импорт и хранение конфигураций двойников
-                        </span>
-                    </button>
-                    <span className={styles.counterBadge}>Всего: {twinsCount}</span>
-                </div>
-
-                <div className={styles.quickActions}>
+            <div className={styles.toolbar}>
+                <div className={styles.toolbarLeft}>
                     <Button
                         variant="primary"
                         onClick={onCreateNewTwin}
@@ -108,7 +93,7 @@ export default function TwinConfigPanel({
                         onBeforeOpen={() => setStatusMessage(null)}
                         onFilesSelected={handleFilesSelected}
                     >
-                        Импорт / Открыть JSON
+                        Импорт / Открыть JSON…
                     </JsonFileUploadButton>
 
                     <Button
@@ -120,6 +105,21 @@ export default function TwinConfigPanel({
                         Скачать JSON
                     </Button>
                 </div>
+
+                <div className={styles.toolbarRight}>
+                    <label
+                        htmlFor={replaceModeId}
+                        className={styles.checkboxLabel}
+                    >
+                        <input
+                            id={replaceModeId}
+                            type="checkbox"
+                            checked={replaceExisting}
+                            onChange={(e) => setReplaceExisting(e.target.checked)}
+                        />
+                        <span>Заменять существующий реестр при импорте</span>
+                    </label>
+                </div>
             </div>
 
             {statusMessage && (
@@ -129,25 +129,6 @@ export default function TwinConfigPanel({
                 >
                     {statusMessage.text}
                 </AlertBanner>
-            )}
-
-            {isExpanded && (
-                <div className={styles.drawerBody}>
-                    <div className={styles.drawerControls}>
-                        <label className={styles.checkboxLabel}>
-                            <input
-                                type="checkbox"
-                                checked={replaceExisting}
-                                onChange={(e) => setReplaceExisting(e.target.checked)}
-                            />
-                            <span>Заменять существующий реестр двойников при импорте JSON</span>
-                        </label>
-                        <span className={styles.formatHint}>
-                            Поддерживаются как массив <code>channels: [...]</code> с метаданными,
-                            так и формат <code>telemetry: &#123; ... &#125;</code>
-                        </span>
-                    </div>
-                </div>
             )}
         </section>
     );

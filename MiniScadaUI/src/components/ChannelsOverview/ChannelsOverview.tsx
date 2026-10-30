@@ -29,8 +29,7 @@ export interface IChannelsOverviewProps {
 }
 
 type GroupByMode = 'none' | 'source' | 'type' | 'status';
-type ConfigPowerFilter = 'all' | 'enabled' | 'disabled';
-type NetworkOnlineFilter = 'all' | 'online' | 'offline';
+type ChannelStatusFilter = 'all' | 'online' | 'offline' | 'disabled';
 
 interface IFlattenedChannelItem {
     readonly key: string;
@@ -65,7 +64,7 @@ const AnalogValueCell = memo(function AnalogValueCell({
         return (
             <span
                 className={styles.valueMuted}
-                title="Источник отключен"
+                title="Источник отключен или канал скрыт"
             >
                 —
             </span>
@@ -100,7 +99,7 @@ const DigitalValueCell = memo(function DigitalValueCell({
         return (
             <span
                 className={styles.valueMuted}
-                title="Источник отключен"
+                title="Источник отключен или канал скрыт"
             >
                 —
             </span>
@@ -147,7 +146,6 @@ const ChannelTableRow = memo(function ChannelTableRow({
 
     return (
         <tr className={cn(styles.row, !isConfigEnabled && styles.rowDisabled)}>
-            {/* 1. Имя канала */}
             <td className={styles.cellName}>
                 <div className={styles.nameHeader}>
                     <span className={styles.channelTitle}>{displayName}</span>
@@ -156,7 +154,6 @@ const ChannelTableRow = memo(function ChannelTableRow({
                 {hasDistinctId && <code className={styles.subId}>{channel.channel_id}</code>}
             </td>
 
-            {/* 2. Источник */}
             <td className={styles.cellSource}>
                 <span className={styles.sourceName}>{device.name || device.device_id}</span>
                 <span className={styles.sourceMeta}>
@@ -164,13 +161,11 @@ const ChannelTableRow = memo(function ChannelTableRow({
                 </span>
             </td>
 
-            {/* 3. Тип канала */}
             <td className={styles.cellType}>
                 <ChannelTypeBadge type={channel.type} />
                 <span className={styles.addressMeta}>рег. #{address}</span>
             </td>
 
-            {/* 4. Последнее значение */}
             <td className={styles.cellValue}>
                 {channel.type === 'AI' ? (
                     <AnalogValueCell
@@ -185,20 +180,11 @@ const ChannelTableRow = memo(function ChannelTableRow({
                 )}
             </td>
 
-            {/* 5. Статус (Вкл/Выкл + Online/Offline) */}
             <td className={styles.cellStatus}>
-                <div className={styles.statusBadgesWrap}>
-                    <StatusBadge
-                        variant={isConfigEnabled ? 'online' : 'disabled'}
-                        label={isConfigEnabled ? 'Вкл' : 'Выкл'}
-                        showDot={false}
-                    />
-
-                    <StatusBadge
-                        variant={!isConfigEnabled ? 'disabled' : isOnline ? 'online' : 'offline'}
-                        label={isOnline ? 'Online' : 'Offline'}
-                    />
-                </div>
+                <StatusBadge
+                    variant={!isConfigEnabled ? 'disabled' : isOnline ? 'online' : 'offline'}
+                    label={!isConfigEnabled ? 'Отключен' : isOnline ? 'Online' : 'Offline'}
+                />
             </td>
         </tr>
     );
@@ -211,8 +197,7 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
     const storeDevices = useDevices();
     const [sourceFilter, setSourceFilter] = useState<string>('ALL');
     const [typeFilter, setTypeFilter] = useState<'ALL' | ChannelType>('ALL');
-    const [powerFilter, setPowerFilter] = useState<ConfigPowerFilter>('all');
-    const [onlineFilter, setOnlineFilter] = useState<NetworkOnlineFilter>('all');
+    const [statusFilter, setStatusFilter] = useState<ChannelStatusFilter>('all');
     const [groupBy, setGroupBy] = useState<GroupByMode>('none');
     const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -243,10 +228,10 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
                 const isOnline = isConfigEnabled && devOnline && chCommOk;
 
                 const statusCategoryLabel = !isConfigEnabled
-                    ? 'Выкл • Offline'
+                    ? 'Отключен'
                     : isOnline
-                      ? 'Вкл • Online'
-                      : 'Вкл • Offline';
+                      ? 'Online'
+                      : 'Offline';
 
                 items.push({
                     key: `${dev.device_id}::${ch.channel_id}`,
@@ -272,16 +257,13 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
             if (typeFilter !== 'ALL' && item.channel.type !== typeFilter) {
                 return false;
             }
-            if (powerFilter === 'enabled' && !item.isConfigEnabled) {
+            if (statusFilter === 'online' && !item.isOnline) {
                 return false;
             }
-            if (powerFilter === 'disabled' && item.isConfigEnabled) {
+            if (statusFilter === 'offline' && (!item.isConfigEnabled || item.isOnline)) {
                 return false;
             }
-            if (onlineFilter === 'online' && !item.isOnline) {
-                return false;
-            }
-            if (onlineFilter === 'offline' && item.isOnline) {
+            if (statusFilter === 'disabled' && item.isConfigEnabled) {
                 return false;
             }
             if (query) {
@@ -300,7 +282,7 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
             }
             return true;
         });
-    }, [allChannelItems, sourceFilter, typeFilter, powerFilter, onlineFilter, searchQuery]);
+    }, [allChannelItems, sourceFilter, typeFilter, statusFilter, searchQuery]);
 
     const groupedBuckets: readonly IChannelGroupBucket[] = useMemo(() => {
         if (groupBy === 'none') {
@@ -360,8 +342,7 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
     const handleResetFilters = () => {
         setSourceFilter('ALL');
         setTypeFilter('ALL');
-        setPowerFilter('all');
-        setOnlineFilter('all');
+        setStatusFilter('all');
         setGroupBy('none');
         setSearchQuery('');
     };
@@ -369,8 +350,7 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
     const hasActiveFilters =
         sourceFilter !== 'ALL' ||
         typeFilter !== 'ALL' ||
-        powerFilter !== 'all' ||
-        onlineFilter !== 'all' ||
+        statusFilter !== 'all' ||
         groupBy !== 'none' ||
         searchQuery.trim() !== '';
 
@@ -437,27 +417,16 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
                         </select>
                     </FormField>
 
-                    <FormField label="Активность (Вкл / Выкл)">
+                    <FormField label="Статус">
                         <select
                             className={styles.controlSelect}
-                            value={powerFilter}
-                            onChange={(e) => setPowerFilter(e.target.value as ConfigPowerFilter)}
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value as ChannelStatusFilter)}
                         >
-                            <option value="all">Все (Вкл и Выкл)</option>
-                            <option value="enabled">Только Вкл (Активные)</option>
-                            <option value="disabled">Только Выкл (Отключенные / Скрытые)</option>
-                        </select>
-                    </FormField>
-
-                    <FormField label="Связь (Online / Offline)">
-                        <select
-                            className={styles.controlSelect}
-                            value={onlineFilter}
-                            onChange={(e) => setOnlineFilter(e.target.value as NetworkOnlineFilter)}
-                        >
-                            <option value="all">Все (Online и Offline)</option>
+                            <option value="all">Все статусы</option>
                             <option value="online">Только Online</option>
-                            <option value="offline">Только Offline</option>
+                            <option value="offline">Только Offline (ошибка связи)</option>
+                            <option value="disabled">Отключенные / Скрытые</option>
                         </select>
                     </FormField>
 
@@ -495,7 +464,9 @@ function ChannelsOverview({ devices }: IChannelsOverviewProps) {
                             key={bucket.groupKey}
                             groupTitle={bucket.groupTitle || undefined}
                             groupCountLabel={
-                                bucket.groupTitle ? `Каналов: ${bucket.items.length}` : undefined
+                                bucket.groupTitle
+                                    ? `Каналов: ${bucket.items.length}`
+                                    : undefined
                             }
                         >
                             <table

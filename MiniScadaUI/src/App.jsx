@@ -30,18 +30,6 @@ export default function App() {
             {activeTab === 'channels' && <ChannelsOverview />}
 
             {activeTab === 'twins' && <DigitalTwinsOverview />}
-
-            {activeTab === 'monitoring' && (
-                <div style={{ textAlign: 'center', padding: '64px 20px', color: 'var(--text)' }}>
-                    <h2 style={{ color: 'var(--text-h)', marginBottom: '8px' }}>
-                        Вкладка &laquo;Мониторинг&raquo;
-                    </h2>
-                    <p>
-                        Управление группами каналов, кастомные дашборды и сохранение JSON-профилей
-                        (ТЗ №3).
-                    </p>
-                </div>
-            )}
         </Layout>
     );
 }

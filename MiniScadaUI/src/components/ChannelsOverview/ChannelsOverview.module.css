@@ -5,62 +5,6 @@
     width: 100%;
 }
 
-.header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    border-bottom: 1px solid var(--border, #e5e4e7);
-    padding-bottom: 16px;
-}
-
-.titleArea {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    text-align: left;
-}
-
-.title {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 600;
-    color: var(--text-h, #111827);
-    letter-spacing: -0.02em;
-}
-
-.subtitle {
-    margin: 0;
-    font-size: 14px;
-    color: var(--text, #6b6375);
-}
-
-.statsBar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.statBadge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-h, #111827);
-    background-color: var(--social-bg, rgba(244, 243, 236, 0.6));
-    border: 1px solid var(--border, #e5e4e7);
-    border-radius: 20px;
-}
-
-.statValue {
-    font-weight: 600;
-    color: var(--accent, #aa3bff);
-}
-
 /* Панель фильтрации и группировки */
 .controlsPanel {
     display: flex;
@@ -78,20 +22,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     gap: 12px;
-}
-
-.controlField {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.controlLabel {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text, #6b6375);
 }
 
 .controlInput,
@@ -120,66 +50,11 @@
     padding-top: 4px;
 }
 
-.resetBtn {
-    padding: 5px 12px;
-    font-size: 12px;
-    font-weight: 500;
-    font-family: inherit;
-    color: var(--accent, #aa3bff);
-    background-color: transparent;
-    border: 1px solid var(--accent-border, rgba(170, 59, 255, 0.35));
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.resetBtn:hover {
-    background-color: var(--accent-bg, rgba(170, 59, 255, 0.1));
-}
-
 /* Таблицы и секции группировки */
 .groupsContainer {
     display: flex;
     flex-direction: column;
     gap: 18px;
-}
-
-.tableCard {
-    width: 100%;
-    background-color: var(--bg, #ffffff);
-    border: 1px solid var(--border, #e5e4e7);
-    border-radius: 12px;
-    box-shadow: var(--shadow, 0 4px 6px -1px rgba(0, 0, 0, 0.05));
-    overflow: hidden;
-    box-sizing: border-box;
-}
-
-.groupBanner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 16px;
-    background-color: var(--code-bg, #f4f3ec);
-    border-bottom: 1px solid var(--border, #e5e4e7);
-    text-align: left;
-}
-
-.groupBannerTitle {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-h, #111827);
-}
-
-.groupBannerCount {
-    font-family: var(--mono, monospace);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--accent, #aa3bff);
-}
-
-.tableScroll {
-    width: 100%;
-    overflow-x: auto;
 }
 
 .table {
@@ -260,8 +135,6 @@
     font-family: var(--mono, monospace);
     font-size: 11px;
     color: var(--text, #6b6375);
-    background: transparent;
-    padding: 0;
 }
 
 /* Колонка 2: Источник */
@@ -288,35 +161,8 @@
     white-space: nowrap;
 }
 
-.typeBadge {
-    display: inline-block;
-    padding: 2px 7px;
-    font-family: var(--mono, monospace);
-    font-size: 11px;
-    font-weight: 700;
-    border-radius: 4px;
-    margin-right: 8px;
-}
-
-.typeAi {
-    color: var(--accent, #aa3bff);
-    background-color: var(--accent-bg, rgba(170, 59, 255, 0.1));
-    border: 1px solid var(--accent-border, rgba(170, 59, 255, 0.35));
-}
-
-.typeDi {
-    color: var(--status-online-text, #15803d);
-    background-color: var(--status-online-bg, #dcfce7);
-    border: 1px solid var(--status-online-border, #86efac);
-}
-
-.typeDo {
-    color: var(--text-h, #111827);
-    background-color: var(--code-bg, #f4f3ec);
-    border: 1px solid var(--border, #e5e4e7);
-}
-
 .addressMeta {
+    margin-left: 8px;
     font-family: var(--mono, monospace);
     font-size: 11px;
     color: var(--text, #6b6375);
@@ -366,95 +212,7 @@
     background-color: var(--status-offline, #ef4444);
 }
 
-/* Колонка 5: Статус (Вкл/Выкл + Online/Offline) */
+/* Колонка 5: Статус */
 .cellStatus {
     white-space: nowrap;
-}
-
-.statusBadgesWrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.powerBadge {
-    display: inline-block;
-    padding: 3px 8px;
-    font-size: 11px;
-    font-weight: 600;
-    border-radius: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.powerEnabled {
-    color: var(--text-h, #111827);
-    background-color: var(--social-bg, rgba(244, 243, 236, 0.8));
-    border: 1px solid var(--border, #e5e4e7);
-}
-
-.powerDisabled {
-    color: var(--text, #6b6375);
-    background-color: var(--code-bg, #f4f3ec);
-    border: 1px solid var(--border, #e5e4e7);
-}
-
-.netBadge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 9px;
-    font-size: 11px;
-    font-weight: 600;
-    border-radius: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.netOnline {
-    color: var(--status-online-text, #15803d);
-    background-color: var(--status-online-bg, #dcfce7);
-    border: 1px solid var(--status-online-border, #86efac);
-}
-
-.netOffline {
-    color: var(--status-offline-text, #b91c1c);
-    background-color: var(--status-offline-bg, #fee2e2);
-    border: 1px solid var(--status-offline-border, #fca5a5);
-}
-
-.netDisabled {
-    color: var(--text, #6b6375);
-    background-color: var(--code-bg, #f4f3ec);
-    border: 1px solid var(--border, #e5e4e7);
-}
-
-.netDot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: currentColor;
-}
-
-.emptyState {
-    padding: 48px 24px;
-    text-align: center;
-    border: 1px dashed var(--border, #e5e4e7);
-    border-radius: 12px;
-    color: var(--text, #6b6375);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-}
-
-.emptyTitle {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--text-h, #111827);
-}
-
-.emptyText {
-    font-size: 14px;
-    max-width: 420px;
 }

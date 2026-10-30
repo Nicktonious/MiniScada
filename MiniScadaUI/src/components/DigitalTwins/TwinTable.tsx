@@ -107,6 +107,7 @@ function TwinRow({
                 >
                     {twin.name}
                 </button>
+                <span className={styles.subId}>{twin.twin_id}</span>
                 {twin.description && (
                     <span className={styles.subDescription}>{twin.description}</span>
                 )}
@@ -114,10 +115,6 @@ function TwinRow({
 
             <td className={styles.colType}>
                 <span className={styles.typeBadge}>{TWIN_TYPE_LABELS[twin.type] || twin.type}</span>
-            </td>
-
-            <td className={styles.colId}>
-                <code className={styles.idBadge}>{twin.twin_id}</code>
             </td>
 
             <td className={styles.colMeta}>
@@ -129,21 +126,6 @@ function TwinRow({
                         Связей: <strong>{relationsCount}</strong>
                     </span>
                 </div>
-                {propEntries.length > 0 && (
-                    <div className={styles.propsPreview}>
-                        {propEntries.slice(0, 2).map(([k, v]) => (
-                            <span
-                                key={k}
-                                className={styles.propTag}
-                            >
-                                {k}: {String(v)}
-                            </span>
-                        ))}
-                        {propEntries.length > 2 && (
-                            <span className={styles.propMore}>+{propEntries.length - 2}</span>
-                        )}
-                    </div>
-                )}
             </td>
 
             <td className={styles.colChannels}>
@@ -197,7 +179,6 @@ export default function TwinTable({
                     <tr>
                         <th>Имя / Описание</th>
                         <th>Тип</th>
-                        <th>ID</th>
                         <th>Метаданные</th>
                         <th>Каналы</th>
                         <th>Статус</th>

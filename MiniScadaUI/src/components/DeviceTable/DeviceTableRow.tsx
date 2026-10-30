@@ -18,7 +18,6 @@ export interface IDeviceTableRowProps {
 
 /**
  * Строка таблицы устройства с атомарной подпиской на булев онлайн-статус.
- * Получает обработчики открытия модалки из `useDevicesView()` и переключения активности из `useDeviceConfigStore`.
  */
 function DeviceTableRow({ device }: IDeviceTableRowProps) {
     const deviceId = device.device_id;
@@ -59,19 +58,19 @@ function DeviceTableRow({ device }: IDeviceTableRowProps) {
                 >
                     {device.name || 'Без названия'}
                 </button>
-                {device.description && (
-                    <span className={styles.deviceDesc}>{device.description}</span>
-                )}
+                <div className={styles.subMetaRow}>
+                    <code className={styles.subId}>{deviceId}</code>
+                    {device.description && (
+                        <span className={styles.deviceDesc}>• {device.description}</span>
+                    )}
+                </div>
             </td>
 
             <td className={styles.cellEndpoint}>
-                <span className={styles.protocolTag}>{connectionInfo.protocol}</span>
                 <span className={styles.endpointValue}>{connectionInfo.endpoint}</span>
-                <span className={styles.slaveMeta}>Slave #{connectionInfo.slaveId}</span>
-            </td>
-
-            <td className={styles.cellId}>
-                <code className={styles.idCode}>{deviceId}</code>
+                <span className={styles.connectionMeta}>
+                    {connectionInfo.protocol} • Slave #{connectionInfo.slaveId}
+                </span>
             </td>
 
             <td className={styles.cellChannels}>

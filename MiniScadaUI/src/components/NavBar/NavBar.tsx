@@ -1,43 +1,24 @@
-import type { ReactNode } from 'react';
-import { DEFAULT_NAV_TABS, type AppTabId, type INavTab } from '../../constants/navigation';
+import { DEFAULT_NAV_TABS, type AppTabId } from '../../constants/navigation';
 import { cn } from '../../utils/cn';
 import ConnectionStatusBadge from './ConnectionStatusBadge';
 import styles from './NavBar.module.css';
 
-export interface INavBarProps<T extends string = AppTabId> {
+export interface INavBarProps {
     /** Идентификатор текущей активной вкладки */
-    readonly activeTab?: T;
+    readonly activeTab?: AppTabId;
     /** Колбэк смены вкладки */
-    readonly onTabChange?: (tabId: T) => void;
-    /** Список доступных вкладок навигации (по умолчанию DEFAULT_NAV_TABS) */
-    readonly tabs?: readonly INavTab<T>[];
-    /** Опциональный кастомный текст статуса системы */
-    readonly systemStatus?: string;
-    /** Слот для размещения дополнительных элементов управления в правой части шапки (например, выбор профиля) */
-    readonly headerActions?: ReactNode;
+    readonly onTabChange?: (tabId: AppTabId) => void;
 }
 
 /**
- * Панель навигации для переключения разделов приложения
- * со слотом расширения для элементов управления и индикатором статуса SSE.
+ * Панель навигации для переключения основных разделов приложения и отображения статуса SSE.
  */
-export default function NavBar<T extends string = AppTabId>({
-    activeTab = 'devices' as T,
+export default function NavBar({
+    activeTab = 'devices',
     onTabChange,
-    tabs = DEFAULT_NAV_TABS as readonly INavTab<T>[],
-    systemStatus,
-    headerActions,
-}: INavBarProps<T>) {
-    const defaultTabId = (tabs[0]?.id ?? 'devices') as T;
-
-    const handleTabClick = (tabId: T) => {
-        if (typeof onTabChange === 'function') {
-            try {
-                onTabChange(tabId);
-            } catch (err) {
-                console.error('Ошибка при переключении вкладки навигации:', err);
-            }
-        }
+}: INavBarProps) {
+    const handleTabClick = (tabId: AppTabId) => {
+        onTabChange?.(tabId);
     };
 
     return (
@@ -45,7 +26,7 @@ export default function NavBar<T extends string = AppTabId>({
             <div className={styles.inner}>
                 <div
                     className={styles.brand}
-                    onClick={() => handleTabClick(defaultTabId)}
+                    onClick={() => handleTabClick('devices')}
                 >
                     <span
                         className={styles.logoDot}
@@ -60,7 +41,7 @@ export default function NavBar<T extends string = AppTabId>({
                     role="tablist"
                     aria-label="Основные разделы системы"
                 >
-                    {tabs.map((tab) => {
+                    {DEFAULT_NAV_TABS.map((tab) => {
                         const isActive = activeTab === tab.id;
                         return (
                             <button
@@ -78,8 +59,7 @@ export default function NavBar<T extends string = AppTabId>({
                 </nav>
 
                 <div className={styles.rightSection}>
-                    {headerActions && <div className={styles.actionsSlot}>{headerActions}</div>}
-                    <ConnectionStatusBadge systemStatus={systemStatus} />
+                    <ConnectionStatusBadge />
                 </div>
             </div>
         </header>

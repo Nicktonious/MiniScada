@@ -2,27 +2,13 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    padding: 20px;
-    background-color: var(--bg, #ffffff);
-    border: 1px solid var(--border, #e5e4e7);
-    border-radius: 12px;
-    box-shadow: var(--shadow, 0 4px 6px -1px rgba(0, 0, 0, 0.05));
     text-align: left;
     box-sizing: border-box;
-    transition:
-        border-color 0.2s ease,
-        box-shadow 0.2s ease,
-        opacity 0.2s ease;
-}
-
-.card:hover {
-    border-color: var(--accent-border, rgba(170, 59, 255, 0.4));
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+    transition: opacity 0.2s ease;
 }
 
 .cardDisabled {
     opacity: 0.65;
-    border-style: dashed;
 }
 
 .header {
@@ -153,12 +139,6 @@
     gap: 8px;
 }
 
-.emptyHint {
-    font-size: 12px;
-    color: var(--text, #9ca3af);
-    font-style: italic;
-}
-
 .hiddenChannelsFooter {
     display: flex;
     justify-content: space-between;
@@ -167,15 +147,4 @@
     border-top: 1px dashed var(--border, #e5e4e7);
     font-size: 11px;
     color: var(--text, #6b6375);
-}
-
-.inlineLinkBtn {
-    padding: 0;
-    font-size: 11px;
-    font-family: inherit;
-    color: var(--accent, #aa3bff);
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    text-decoration: underline;
 }

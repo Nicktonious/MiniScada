@@ -10,10 +10,15 @@ export default function DeviceModal() {
     const { activeModal, closeModal } = useDevicesView();
     const device = useDeviceById(activeModal?.deviceId);
 
+    const modalTitle =
+        activeModal?.mode === 'edit'
+            ? 'Редактирование каналов источника Modbus'
+            : 'Карточка источника Modbus';
+
     return (
         <ModalDialog
             isOpen={Boolean(device)}
-            title={device ? `Карточка источника Modbus • ${device.device_id}` : ''}
+            title={modalTitle}
             onClose={closeModal}
         >
             {device && <DeviceCard device={device} />}

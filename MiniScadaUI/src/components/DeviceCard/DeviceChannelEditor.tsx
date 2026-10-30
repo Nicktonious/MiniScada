@@ -21,15 +21,6 @@ export interface IDeviceChannelEditorProps {
     readonly onCancel: () => void;
 }
 
-const CHANNEL_TYPES: readonly {
-    readonly value: ChannelType;
-    readonly label: string;
-}[] = [
-    { value: 'DI', label: 'DI (Дискретный вход)' },
-    { value: 'DO', label: 'DO (Дискретный выход)' },
-    { value: 'AI', label: 'AI (Аналоговый вход)' },
-];
-
 /**
  * Форма полной конфигурации каналов внутри карточки устройства (`DeviceCard`).
  */
@@ -41,7 +32,6 @@ export default function DeviceChannelEditor({
     const [drafts, setDrafts] = useState<IChannelEditDraft[]>(() =>
         extractChannelEditDrafts(device),
     );
-    const [newChannelType, setNewChannelType] = useState<ChannelType>('AI');
     const [isSaving, setIsSaving] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
 
@@ -65,7 +55,7 @@ export default function DeviceChannelEditor({
 
     const handleAddChannel = () => {
         setErrorMessage('');
-        setDrafts((prev) => [...prev, createEmptyChannelDraft(prev, newChannelType)]);
+        setDrafts((prev) => [...prev, createEmptyChannelDraft(prev, 'AI')]);
     };
 
     const handleDeleteChannel = useCallback((uid: string) => {
@@ -97,33 +87,14 @@ export default function DeviceChannelEditor({
             <div className={styles.editorHeader}>
                 <span className={styles.groupTitle}>Конфигурация каналов ({drafts.length})</span>
 
-                <div className={styles.addChannelBar}>
-                    <select
-                        className={styles.editorSelectCompact}
-                        value={newChannelType}
-                        disabled={isSaving}
-                        aria-label="Тип добавляемого канала"
-                        onChange={(e) => setNewChannelType(e.target.value as ChannelType)}
-                    >
-                        {CHANNEL_TYPES.map((opt) => (
-                            <option
-                                key={opt.value}
-                                value={opt.value}
-                            >
-                                {opt.label}
-                            </option>
-                        ))}
-                    </select>
-
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={isSaving}
-                        onClick={handleAddChannel}
-                    >
-                        + Добавить канал
-                    </Button>
-                </div>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={isSaving}
+                    onClick={handleAddChannel}
+                >
+                    + Добавить канал
+                </Button>
             </div>
 
             {errorMessage && (

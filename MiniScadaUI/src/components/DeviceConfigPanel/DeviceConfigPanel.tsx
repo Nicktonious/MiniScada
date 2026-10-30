@@ -1,23 +1,28 @@
 import { useId, useState } from 'react';
-import { useDeviceConfigStore, useDevices } from '../../store/useDeviceConfigStore';
-import { parseUploadedDeviceConfigs, type IDeviceConfigCompat } from '../../utils/deviceAdapter';
+import { useDeviceConfigStore } from '../../store/useDeviceConfigStore';
+import {
+    parseUploadedDeviceConfigs,
+    type IDeviceConfigCompat,
+} from '../../utils/deviceAdapter';
 import { useDevicesView } from '../DeviceOverview/DevicesViewContext';
-import { AlertBanner, Button, JsonFileUploadButton } from '../ui';
-import ConfigBatchList, { type IConfigFeedback } from './ConfigBatchList';
+import { AlertBanner, JsonFileUploadButton } from '../ui';
 import styles from './DeviceConfigPanel.module.css';
 
+interface IConfigFeedback {
+    readonly type: 'success' | 'error';
+    readonly message: string;
+}
+
 /**
- * Панель управления конфигурациями устройств на вкладке «Устройства».
+ * Компактная панель импорта JSON-конфигураций и фильтрации видимости на вкладке «Устройства».
  */
 export default function DeviceConfigPanel() {
-    const devices = useDevices();
     const importConfigs = useDeviceConfigStore((state) => state.importConfigs);
     const { hideDisabled, setHideDisabled } = useDevicesView();
 
     const replaceModeId = useId();
     const hideDisabledId = useId();
 
-    const [isExpanded, setIsExpanded] = useState(false);
     const [replaceOnImport, setReplaceOnImport] = useState(false);
     const [isImporting, setIsImporting] = useState(false);
     const [feedback, setFeedback] = useState<IConfigFeedback | null>(null);
@@ -50,7 +55,6 @@ export default function DeviceConfigPanel() {
                     replaceOnImport ? 'список заменен' : 'добавлено/обновлено'
                 })`,
             });
-            setIsExpanded(true);
         } catch (err) {
             const msg =
                 err instanceof Error ? err.message : 'Не удалось прочитать файл конфигурации';
@@ -104,16 +108,6 @@ export default function DeviceConfigPanel() {
                         />
                         <span>Скрывать выключенные устройства</span>
                     </label>
-
-                    <Button
-                        variant="secondary"
-                        aria-expanded={isExpanded}
-                        onClick={() => setIsExpanded((prev) => !prev)}
-                    >
-                        {isExpanded
-                            ? 'Свернуть список конфигов'
-                            : `Выбор и отключение конфигов (${devices.length})`}
-                    </Button>
                 </div>
             </div>
 
@@ -125,8 +119,6 @@ export default function DeviceConfigPanel() {
                     {feedback.message}
                 </AlertBanner>
             )}
-
-            {isExpanded && <ConfigBatchList onFeedback={setFeedback} />}
         </section>
     );
 }
