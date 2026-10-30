@@ -3,6 +3,7 @@ import Layout from './components/Layout/Layout';
 import DeviceOverview from './components/DeviceOverview/DeviceOverview';
 import ChannelsOverview from './components/ChannelsOverview/ChannelsOverview';
 import DigitalTwinsOverview from './components/DigitalTwins/DigitalTwinsOverview';
+import MonitoringView from './components/Monitoring/MonitoringView';
 import { initTelemetryService } from './services/TelemetryHandler';
 import { useWorkspaceStore } from './store/useWorkspaceStore';
 import './App.css';
@@ -31,6 +32,8 @@ export default function App() {
             {activeTab === 'channels' && <ChannelsOverview />}
 
             {activeTab === 'twins' && <DigitalTwinsOverview />}
+
+            {activeTab === 'monitoring' && <MonitoringView />}
         </Layout>
     );
 }

@@ -11,6 +11,23 @@ from MiniScadaBack.config_manager.models import (
     PhysicalRangeDTO,
     TcpEndpointDTO,
 )
+from MiniScadaBack.config_manager.twin_models import DigitalTwinDTO, TwinChannelBindingDTO, TwinRelationDTO
+from MiniScadaBack.config_manager.twin_repository import (
+    BaseTwinRepository,
+    DatabaseTwinRepository,
+    JsonFileTwinRepository,
+    TwinConfigManager,
+)
+from MiniScadaBack.config_manager.workspace_models import (
+    WorkspaceDTO,
+    WorkspaceSavePayloadDTO,
+    WorkspaceSummaryDTO,
+)
+from MiniScadaBack.config_manager.workspace_repository import (
+    BaseWorkspaceRepository,
+    DatabaseWorkspaceRepository,
+)
+from MiniScadaBack.config_manager.workspace_manager import WorkspaceManager
 
 __all__ = [
     "ConfigManager",
@@ -20,4 +37,17 @@ __all__ = [
     "PhysicalRangeDTO",
     "AICoefficientsDTO",
     "AICoefficientDTO",
+    "DigitalTwinDTO",
+    "TwinChannelBindingDTO",
+    "TwinRelationDTO",
+    "BaseTwinRepository",
+    "JsonFileTwinRepository",
+    "DatabaseTwinRepository",
+    "TwinConfigManager",
+    "WorkspaceDTO",
+    "WorkspaceSavePayloadDTO",
+    "WorkspaceSummaryDTO",
+    "BaseWorkspaceRepository",
+    "DatabaseWorkspaceRepository",
+    "WorkspaceManager",
 ]

@@ -1,5 +1,6 @@
 import type { IDeviceConfigCompat } from '../utils/deviceAdapter.ts';
 import type { IDigitalTwin } from './digitalTwin.ts';
+import type { IDashboardConfig } from './monitoring.ts';
 
 /**
  * Краткая сводка рабочего пространства для списков и селекторов.
@@ -16,11 +17,12 @@ export interface IWorkspaceSummary {
 }
 
 /**
- * Полное рабочее пространство, включающее конфигурации устройств и цифровых двойников.
+ * Полное рабочее пространство, включающее конфигурации устройств, цифровых двойников и дашборда мониторинга.
  */
 export interface IWorkspace extends IWorkspaceSummary {
     readonly devices: readonly IDeviceConfigCompat[];
     readonly twins: readonly IDigitalTwin[];
+    readonly dashboard?: IDashboardConfig;
 }
 
 /**
@@ -32,6 +34,7 @@ export interface IWorkspaceSavePayload {
     readonly is_active?: boolean;
     readonly devices: readonly IDeviceConfigCompat[];
     readonly twins: readonly IDigitalTwin[];
+    readonly dashboard?: IDashboardConfig;
 }
 
 /**

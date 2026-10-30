@@ -13,10 +13,16 @@ PROJECT_ROOT = BACKEND_DIR.parent
 DEFAULT_CONFIG_DIR = PROJECT_ROOT / "Common" / "devices"
 DEFAULT_SINGLE_CONFIG = PROJECT_ROOT / "Common" / "device_config.example.json"
 DEFAULT_TWINS_CONFIG = PROJECT_ROOT / "Common" / "digital_twins.json"
+DEFAULT_DB_PATH = PROJECT_ROOT / "Common" / "scada.db"
 
 class AppConfig:
     """Параметры конфигурации приложения."""
     
+    # Путь к файлу базы данных SQLite (или DSN для реляционного хранилища)
+    DB_PATH: pathlib.Path = pathlib.Path(
+        os.getenv("SCADA_DB_PATH", str(DEFAULT_DB_PATH))
+    )
+
     # Путь к каталогу или файлу с JSON-конфигурациями устройств Modbus
     CONFIG_PATH: pathlib.Path = pathlib.Path(
         os.getenv("SCADA_CONFIG_PATH", str(DEFAULT_CONFIG_DIR if DEFAULT_CONFIG_DIR.exists() else DEFAULT_SINGLE_CONFIG))

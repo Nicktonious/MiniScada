@@ -10,6 +10,7 @@ import {
 import type { IWorkspace, IWorkspaceSummary } from '../types/workspace.ts';
 import { useDeviceConfigStore } from './useDeviceConfigStore.ts';
 import { useTwinConfigStore } from './useTwinConfigStore.ts';
+import { useDashboardStore } from './useDashboardStore.ts';
 
 export interface ISaveWorkspaceOptions {
     readonly name: string;
@@ -142,6 +143,7 @@ export const useWorkspaceStore = create<IWorkspaceStoreState>((set, get) => ({
                 if (Array.isArray(active.twins)) {
                     useTwinConfigStore.getState().setTwins(active.twins);
                 }
+                useDashboardStore.getState().setDashboard(active.dashboard);
 
                 const summary: IWorkspaceSummary = {
                     workspace_id: active.workspace_id,
@@ -181,6 +183,7 @@ export const useWorkspaceStore = create<IWorkspaceStoreState>((set, get) => ({
         if (activeLocal) {
             useDeviceConfigStore.getState().setDevices(activeLocal.devices);
             useTwinConfigStore.getState().setTwins(activeLocal.twins);
+            useDashboardStore.getState().setDashboard(activeLocal.dashboard);
             const summary: IWorkspaceSummary = {
                 workspace_id: activeLocal.workspace_id,
                 name: activeLocal.name,
@@ -203,6 +206,7 @@ export const useWorkspaceStore = create<IWorkspaceStoreState>((set, get) => ({
         set({ isLoading: true, error: null });
         const currentDevices = useDeviceConfigStore.getState().devices;
         const currentTwins = useTwinConfigStore.getState().twins;
+        const currentDashboard = useDashboardStore.getState().getDashboardConfig();
         const state = get();
 
         const shouldUpdateExisting = Boolean(state.activeWorkspace) && !asNew;
@@ -216,6 +220,7 @@ export const useWorkspaceStore = create<IWorkspaceStoreState>((set, get) => ({
             is_active: true,
             devices: currentDevices,
             twins: currentTwins,
+            dashboard: currentDashboard,
         };
 
         let savedWorkspace: IWorkspace | null = null;
@@ -251,6 +256,7 @@ export const useWorkspaceStore = create<IWorkspaceStoreState>((set, get) => ({
             updated_at: nowIso,
             devices: currentDevices,
             twins: currentTwins,
+            dashboard: currentDashboard,
         };
 
         // Обновляем локальный кэш
@@ -312,6 +318,7 @@ export const useWorkspaceStore = create<IWorkspaceStoreState>((set, get) => ({
             // Применяем конфигурации устройств и двойников
             useDeviceConfigStore.getState().setDevices(activated.devices);
             useTwinConfigStore.getState().setTwins(activated.twins);
+            useDashboardStore.getState().setDashboard(activated.dashboard);
 
             // Обновляем локальный кэш
             localWorkspaceCache.forEach((ws, id) => {

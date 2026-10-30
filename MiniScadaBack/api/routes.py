@@ -11,6 +11,7 @@ from typing import Any, Optional
 from flask import Blueprint, Response, current_app, jsonify, request, stream_with_context
 
 from MiniScadaBack.api.sse import sse_event_stream
+from MiniScadaBack.config_manager.workspace_models import WorkspaceSavePayloadDTO
 from MiniScadaBack.events.bus import EventBus, default_event_bus
 
 logger = logging.getLogger("MiniScadaBack.API")
@@ -249,6 +250,50 @@ def get_latest_telemetry() -> Response:
     return jsonify(last_telemetry)
 
 
+def _resolve_history_repository() -> Optional[Any]:
+    """Извлекает репозиторий истории телеметрии из контекста Flask приложения."""
+    repo = current_app.config.get("HISTORY_REPO")
+    if repo is not None and hasattr(repo, "query_history"):
+        return repo
+    recorder = current_app.config.get("HISTORY_RECORDER")
+    if recorder is not None and hasattr(recorder, "repository"):
+        return recorder.repository
+    return None
+
+
+@api_bp.route("/telemetry/history", methods=["GET"])
+def get_telemetry_history() -> Response:
+    """Возвращает срез временных рядов телеметрии с фильтрацией по устройству, каналу и времени."""
+    repo = _resolve_history_repository()
+    if not repo:
+        return jsonify({"error": "Репозиторий истории телеметрии не инициализирован"}), 503
+
+    device_id = request.args.get("device_id")
+    channel_id = request.args.get("channel_id")
+    from_time = request.args.get("from_time") or request.args.get("start")
+    to_time = request.args.get("to_time") or request.args.get("end")
+
+    try:
+        limit = int(request.args.get("limit", 500))
+    except ValueError:
+        limit = 500
+
+    points = repo.query_history(
+        device_id=device_id.strip() if device_id else None,
+        channel_id=channel_id.strip() if channel_id else None,
+        from_time=from_time.strip() if from_time else None,
+        to_time=to_time.strip() if to_time else None,
+        limit=limit,
+    )
+
+    return jsonify({
+        "count": len(points),
+        "device_id": device_id,
+        "channel_id": channel_id,
+        "points": [p.to_dict() for p in points],
+    }), 200
+
+
 # ---------------------------------------------------------------------------
 # Базовый REST API для Цифровых двойников (Digital Twins)
 # ---------------------------------------------------------------------------
@@ -353,3 +398,127 @@ def delete_twin(twin_id: str) -> Response:
     response_data = _serialize_twins_response(twin_mgr)
     response_data["deleted_twin_id"] = twin_id
     return jsonify(response_data), 200
+
+
+# ---------------------------------------------------------------------------
+# REST API для Рабочих пространств (Workspaces)
+# ---------------------------------------------------------------------------
+
+
+def _resolve_workspace_manager() -> Optional[Any]:
+    """Извлекает менеджер рабочих пространств из контекста Flask приложения."""
+    wm = current_app.config.get("WORKSPACE_MANAGER")
+    if wm is not None and hasattr(wm, "list_workspaces"):
+        return wm
+    return None
+
+
+@api_bp.route("/workspaces", methods=["GET"])
+def list_workspaces() -> Response:
+    """Возвращает список всех сохраненных рабочих пространств."""
+    wm = _resolve_workspace_manager()
+    if not wm:
+        return jsonify({"error": "WorkspaceManager не инициализирован"}), 503
+
+    summaries = wm.list_workspaces()
+    return jsonify({
+        "count": len(summaries),
+        "workspaces": [s.model_dump() for s in summaries],
+    }), 200
+
+
+@api_bp.route("/workspaces/active", methods=["GET"])
+def get_active_workspace() -> Response:
+    """Возвращает текущее активное рабочее пространство (или null, если активных нет)."""
+    wm = _resolve_workspace_manager()
+    if not wm:
+        return jsonify({"error": "WorkspaceManager не инициализирован"}), 503
+
+    active = wm.get_active_workspace()
+    return jsonify({
+        "workspace": active.to_dict() if active else None,
+    }), 200
+
+
+@api_bp.route("/workspaces/<workspace_id>", methods=["GET"])
+def get_workspace(workspace_id: str) -> Response:
+    """Загружает полное рабочее пространство по его ID."""
+    wm = _resolve_workspace_manager()
+    if not wm:
+        return jsonify({"error": "WorkspaceManager не инициализирован"}), 503
+
+    ws = wm.get_workspace(workspace_id)
+    if ws is None:
+        return jsonify({"error": f"Рабочее пространство '{workspace_id}' не найдено"}), 404
+
+    return jsonify({"workspace": ws.to_dict()}), 200
+
+
+@api_bp.route("/workspaces", methods=["POST"])
+def create_workspace() -> Response:
+    """Создает новое рабочее пространство из переданного набора конфигураций."""
+    wm = _resolve_workspace_manager()
+    if not wm:
+        return jsonify({"error": "WorkspaceManager не инициализирован"}), 503
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Тело запроса должно содержать валидный JSON-объект"}), 400
+
+    as_new = bool(payload.get("as_new", payload.get("asNew", False)))
+    try:
+        dto = WorkspaceSavePayloadDTO(**payload)
+        saved = wm.save_workspace(dto, as_new=as_new or dto.workspace_id is None)
+        return jsonify({"workspace": saved.to_dict()}), 201
+    except Exception as err:
+        return jsonify({"error": f"Ошибка сохранения рабочего пространства: {err}"}), 400
+
+
+@api_bp.route("/workspaces/<workspace_id>", methods=["PUT"])
+def update_workspace(workspace_id: str) -> Response:
+    """Обновляет существующее рабочее пространство по его ID."""
+    wm = _resolve_workspace_manager()
+    if not wm:
+        return jsonify({"error": "WorkspaceManager не инициализирован"}), 503
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Тело запроса должно содержать валидный JSON-объект"}), 400
+
+    data = dict(payload)
+    data["workspace_id"] = workspace_id
+    try:
+        dto = WorkspaceSavePayloadDTO(**data)
+        saved = wm.save_workspace(dto, as_new=False)
+        return jsonify({"workspace": saved.to_dict()}), 200
+    except Exception as err:
+        return jsonify({"error": f"Ошибка обновления рабочего пространства: {err}"}), 400
+
+
+@api_bp.route("/workspaces/<workspace_id>/activate", methods=["POST"])
+def activate_workspace(workspace_id: str) -> Response:
+    """Активирует рабочее пространство и переключает рантайм на его конфигурации."""
+    wm = _resolve_workspace_manager()
+    if not wm:
+        return jsonify({"error": "WorkspaceManager не инициализирован"}), 503
+
+    activated = wm.activate_workspace(workspace_id)
+    if activated is None:
+        return jsonify({"error": f"Рабочее пространство '{workspace_id}' не найдено"}), 404
+
+    return jsonify({"workspace": activated.to_dict()}), 200
+
+
+@api_bp.route("/workspaces/<workspace_id>", methods=["DELETE"])
+def delete_workspace(workspace_id: str) -> Response:
+    """Удаляет рабочее пространство по его ID."""
+    wm = _resolve_workspace_manager()
+    if not wm:
+        return jsonify({"error": "WorkspaceManager не инициализирован"}), 503
+
+    deleted = wm.delete_workspace(workspace_id)
+    if not deleted:
+        return jsonify({"error": f"Рабочее пространство '{workspace_id}' не найдено"}), 404
+
+    return jsonify({"success": True, "deleted_workspace_id": workspace_id}), 200
+

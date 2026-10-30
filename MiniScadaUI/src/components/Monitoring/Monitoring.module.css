@@ -1,0 +1,384 @@
+.monitoringContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Dashboard Header: Controls Bar                                             */
+/* -------------------------------------------------------------------------- */
+.dashboardHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 12px 18px;
+    background: var(--code-bg, rgba(255, 255, 255, 0.03));
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+    border-radius: 12px;
+}
+
+.headerControlsLeft {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.modeSegmentedControl {
+    display: inline-flex;
+    background: var(--bg, #18181b);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+}
+
+.modeButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text, #a1a1aa);
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease-in-out;
+}
+
+.modeButton:hover {
+    color: var(--text-h, #ffffff);
+}
+
+.modeButtonActive {
+    background: var(--code-bg, #27272a);
+    color: var(--text-h, #ffffff);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.pulseLiveDot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--status-online, #22c55e);
+    box-shadow: 0 0 6px var(--status-online, #22c55e);
+    animation: livePulse 2s infinite ease-in-out;
+}
+
+@keyframes livePulse {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.4;
+        transform: scale(0.85);
+    }
+}
+
+.historyWindowSelector {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.historyWindowLabel {
+    font-size: 12px;
+    color: var(--text, #71717a);
+    font-weight: 500;
+}
+
+.windowPill {
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 6px;
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+    background: transparent;
+    color: var(--text, #a1a1aa);
+    cursor: pointer;
+    transition: all 0.15s ease-in-out;
+}
+
+.windowPill:hover {
+    border-color: var(--accent, #3b82f6);
+    color: var(--text-h, #ffffff);
+}
+
+.windowPillActive {
+    background: var(--accent-bg, rgba(59, 130, 246, 0.15));
+    border-color: var(--accent, #3b82f6);
+    color: var(--accent, #3b82f6);
+    font-weight: 600;
+}
+
+.headerControlsRight {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Dashboard Grid                                                             */
+/* -------------------------------------------------------------------------- */
+.dashboardGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+    gap: 20px;
+    width: 100%;
+}
+
+@media (max-width: 640px) {
+    .dashboardGrid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.emptyGridContainer {
+    width: 100%;
+    padding: 40px 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Widget Card                                                                */
+/* -------------------------------------------------------------------------- */
+.widgetCard {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg, #18181b);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow, 0 4px 6px -1px rgba(0, 0, 0, 0.1));
+    transition:
+        border-color 0.15s ease-in-out,
+        box-shadow 0.15s ease-in-out;
+}
+
+.widgetCard:hover {
+    border-color: var(--border-hover, rgba(255, 255, 255, 0.2));
+}
+
+.widgetHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+    background: var(--code-bg, rgba(255, 255, 255, 0.02));
+}
+
+.widgetTitleGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.widgetTitleRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.widgetTitle {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-h, #ffffff);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 260px;
+}
+
+.widgetSubtitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text, #71717a);
+}
+
+.deviceTag {
+    font-weight: 500;
+}
+
+.channelTag {
+    font-family: var(--mono, monospace);
+    color: var(--text, #a1a1aa);
+}
+
+.widgetActionsGroup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.latestValueBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--bg, #27272a);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+    font-size: 12px;
+}
+
+.latestValueLabel {
+    color: var(--text, #71717a);
+    font-size: 11px;
+}
+
+.valNormal {
+    font-weight: 600;
+    font-family: var(--mono, monospace);
+    color: var(--text-h, #f4f4f5);
+}
+
+.valDigitalOn {
+    font-weight: 600;
+    font-family: var(--mono, monospace);
+    color: var(--status-online, #22c55e);
+}
+
+.removeButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--text, #71717a);
+    cursor: pointer;
+    transition: all 0.15s ease-in-out;
+}
+
+.removeButton:hover {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #ef4444;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Widget Body & Chart Component                                              */
+/* -------------------------------------------------------------------------- */
+.widgetBody {
+    position: relative;
+    height: 240px;
+    width: 100%;
+}
+
+.chartCanvasWrapper {
+    width: 100%;
+    height: 100%;
+}
+
+.chartLoadingState,
+.chartEmptyState,
+.chartErrorState {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text, #71717a);
+}
+
+.chartErrorState {
+    color: #ef4444;
+}
+
+.chartErrorIcon {
+    font-size: 20px;
+}
+
+.spinner {
+    width: 24px;
+    height: 24px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-top-color: var(--accent, #3b82f6);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Add Chart Modal Form Styles                                                */
+/* -------------------------------------------------------------------------- */
+.modalContent {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 360px;
+    max-width: 480px;
+}
+
+.modalEmpty {
+    text-align: center;
+    padding: 20px;
+    color: var(--text, #a1a1aa);
+}
+
+.modalSubtext {
+    font-size: 12px;
+    margin-top: 8px;
+    color: var(--text, #71717a);
+}
+
+.modalSelect,
+.modalInput {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--bg, #18181b);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.15));
+    border-radius: 6px;
+    color: var(--text-h, #ffffff);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s ease-in-out;
+}
+
+.modalSelect:focus,
+.modalInput:focus {
+    border-color: var(--accent, #3b82f6);
+}
+
+.modalWarningAlert {
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    color: #f59e0b;
+    font-size: 12px;
+}
+
+.modalFooterActions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+}
