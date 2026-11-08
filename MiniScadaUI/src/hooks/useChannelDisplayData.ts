@@ -1,5 +1,5 @@
 import { useChannelTelemetry, useIsConnected } from '../store/useTelemetryStore';
-import type { IChannel, IChannelTelemetry, TelemetryQuality } from '../types';
+import type { IChannel, TelemetryQuality } from '../types';
 import { isAnalogChannel } from '../types';
 
 export type DisplayQuality = TelemetryQuality | 'DISCONNECTED';
@@ -36,73 +36,82 @@ export interface IDigitalChannelDisplayData {
 }
 
 /**
- * Внутренний хук получения сырого среза телеметрии и статуса связи для канала
- * через штатные селекторы хранилища.
+ * Разрешает идентификатор, отображаемое наименование и единицу измерения канала в едином месте.
  */
-function useChannelRuntimeSlice(resolvedId: string) {
+export function resolveChannelMeta(options: IChannelQueryOptions): {
+    readonly channelId: string;
+    readonly label: string;
+    readonly unit: string;
+} {
+    const channelId = options.channelId ?? options.channel?.channel_id ?? '';
+    const label = options.label ?? options.channel?.name ?? options.channel?.alias ?? channelId;
+    const unit = options.unit ?? options.channel?.unit ?? '';
+    return { channelId, label, unit };
+}
+
+/**
+ * Алиас для обратной совместимости.
+ */
+export function resolveChannelDisplayMeta(options: IChannelQueryOptions): {
+    readonly resolvedId: string;
+    readonly displayLabel: string;
+} {
+    const meta = resolveChannelMeta(options);
+    return { resolvedId: meta.channelId, displayLabel: meta.label };
+}
+
+/**
+ * Базовый внутренний хук получения сырого среза телеметрии и базовых отображаемых метаданных.
+ */
+function useChannelBaseDisplayData(options: IChannelQueryOptions) {
+    const { channelId, label, unit } = resolveChannelMeta(options);
     const isConnected = useIsConnected();
-    const telemetry: IChannelTelemetry | undefined = useChannelTelemetry(resolvedId);
+    const telemetry = useChannelTelemetry(channelId);
 
     const isCommFailure = !isConnected || telemetry?.quality === 'COMM_FAILURE';
-    const quality: DisplayQuality = !isConnected ? 'DISCONNECTED' : telemetry?.quality || 'GOOD';
+    const quality: DisplayQuality = !isConnected ? 'DISCONNECTED' : (telemetry?.quality ?? 'GOOD');
+    const qualitySuffix = quality !== 'GOOD' ? ` [${quality}]` : '';
+    const unitSuffix = unit ? ` ${unit}` : '';
 
-    return { isConnected, telemetry, isCommFailure, quality };
+    return {
+        channelId,
+        label,
+        unit,
+        unitSuffix,
+        qualitySuffix,
+        telemetry,
+        isCommFailure,
+        quality,
+    };
 }
 
 /**
  * Хук подготовки данных для отображения аналогового канала (AI).
- * Инкапсулирует подписку на стор, приоритет источников значения (telemetry -> simulation -> '—')
- * и форматирование единиц измерения и всплывающей подсказки.
  */
-export function useAnalogChannelDisplayData({
-    channel,
-    channelId: explicitChannelId,
-    label,
-    unit: explicitUnit,
-}: IChannelQueryOptions): IAnalogChannelDisplayData {
-    const resolvedId = explicitChannelId || channel?.channel_id || '';
-    const channelAlias = channel?.alias?.trim();
-    const displayLabel = label || channelAlias || resolvedId;
-
-    const { telemetry, isCommFailure, quality } = useChannelRuntimeSlice(resolvedId);
-
-    const configUnit =
-        channel?.unit !== undefined && channel?.unit !== null
-            ? channel.unit
-            : channel && isAnalogChannel(channel)
-              ? channel.physical_range?.unit
-              : undefined;
-    const resolvedUnit = explicitUnit ?? configUnit ?? telemetry?.unit ?? '';
-    const unitSuffix = resolvedUnit ? ` ${resolvedUnit}` : '';
+export function useAnalogChannelDisplayData(
+    options: IChannelQueryOptions,
+): IAnalogChannelDisplayData {
+    const { channel } = options;
+    const { channelId, label, unitSuffix, qualitySuffix, telemetry, isCommFailure, quality } =
+        useChannelBaseDisplayData(options);
 
     let valueText = '—';
-    const runtimeVal =
-        telemetry?.engineering_value !== undefined ? telemetry.engineering_value : telemetry?.value;
+    const runtimeVal = telemetry?.value;
 
-    if (!isCommFailure && runtimeVal !== null && runtimeVal !== undefined) {
-        if (typeof runtimeVal === 'number') {
-            valueText = `${runtimeVal.toFixed(2)}${unitSuffix}`;
-        } else {
-            valueText = `${runtimeVal}${unitSuffix}`;
-        }
-    } else if (!isCommFailure && channel?.simulation?.initial_value !== undefined) {
-        const initVal = Number(channel.simulation.initial_value);
-        valueText = `${
-            Number.isNaN(initVal) ? channel.simulation.initial_value : initVal.toFixed(2)
-        }${unitSuffix}`;
+    // TODO: add zod/typebox validation
+    if (!isCommFailure && typeof runtimeVal === 'number' && !Number.isNaN(runtimeVal)) {
+        valueText = `${runtimeVal.toFixed(2)}${unitSuffix}`;
     }
 
     const rangeInfo =
         channel && isAnalogChannel(channel) && channel.physical_range
             ? ` (${channel.physical_range.min_val}..${channel.physical_range.max_val}${unitSuffix})`
             : '';
-    const qualitySuffix = quality !== 'GOOD' ? ` [${quality}]` : '';
-    const baseTitle = channel?.name || displayLabel;
-    const tooltip = `${baseTitle}${rangeInfo}${qualitySuffix}`;
+    const tooltip = `${label}${rangeInfo}${qualitySuffix}`;
 
     return {
-        channelId: resolvedId,
-        displayLabel,
+        channelId,
+        displayLabel: label,
         valueText,
         quality,
         isCommFailure,
@@ -112,41 +121,21 @@ export function useAnalogChannelDisplayData({
 
 /**
  * Хук подготовки данных для отображения дискретного канала (DI / DO).
- * Инкапсулирует подписку на стор, вычисление булевого состояния и текста подсказок.
  */
-export function useDigitalChannelDisplayData({
-    channel,
-    channelId: explicitChannelId,
-    label,
-}: IChannelQueryOptions): IDigitalChannelDisplayData {
-    const resolvedId = explicitChannelId || channel?.channel_id || '';
-    const channelAlias = channel?.alias?.trim();
-    const displayLabel = label || channelAlias || resolvedId;
+export function useDigitalChannelDisplayData(
+    options: IChannelQueryOptions,
+): IDigitalChannelDisplayData {
+    const { channelId, label, unitSuffix, qualitySuffix, telemetry, isCommFailure, quality } =
+        useChannelBaseDisplayData(options);
 
-    const { telemetry, isCommFailure, quality } = useChannelRuntimeSlice(resolvedId);
-
-    const runtimeVal =
-        telemetry?.value !== undefined ? telemetry.value : telemetry?.engineering_value;
-
-    let isOn = false;
-    if (!isCommFailure && runtimeVal !== undefined && runtimeVal !== null) {
-        isOn = Boolean(runtimeVal);
-    } else if (!isCommFailure && channel?.simulation?.initial_value !== undefined) {
-        isOn = Boolean(channel.simulation.initial_value);
-    }
-
-    const unitSuffix = channel?.unit ? ` [${channel.unit}]` : '';
-    const qualitySuffix = quality !== 'GOOD' ? ` [${quality}]` : '';
+    const isOn = !isCommFailure && Boolean(telemetry?.value);
     const statusLabel = isCommFailure ? 'НЕТ СВЯЗИ' : isOn ? 'ON' : 'OFF';
-    const baseTitle = channel?.name || displayLabel;
-    const tooltip = `${baseTitle} (${statusLabel})${unitSuffix}${qualitySuffix}`;
-    const ariaLabel = `${displayLabel} ${
-        isCommFailure ? 'нет связи' : isOn ? 'включен' : 'выключен'
-    }`;
+    const tooltip = `${label} (${statusLabel})${unitSuffix}${qualitySuffix}`;
+    const ariaLabel = `${label} ${isCommFailure ? 'нет связи' : isOn ? 'включен' : 'выключен'}`;
 
     return {
-        channelId: resolvedId,
-        displayLabel,
+        channelId,
+        displayLabel: label,
         isOn,
         quality,
         isCommFailure,

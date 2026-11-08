@@ -1,12 +1,28 @@
-import { useTwinStatus } from '../../hooks/useTwinStatus';
+import { useTwinStatus, type ITwinTelemetrySummary } from '../../hooks/useTwinStatus';
 import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
 import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
 import { pluralizeRu } from '../../utils/pluralize';
-import { KebabMenu, StatusBadge, type IKebabMenuItem } from '../ui';
+import { KebabMenu, StatusBadge, type IKebabMenuItem, type StatusBadgeVariant } from '../ui';
 import { TwinChannelValue } from './TwinChannelValue';
 import styles from './TwinCard.module.css';
 
 const PREVIEW_CHANNELS_LIMIT = 3;
+
+function resolveTwinStatusBadge(summary: ITwinTelemetrySummary): {
+    variant: StatusBadgeVariant;
+    label: string;
+} {
+    if (summary.total === 0) {
+        return { variant: 'disabled', label: 'Нет каналов' };
+    }
+    if (summary.onlineCount === summary.total) {
+        return { variant: 'online', label: 'Online' };
+    }
+    if (summary.onlineCount > 0) {
+        return { variant: 'warning', label: `Частично ${summary.onlineCount}/${summary.total}` };
+    }
+    return { variant: 'offline', label: 'Offline' };
+}
 
 export interface TwinCardProps {
     readonly twin: IDigitalTwin;
@@ -29,7 +45,8 @@ export default function TwinCard({
     onExportTwin,
     onDeleteTwin,
 }: TwinCardProps) {
-    const status = useTwinStatus(twin, devicesMap);
+    const statusSummary = useTwinStatus(twin, devicesMap);
+    const statusBadge = resolveTwinStatusBadge(statusSummary);
 
     const menuItems: IKebabMenuItem[] = [
         { label: 'Подробнее', onClick: () => onOpenDetails(twin) },
@@ -108,18 +125,17 @@ export default function TwinCard({
 
             <footer className={styles.footer}>
                 <StatusBadge
-                    variant={status.variant}
-                    label={status.label}
+                    variant={statusBadge.variant}
+                    label={statusBadge.label}
                     tooltip={
-                        status.unresolvedCount > 0
-                            ? `Не найдено каналов: ${status.unresolvedCount}`
+                        statusSummary.unresolvedCount > 0
+                            ? `Не найдено каналов: ${statusSummary.unresolvedCount}`
                             : undefined
                     }
                 />
                 <span className={styles.counts}>
-                    {channelsCount}{' '}
-                    {pluralizeRu(channelsCount, ['канал', 'канала', 'каналов'])} · {relationsCount}{' '}
-                    {pluralizeRu(relationsCount, ['связь', 'связи', 'связей'])}
+                    {channelsCount} {pluralizeRu(channelsCount, ['канал', 'канала', 'каналов'])} ·{' '}
+                    {relationsCount} {pluralizeRu(relationsCount, ['связь', 'связи', 'связей'])}
                 </span>
             </footer>
         </article>

@@ -141,9 +141,9 @@ describe('Zustand useDashboardStore & telemetryHistoryService', () => {
             assert.equal(points[0].value, 5.25);
             assert.equal(points[0].quality, 'GOOD');
 
-            // Проверка фоллбека на raw_value при отсутствии eng_value
+            // При отсутствии eng_value (null) значение остается null без подмены raw_value или 0
             assert.equal(points[1].timestamp, '2026-10-30T10:01:00Z');
-            assert.equal(points[1].value, 120);
+            assert.equal(points[1].value, null);
             assert.equal(points[1].quality, 'COMM_ERROR');
         } finally {
             globalThis.fetch = originalFetch;

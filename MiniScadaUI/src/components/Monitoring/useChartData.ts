@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchChannelHistory } from '../../services/telemetryHistoryService.ts';
-import { useChannelTelemetry } from '../../store/useTelemetryStore.js';
+import { useChannelTelemetry } from '../../store/useTelemetryStore.ts';
 import type { DashboardMode, IChartConfig, ITelemetryPoint } from '../../types/monitoring.ts';
 
 const MAX_REALTIME_POINTS = 100;
@@ -43,14 +43,13 @@ export function useChartData(
         }
         lastTimestampRef.current = ts;
 
-        // Нормализация значения: eng_value для AI, 0/1 для DI
+        // Нормализация значения: value для AI, 0/1 для DI
         let numVal = 0;
         if (chart.channel_type === 'DI') {
             const raw = liveTelemetry.value ?? liveTelemetry.raw_value;
             numVal = raw === true || raw === 1 || raw === '1' ? 1 : 0;
         } else {
-            const rawEng =
-                liveTelemetry.engineering_value ?? liveTelemetry.value ?? liveTelemetry.raw_value;
+            const rawEng = liveTelemetry.value ?? liveTelemetry.raw_value;
             const parsed = typeof rawEng === 'number' ? rawEng : Number(rawEng ?? 0);
             numVal = Number.isNaN(parsed) ? 0 : parsed;
         }

@@ -47,7 +47,7 @@ export interface IDashboardConfig {
  */
 export interface ITelemetryPoint {
     readonly timestamp: string; // ISO 8601
-    readonly value: number; // eng_value для AI (или 0.0/1.0 для DI)
+    readonly value: number | null; // eng_value для AI (или 0.0/1.0 для DI), null при отсутствии данных/ошибке связи
     readonly quality?: TelemetryQuality | string;
 }
 

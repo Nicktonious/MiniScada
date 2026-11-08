@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { downloadJsonFile } from '../../services/digitalTwinService';
+import { downloadJsonFile } from '../../utils/fileDownloader';
 import { useDevices } from '../../store/useDeviceConfigStore';
 import { useTwinConfigStore } from '../../store/useTwinConfigStore';
 import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';

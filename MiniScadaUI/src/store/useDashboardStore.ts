@@ -18,10 +18,7 @@ export interface IDashboardStoreState {
 const DEFAULT_HISTORY_WINDOW = 15;
 
 function generateWidgetId(): string {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-        return crypto.randomUUID();
-    }
-    return `widget_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    return crypto.randomUUID();
 }
 
 export const useDashboardStore = create<IDashboardStoreState>((set, get) => ({
@@ -70,18 +67,14 @@ export const useDashboardStore = create<IDashboardStoreState>((set, get) => ({
 
     setDashboard: (config) => {
         if (!config) {
-            set({
-                mode: 'realtime',
-                history_window_minutes: DEFAULT_HISTORY_WINDOW,
-                charts: [],
-            });
+            get().reset();
             return;
         }
 
         set({
             mode: config.mode === 'history' ? 'history' : 'realtime',
             history_window_minutes: config.history_window_minutes || DEFAULT_HISTORY_WINDOW,
-            charts: Array.isArray(config.charts) ? config.charts : [],
+            charts: config.charts ?? [],
         });
     },
 

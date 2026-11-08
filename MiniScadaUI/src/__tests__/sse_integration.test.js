@@ -1,8 +1,8 @@
 import test, { describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { useTelemetryStore } from '../store/useTelemetryStore.js';
-import { SSEClient } from '../services/SSEClient.js';
-import { TelemetryHandler } from '../services/TelemetryHandler.js';
+import { useTelemetryStore } from '../store/useTelemetryStore.ts';
+import { SSEClient } from '../api/SSEClient.ts';
+import { TelemetryHandler } from '../services/TelemetryHandler.ts';
 
 describe('Zustand useTelemetryStore', () => {
     beforeEach(() => {
@@ -28,6 +28,7 @@ describe('Zustand useTelemetryStore', () => {
                     device_id: 'dev_combo',
                     name: 'Combo Module',
                     status: 'ONLINE',
+                    is_online: true,
                     endpoint: '127.0.0.1:5020',
                     channels: {
                         di_sensor: {
@@ -73,7 +74,6 @@ describe('Zustand useTelemetryStore', () => {
         const ai = state.channels['ai_pressure'];
         assert.ok(ai);
         assert.equal(ai.value, 6.0);
-        assert.equal(ai.engineering_value, 6.0);
         assert.equal(ai.unit, 'bar');
     });
 
@@ -108,6 +108,43 @@ describe('Zustand useTelemetryStore', () => {
         assert.equal(state.channels['ch2'].value, 20);
         // Проверка неизменности ссылки для ch2 (атомарность селектора)
         assert.strictEqual(state.channels['ch2'], refCh2Before);
+    });
+
+    test('updateTelemetry корректно обновляет статус устройства без каналов', () => {
+        // Начальное состояние: устройство в сети
+        useTelemetryStore.getState().updateTelemetry({
+            devices: {
+                dev_1: {
+                    device_id: 'dev_1',
+                    is_online: true,
+                    status: 'ONLINE',
+                    channels: {
+                        c1: { channel_id: 'c1', value: 100 },
+                    },
+                },
+            },
+        });
+
+        assert.equal(useTelemetryStore.getState().devices['dev_1']?.is_online, true);
+        assert.equal(useTelemetryStore.getState().devices['dev_1']?.status, 'ONLINE');
+        const refC1 = useTelemetryStore.getState().channels['c1'];
+
+        // Пакет без каналов, сообщающий об ошибке связи устройства
+        useTelemetryStore.getState().updateTelemetry({
+            devices: {
+                dev_1: {
+                    device_id: 'dev_1',
+                    is_online: false,
+                    status: 'COMM_ERROR',
+                },
+            },
+        });
+
+        const state = useTelemetryStore.getState();
+        assert.equal(state.devices['dev_1']?.is_online, false);
+        assert.equal(state.devices['dev_1']?.status, 'COMM_ERROR');
+        // Канал c1 не изменился — ссылка сохранена
+        assert.strictEqual(state.channels['c1'], refC1);
     });
 });
 
@@ -199,7 +236,7 @@ describe('SSEClient & TelemetryHandler', () => {
     });
 
     test('TelemetryHandler связывает события SSE с Zustand useTelemetryStore', (t, done) => {
-        const handler = new TelemetryHandler('http://test/events', { enableHealthCheck: false });
+        const handler = new TelemetryHandler('http://test/events');
         handler.start();
 
         setTimeout(() => {

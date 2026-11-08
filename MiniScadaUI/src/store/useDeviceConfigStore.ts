@@ -1,18 +1,20 @@
 import { create } from 'zustand';
-import { initialDevices } from '../data/mockDevices.js';
 import {
     fetchDevicesFromApi,
     importDevicesOnBackend,
     updateDeviceConfigOnBackend,
     updateDevicesStateOnBackend,
 } from '../services/deviceConfigService.ts';
-import { withDeviceConfigEnabled, type IDeviceConfigCompat } from '../utils/deviceAdapter.ts';
+import { getApiErrorMessage } from '../api/apiClient.ts';
+import type { IDeviceConfigCompat } from '../utils/deviceAdapter.ts';
 
 export interface IDeviceConfigStoreState {
     /** Список всех конфигураций устройств Modbus */
     readonly devices: readonly IDeviceConfigCompat[];
     /** Флаг выполнения сетевого запроса загрузки/мутации */
     readonly isLoading: boolean;
+    /** Текст последней ошибки */
+    readonly error: string | null;
     /** Непосредственная установка списка устройств (например, при переключении рабочего пространства) */
     readonly setDevices: (devices: readonly IDeviceConfigCompat[]) => void;
     /** Начальная загрузка списка устройств с бэкенда */
@@ -31,7 +33,7 @@ export interface IDeviceConfigStoreState {
         deviceId: string,
         updatedDevice: IDeviceConfigCompat,
     ) => Promise<void>;
-    /** Сброс состояния к моковым данным (для тестов) */
+    /** Сброс состояния к начальным данным (для тестов) */
     readonly reset: () => void;
 }
 
@@ -42,82 +44,45 @@ export interface IDeviceConfigStoreState {
 export const useDeviceConfigStore = create<IDeviceConfigStoreState>((set, get) => ({
     devices: [],
     isLoading: false,
+    error: null,
 
     setDevices: (devices) => {
         set({ devices: [...devices] });
     },
 
     fetchDevices: async () => {
-        set({ isLoading: true });
+        set({ isLoading: true, error: null });
         try {
             const apiDevices = await fetchDevicesFromApi();
-            if (apiDevices && apiDevices.length > 0) {
-                console.info(
-                    `[useDeviceConfigStore] Загружено ${apiDevices.length} устройств из API бэкенда`,
-                );
-                set({ devices: apiDevices, isLoading: false });
-                return;
-            }
+            set({ devices: apiDevices, isLoading: false, error: null });
         } catch (err) {
-            console.warn(
-                '[useDeviceConfigStore] Бэкенд недоступен для /api/devices, используем локальную конфигурацию:',
-                err instanceof Error ? err.message : err,
-            );
+            const message = getApiErrorMessage(err);
+            set({ isLoading: false, error: message });
+            throw err;
         }
-        set({ isLoading: false });
     },
 
     importConfigs: async (importedConfigs, replace = false) => {
-        set((state) => {
-            if (replace) {
-                return { devices: [...importedConfigs] };
-            }
-            const next = [...state.devices];
-            const indexById = new Map(next.map((d, idx) => [d.device_id, idx]));
-            for (const cfg of importedConfigs) {
-                const existingIdx = indexById.get(cfg.device_id);
-                if (existingIdx !== undefined) {
-                    next[existingIdx] = cfg;
-                } else {
-                    indexById.set(cfg.device_id, next.length);
-                    next.push(cfg);
-                }
-            }
-            return { devices: next };
-        });
-
+        set({ isLoading: true, error: null });
         try {
             const serverDevices = await importDevicesOnBackend(importedConfigs, replace);
-            if (serverDevices) {
-                set({ devices: serverDevices });
-            }
+            set({ devices: serverDevices, isLoading: false, error: null });
         } catch (err) {
-            console.warn(
-                '[useDeviceConfigStore] Не удалось синхронизировать импорт с бэкендом (применено локально):',
-                err,
-            );
+            const message = getApiErrorMessage(err);
+            set({ isLoading: false, error: message });
+            throw err;
         }
     },
 
     setDevicesEnabled: async (deviceIds, enabled) => {
-        const targetSet = new Set(deviceIds);
-
-        set((state) => ({
-            devices: state.devices.map((dev) =>
-                targetSet.has(dev.device_id) ? withDeviceConfigEnabled(dev, enabled) : dev,
-            ),
-        }));
-
+        set({ isLoading: true, error: null });
         try {
             const serverDevices = await updateDevicesStateOnBackend(deviceIds, enabled);
-            if (serverDevices) {
-                set({ devices: serverDevices });
-            }
+            set({ devices: serverDevices, isLoading: false, error: null });
         } catch (err) {
-            console.warn(
-                '[useDeviceConfigStore] Не удалось синхронизировать статус конфигураций с бэкендом (применено локально):',
-                err,
-            );
+            const message = getApiErrorMessage(err);
+            set({ isLoading: false, error: message });
+            throw err;
         }
     },
 
@@ -126,18 +91,19 @@ export const useDeviceConfigStore = create<IDeviceConfigStoreState>((set, get) =
     },
 
     updateDeviceConfig: async (deviceId, updatedDevice) => {
-        set((state) => ({
-            devices: state.devices.map((dev) => (dev.device_id === deviceId ? updatedDevice : dev)),
-        }));
-
-        const serverDevices = await updateDeviceConfigOnBackend(deviceId, updatedDevice);
-        if (serverDevices) {
-            set({ devices: serverDevices });
+        set({ isLoading: true, error: null });
+        try {
+            const serverDevices = await updateDeviceConfigOnBackend(deviceId, updatedDevice);
+            set({ devices: serverDevices, isLoading: false, error: null });
+        } catch (err) {
+            const message = getApiErrorMessage(err);
+            set({ isLoading: false, error: message });
+            throw err;
         }
     },
 
     reset: () => {
-        set({ devices: [], isLoading: false });
+        set({ devices: [], isLoading: false, error: null });
     },
 }));
 

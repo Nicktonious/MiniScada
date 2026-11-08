@@ -16,7 +16,6 @@ export interface IDigitalChannelState {
     readonly type: DigitalChannelType;
     readonly value: boolean | null;
     readonly raw_value?: number | boolean | null;
-    readonly engineering_value?: boolean | null;
     readonly quality: TelemetryQuality;
     readonly timestamp?: string; // ISO 8601
 }
@@ -26,8 +25,7 @@ export interface IAnalogChannelState {
     readonly channel_id: string;
     readonly type: AnalogChannelType;
     readonly raw_value?: number | null;
-    readonly value?: number | null;
-    readonly engineering_value: number | null;
+    readonly value: number | null;
     readonly unit?: string;
     readonly quality: TelemetryQuality;
     readonly timestamp?: string; // ISO 8601
@@ -47,7 +45,6 @@ export interface IChannelTelemetry {
     readonly timestamp?: string; // ISO 8601
     readonly value?: number | boolean | null;
     readonly raw_value?: number | boolean | null;
-    readonly engineering_value?: number | boolean | null;
     readonly unit?: string;
     readonly k?: number;
     readonly b?: number;
@@ -55,6 +52,24 @@ export interface IChannelTelemetry {
 }
 
 export type ChannelTelemetry = IChannelTelemetry;
+
+/** Снимок данных отдельного устройства внутри пакета опроса */
+export interface ITelemetryDeviceSnapshot {
+    readonly device_id?: string;
+    readonly name?: string;
+    readonly status?: DeviceConnectionStatus | string;
+    readonly is_online?: boolean;
+    readonly endpoint?: string;
+    readonly timestamp?: string;
+    readonly channels?: Readonly<Record<string, IChannelTelemetry>>;
+}
+
+/** Композитный снимок от ModbusPoller */
+export interface ITelemetrySnapshot {
+    readonly timestamp?: string;
+    readonly poll_interval_s?: number;
+    readonly devices: Readonly<Record<string, ITelemetryDeviceSnapshot>>;
+}
 
 /**
  * Рантайм-метаданные и статус устройства в хранилище useTelemetryStore

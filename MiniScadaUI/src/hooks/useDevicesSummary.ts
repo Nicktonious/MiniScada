@@ -1,5 +1,5 @@
 import { isDeviceOnlineState, useIsConnected, useTelemetryStore } from '../store/useTelemetryStore';
-import { isDeviceConfigEnabled, type IDeviceConfigCompat } from '../utils/deviceAdapter';
+import type { IDeviceConfig } from '../types/config';
 
 export interface IDevicesSummary {
     readonly totalDevices: number;
@@ -12,7 +12,7 @@ export interface IDevicesSummary {
  * Вычисляет агрегированную статистику по списку устройств (чистая функция).
  */
 export function calculateDevicesSummary(
-    devices: readonly IDeviceConfigCompat[],
+    devices: readonly IDeviceConfig[],
     isConnected: boolean,
     devicesRuntime: Readonly<Record<string, { readonly is_online?: boolean } | undefined>>,
 ): IDevicesSummary {
@@ -21,8 +21,7 @@ export function calculateDevicesSummary(
     let totalChannels = 0;
 
     for (const dev of devices) {
-        if (!dev) continue;
-        const isEnabled = isDeviceConfigEnabled(dev);
+        const isEnabled = dev.enabled !== false;
         if (isEnabled) {
             enabledDevicesCount += 1;
         }
@@ -31,9 +30,8 @@ export function calculateDevicesSummary(
         if (isEnabled && isDeviceOnlineState(isConnected, runtimeState)) {
             onlineDevicesCount += 1;
         }
-        if (Array.isArray(dev.channels)) {
-            totalChannels += dev.channels.length;
-        }
+
+        totalChannels += dev.channels.length;
     }
 
     return {
@@ -47,7 +45,7 @@ export function calculateDevicesSummary(
 /**
  * Хук получения сводной статистики по сконфигурированным устройствам и их каналам.
  */
-export function useDevicesSummary(devices: readonly IDeviceConfigCompat[]): IDevicesSummary {
+export function useDevicesSummary(devices: readonly IDeviceConfig[]): IDevicesSummary {
     const isConnected = useIsConnected();
     const devicesRuntime = useTelemetryStore((state) => state.devices);
 

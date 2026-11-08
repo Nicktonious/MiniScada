@@ -1,38 +1,22 @@
-import { parseDigitalTwinsJsonPayload, type IDigitalTwin } from '../types/digitalTwin.ts';
+import { apiClient } from '../api/apiClient.ts';
+import type { IDigitalTwin } from '../types/digitalTwin.ts';
 
 export interface ITwinsApiResponse {
     readonly count: number;
     readonly imported_count?: number;
-    readonly twin?: unknown;
-    readonly twins: readonly unknown[];
-}
-
-function getTwinsBaseUrl(): string {
-    const envUrl =
-        typeof import.meta !== 'undefined' &&
-        (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_TWINS_URL;
-    if (envUrl) {
-        return envUrl.replace(/\/+$/, '');
-    }
-    if (typeof window !== 'undefined' && window.location?.origin) {
-        return `${window.location.origin}/api/twins`;
-    }
-    return 'http://localhost:5001/api/twins';
+    readonly twin?: IDigitalTwin;
+    readonly twins: readonly IDigitalTwin[];
 }
 
 /**
  * Запрашивает список всех цифровых двойников с бэкенда (`GET /api/twins`).
  */
-export async function fetchDigitalTwinsFromApi(): Promise<readonly IDigitalTwin[] | null> {
-    const res = await fetch(getTwinsBaseUrl());
-    if (!res.ok) {
-        return null;
-    }
-    const data = (await res.json()) as Partial<ITwinsApiResponse>;
+export async function fetchDigitalTwinsFromApi(): Promise<readonly IDigitalTwin[]> {
+    const data = await apiClient.get<ITwinsApiResponse>('/twins');
     if (Array.isArray(data?.twins)) {
-        return parseDigitalTwinsJsonPayload(data.twins);
+        return data.twins;
     }
-    return null;
+    throw new Error('Невалидный ответ сервера: отсутствует список twins');
 }
 
 /**
@@ -41,23 +25,16 @@ export async function fetchDigitalTwinsFromApi(): Promise<readonly IDigitalTwin[
 export async function importDigitalTwinsOnBackend(
     twins: readonly IDigitalTwin[],
     replace = false,
-): Promise<readonly IDigitalTwin[] | null> {
-    const res = await fetch(`${getTwinsBaseUrl()}/import`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ twins, replace, persist: true }),
+): Promise<readonly IDigitalTwin[]> {
+    const data = await apiClient.post<ITwinsApiResponse>('/twins/import', {
+        twins,
+        replace,
+        persist: true,
     });
-
-    if (!res.ok) {
-        const errPayload = await res.json().catch(() => ({}));
-        throw new Error(
-            (errPayload as { error?: string }).error ||
-                `Ошибка сервера при импорте двойников (${res.status})`,
-        );
+    if (Array.isArray(data?.twins)) {
+        return data.twins;
     }
-
-    const data = (await res.json()) as Partial<ITwinsApiResponse>;
-    return Array.isArray(data?.twins) ? parseDigitalTwinsJsonPayload(data.twins) : null;
+    throw new Error('Невалидный ответ сервера при импорте двойников');
 }
 
 /**
@@ -66,59 +43,24 @@ export async function importDigitalTwinsOnBackend(
 export async function upsertDigitalTwinOnBackend(
     twinId: string,
     twin: IDigitalTwin,
-): Promise<readonly IDigitalTwin[] | null> {
-    const res = await fetch(`${getTwinsBaseUrl()}/${encodeURIComponent(twinId)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(twin),
-    });
-
-    if (!res.ok) {
-        const errPayload = await res.json().catch(() => ({}));
-        throw new Error(
-            (errPayload as { error?: string }).error ||
-                `Ошибка сервера при сохранении двойника (${res.status})`,
-        );
+): Promise<readonly IDigitalTwin[]> {
+    const data = await apiClient.put<ITwinsApiResponse>(
+        `/twins/${encodeURIComponent(twinId)}`,
+        twin,
+    );
+    if (Array.isArray(data?.twins)) {
+        return data.twins;
     }
-
-    const data = (await res.json()) as Partial<ITwinsApiResponse>;
-    return Array.isArray(data?.twins) ? parseDigitalTwinsJsonPayload(data.twins) : null;
+    throw new Error(`Невалидный ответ сервера при сохранении двойника '${twinId}'`);
 }
 
 /**
  * Удаляет цифровой двойник на бэкенде (`DELETE /api/twins/<twin_id>`).
  */
-export async function deleteDigitalTwinOnBackend(
-    twinId: string,
-): Promise<readonly IDigitalTwin[] | null> {
-    const res = await fetch(`${getTwinsBaseUrl()}/${encodeURIComponent(twinId)}`, {
-        method: 'DELETE',
-    });
-
-    if (!res.ok) {
-        const errPayload = await res.json().catch(() => ({}));
-        throw new Error(
-            (errPayload as { error?: string }).error ||
-                `Ошибка сервера при удалении двойника (${res.status})`,
-        );
+export async function deleteDigitalTwinOnBackend(twinId: string): Promise<readonly IDigitalTwin[]> {
+    const data = await apiClient.delete<ITwinsApiResponse>(`/twins/${encodeURIComponent(twinId)}`);
+    if (Array.isArray(data?.twins)) {
+        return data.twins;
     }
-
-    const data = (await res.json()) as Partial<ITwinsApiResponse>;
-    return Array.isArray(data?.twins) ? parseDigitalTwinsJsonPayload(data.twins) : null;
-}
-
-/**
- * Скачивает массив или объект цифрового двойника как JSON-файл в браузере.
- */
-export function downloadJsonFile(data: unknown, filename: string): void {
-    const jsonStr = JSON.stringify(data, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    throw new Error(`Невалидный ответ сервера при удалении двойника '${twinId}'`);
 }

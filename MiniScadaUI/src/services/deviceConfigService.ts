@@ -1,3 +1,4 @@
+import { apiClient } from '../api/apiClient.ts';
 import type { IDeviceConfigCompat } from '../utils/deviceAdapter.ts';
 
 export interface IDevicesApiResponse {
@@ -7,32 +8,15 @@ export interface IDevicesApiResponse {
     readonly devices: readonly IDeviceConfigCompat[];
 }
 
-function getDevicesBaseUrl(): string {
-    const envUrl =
-        typeof import.meta !== 'undefined' &&
-        (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_DEVICES_URL;
-    if (envUrl) {
-        return envUrl.replace(/\/+$/, '');
-    }
-    if (typeof window !== 'undefined' && window.location?.origin) {
-        return `${window.location.origin}/api/devices`;
-    }
-    return 'http://localhost:5001/api/devices';
-}
-
 /**
- * Запрашивает список всех конфигураций устройств с бэкенда.
+ * Запрашивает список всех конфигураций устройств с бэкенда (`GET /api/devices`).
  */
-export async function fetchDevicesFromApi(): Promise<readonly IDeviceConfigCompat[] | null> {
-    const res = await fetch(getDevicesBaseUrl());
-    if (!res.ok) {
-        return null;
-    }
-    const data = (await res.json()) as Partial<IDevicesApiResponse>;
+export async function fetchDevicesFromApi(): Promise<readonly IDeviceConfigCompat[]> {
+    const data = await apiClient.get<IDevicesApiResponse>('/devices');
     if (Array.isArray(data?.devices)) {
         return data.devices;
     }
-    return null;
+    throw new Error('Невалидный ответ сервера: отсутствует список devices');
 }
 
 /**
@@ -41,23 +25,12 @@ export async function fetchDevicesFromApi(): Promise<readonly IDeviceConfigCompa
 export async function importDevicesOnBackend(
     devices: readonly IDeviceConfigCompat[],
     replace = false,
-): Promise<readonly IDeviceConfigCompat[] | null> {
-    const res = await fetch(`${getDevicesBaseUrl()}/import`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ devices, replace }),
-    });
-
-    if (!res.ok) {
-        const errPayload = await res.json().catch(() => ({}));
-        throw new Error(
-            (errPayload as { error?: string }).error ||
-                `Ошибка сервера при импорте (${res.status})`,
-        );
+): Promise<readonly IDeviceConfigCompat[]> {
+    const data = await apiClient.post<IDevicesApiResponse>('/devices/import', { devices, replace });
+    if (Array.isArray(data?.devices)) {
+        return data.devices;
     }
-
-    const data = (await res.json()) as Partial<IDevicesApiResponse>;
-    return Array.isArray(data?.devices) ? data.devices : null;
+    throw new Error('Невалидный ответ сервера при импорте устройств');
 }
 
 /**
@@ -66,23 +39,15 @@ export async function importDevicesOnBackend(
 export async function updateDevicesStateOnBackend(
     deviceIds: readonly string[],
     enabled: boolean,
-): Promise<readonly IDeviceConfigCompat[] | null> {
-    const res = await fetch(`${getDevicesBaseUrl()}/state`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ device_ids: deviceIds, enabled }),
+): Promise<readonly IDeviceConfigCompat[]> {
+    const data = await apiClient.patch<IDevicesApiResponse>('/devices/state', {
+        device_ids: deviceIds,
+        enabled,
     });
-
-    if (!res.ok) {
-        const errPayload = await res.json().catch(() => ({}));
-        throw new Error(
-            (errPayload as { error?: string }).error ||
-                `Ошибка сервера при обновлении статуса (${res.status})`,
-        );
+    if (Array.isArray(data?.devices)) {
+        return data.devices;
     }
-
-    const data = (await res.json()) as Partial<IDevicesApiResponse>;
-    return Array.isArray(data?.devices) ? data.devices : null;
+    throw new Error('Невалидный ответ сервера при обновлении статуса устройств');
 }
 
 /**
@@ -91,21 +56,13 @@ export async function updateDevicesStateOnBackend(
 export async function updateDeviceConfigOnBackend(
     deviceId: string,
     updatedDevice: IDeviceConfigCompat,
-): Promise<readonly IDeviceConfigCompat[] | null> {
-    const res = await fetch(`${getDevicesBaseUrl()}/${encodeURIComponent(deviceId)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedDevice),
-    });
-
-    if (!res.ok) {
-        const errPayload = await res.json().catch(() => ({}));
-        throw new Error(
-            (errPayload as { error?: string }).error ||
-                `Ошибка сервера при сохранении устройства (${res.status})`,
-        );
+): Promise<readonly IDeviceConfigCompat[]> {
+    const data = await apiClient.put<IDevicesApiResponse>(
+        `/devices/${encodeURIComponent(deviceId)}`,
+        updatedDevice,
+    );
+    if (Array.isArray(data?.devices)) {
+        return data.devices;
     }
-
-    const data = (await res.json()) as Partial<IDevicesApiResponse>;
-    return Array.isArray(data?.devices) ? data.devices : null;
+    throw new Error(`Невалидный ответ сервера при сохранении устройства '${deviceId}'`);
 }

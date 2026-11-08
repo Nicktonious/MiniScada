@@ -1,40 +1,34 @@
-import type {
-    IWorkspace,
-    IWorkspaceSavePayload,
-    IWorkspaceSummary,
-    IWorkspacesApiResponse,
-} from '../types/workspace.ts';
+import { apiClient, type ApiErrorResponse } from '../api/apiClient.ts';
+import type { IWorkspace, IWorkspaceSavePayload, IWorkspaceSummary } from '../types/workspace.ts';
 
-function getWorkspacesBaseUrl(): string {
-    const envUrl =
-        typeof import.meta !== 'undefined' &&
-        (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_WORKSPACES_URL;
-    if (envUrl) {
-        return envUrl.replace(/\/+$/, '');
+function extractWorkspaceDto(data: unknown): IWorkspace | null {
+    if (!data || typeof data !== 'object') {
+        return null;
     }
-    if (typeof window !== 'undefined' && window.location?.origin) {
-        return `${window.location.origin}/api/workspaces`;
+    const candidate = 'workspace' in data ? (data as { workspace: unknown }).workspace : data;
+    if (candidate && typeof candidate === 'object' && 'workspace_id' in candidate) {
+        return candidate as IWorkspace;
     }
-    return 'http://localhost:5001/api/workspaces';
+    return null;
 }
 
 /**
  * Запрашивает список всех доступных рабочих пространств с бэкенда (`GET /api/workspaces`).
  */
-export async function fetchWorkspacesFromApi(): Promise<readonly IWorkspaceSummary[] | null> {
-    try {
-        const res = await fetch(getWorkspacesBaseUrl());
-        if (!res.ok) {
-            return null;
-        }
-        const data = (await res.json()) as Partial<IWorkspacesApiResponse>;
-        if (Array.isArray(data?.workspaces)) {
-            return data.workspaces;
-        }
-        return null;
-    } catch {
-        return null;
+export async function fetchWorkspacesFromApi(): Promise<readonly IWorkspaceSummary[]> {
+    const data = await apiClient.get<unknown>('/workspaces');
+    if (Array.isArray(data)) {
+        return data as readonly IWorkspaceSummary[];
     }
+    if (
+        data &&
+        typeof data === 'object' &&
+        'workspaces' in data &&
+        Array.isArray((data as { workspaces: unknown }).workspaces)
+    ) {
+        return (data as { workspaces: readonly IWorkspaceSummary[] }).workspaces;
+    }
+    throw new Error('Невалидный ответ сервера: отсутствует список workspaces');
 }
 
 /**
@@ -42,33 +36,31 @@ export async function fetchWorkspacesFromApi(): Promise<readonly IWorkspaceSumma
  */
 export async function fetchActiveWorkspaceFromApi(): Promise<IWorkspace | null> {
     try {
-        const res = await fetch(`${getWorkspacesBaseUrl()}/active`);
-        if (!res.ok) {
+        const data = await apiClient.get<unknown>('/workspaces/active');
+        return extractWorkspaceDto(data);
+    } catch (err: unknown) {
+        if (
+            typeof err === 'object' &&
+            err !== null &&
+            'status' in err &&
+            (err as ApiErrorResponse).status === 404
+        ) {
             return null;
         }
-        const data = (await res.json()) as Partial<IWorkspacesApiResponse>;
-        return data.workspace ?? null;
-    } catch {
-        return null;
+        throw err;
     }
 }
 
 /**
  * Запрашивает полное рабочее пространство по идентификатору (`GET /api/workspaces/:id`).
  */
-export async function fetchWorkspaceByIdFromApi(
-    workspaceId: string,
-): Promise<IWorkspace | null> {
-    try {
-        const res = await fetch(`${getWorkspacesBaseUrl()}/${encodeURIComponent(workspaceId)}`);
-        if (!res.ok) {
-            return null;
-        }
-        const data = (await res.json()) as Partial<IWorkspacesApiResponse>;
-        return data.workspace ?? null;
-    } catch {
-        return null;
+export async function fetchWorkspaceByIdFromApi(workspaceId: string): Promise<IWorkspace> {
+    const data = await apiClient.get<unknown>(`/workspaces/${encodeURIComponent(workspaceId)}`);
+    const ws = extractWorkspaceDto(data);
+    if (ws) {
+        return ws;
     }
+    throw new Error(`Невалидный ответ сервера: рабочее пространство '${workspaceId}' не найдено`);
 }
 
 /**
@@ -76,23 +68,13 @@ export async function fetchWorkspaceByIdFromApi(
  */
 export async function createWorkspaceOnBackend(
     payload: IWorkspaceSavePayload,
-): Promise<IWorkspace | null> {
-    const res = await fetch(getWorkspacesBaseUrl(), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-        const errPayload = await res.json().catch(() => ({}));
-        throw new Error(
-            (errPayload as { error?: string }).error ||
-                `Ошибка сервера при создании рабочего пространства (${res.status})`,
-        );
+): Promise<IWorkspace> {
+    const data = await apiClient.post<unknown>('/workspaces', payload);
+    const ws = extractWorkspaceDto(data);
+    if (ws) {
+        return ws;
     }
-
-    const data = (await res.json()) as Partial<IWorkspacesApiResponse>;
-    return data.workspace ?? null;
+    throw new Error('Невалидный ответ сервера при создании рабочего пространства');
 }
 
 /**
@@ -101,66 +83,40 @@ export async function createWorkspaceOnBackend(
 export async function updateWorkspaceOnBackend(
     workspaceId: string,
     payload: IWorkspaceSavePayload,
-): Promise<IWorkspace | null> {
-    const res = await fetch(`${getWorkspacesBaseUrl()}/${encodeURIComponent(workspaceId)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-        const errPayload = await res.json().catch(() => ({}));
-        throw new Error(
-            (errPayload as { error?: string }).error ||
-                `Ошибка сервера при сохранении рабочего пространства (${res.status})`,
-        );
+): Promise<IWorkspace> {
+    const data = await apiClient.put<unknown>(
+        `/workspaces/${encodeURIComponent(workspaceId)}`,
+        payload,
+    );
+    const ws = extractWorkspaceDto(data);
+    if (ws) {
+        return ws;
     }
-
-    const data = (await res.json()) as Partial<IWorkspacesApiResponse>;
-    return data.workspace ?? null;
+    throw new Error(
+        `Невалидный ответ сервера при сохранении рабочего пространства '${workspaceId}'`,
+    );
 }
 
 /**
  * Активирует рабочее пространство на бэкенде (`POST /api/workspaces/:id/activate`).
  */
-export async function activateWorkspaceOnBackend(
-    workspaceId: string,
-): Promise<IWorkspace | null> {
-    const res = await fetch(
-        `${getWorkspacesBaseUrl()}/${encodeURIComponent(workspaceId)}/activate`,
-        {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-        },
+export async function activateWorkspaceOnBackend(workspaceId: string): Promise<IWorkspace> {
+    const data = await apiClient.post<unknown>(
+        `/workspaces/${encodeURIComponent(workspaceId)}/activate`,
     );
-
-    if (!res.ok) {
-        const errPayload = await res.json().catch(() => ({}));
-        throw new Error(
-            (errPayload as { error?: string }).error ||
-                `Ошибка сервера при активации рабочего пространства (${res.status})`,
-        );
+    const ws = extractWorkspaceDto(data);
+    if (ws) {
+        return ws;
     }
-
-    const data = (await res.json()) as Partial<IWorkspacesApiResponse>;
-    return data.workspace ?? null;
+    throw new Error(
+        `Невалидный ответ сервера при активации рабочего пространства '${workspaceId}'`,
+    );
 }
 
 /**
  * Удаляет рабочее пространство по идентификатору (`DELETE /api/workspaces/:id`).
  */
 export async function deleteWorkspaceOnBackend(workspaceId: string): Promise<boolean> {
-    const res = await fetch(`${getWorkspacesBaseUrl()}/${encodeURIComponent(workspaceId)}`, {
-        method: 'DELETE',
-    });
-
-    if (!res.ok) {
-        const errPayload = await res.json().catch(() => ({}));
-        throw new Error(
-            (errPayload as { error?: string }).error ||
-                `Ошибка сервера при удалении рабочего пространства (${res.status})`,
-        );
-    }
-
+    await apiClient.delete<unknown>(`/workspaces/${encodeURIComponent(workspaceId)}`);
     return true;
 }

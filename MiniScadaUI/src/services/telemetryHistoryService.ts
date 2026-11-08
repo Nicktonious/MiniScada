@@ -1,17 +1,5 @@
+import { apiClient } from '../api/apiClient.ts';
 import type { IBackendHistoryResponseDTO, ITelemetryPoint } from '../types/monitoring.ts';
-
-function getHistoryBaseUrl(): string {
-    const envUrl =
-        typeof import.meta !== 'undefined' &&
-        (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_HISTORY_URL;
-    if (envUrl) {
-        return envUrl.replace(/\/+$/, '');
-    }
-    if (typeof window !== 'undefined' && window.location?.origin) {
-        return `${window.location.origin}/api/telemetry/history`;
-    }
-    return 'http://localhost:5001/api/telemetry/history';
-}
 
 /**
  * Запрашивает ретроспективный срез истории телеметрии канала с бэкенда
@@ -43,35 +31,25 @@ export async function fetchChannelHistory(
         limit: String(limit),
     });
 
-    try {
-        const res = await fetch(`${getHistoryBaseUrl()}?${params.toString()}`);
-        if (!res.ok) {
-            console.warn(
-                `[telemetryHistoryService] Ошибка запроса истории (${res.status}) для ${deviceId}:${channelId}`,
-            );
-            return [];
+    const data = await apiClient.get<IBackendHistoryResponseDTO>(
+        `/telemetry/history?${params.toString()}`,
+    );
+    const rawPoints = Array.isArray(data?.points) ? data.points : [];
+
+    // Преобразование DTO бэкенда в абстрактный ITelemetryPoint строго по контракту eng_value
+    return rawPoints.map((p) => {
+        let val: number | null = null;
+        if (typeof p.eng_value === 'number') {
+            val = Number.isNaN(p.eng_value) ? null : p.eng_value;
+        } else if (p.eng_value !== null && p.eng_value !== undefined) {
+            const parsed = Number(p.eng_value);
+            val = Number.isNaN(parsed) ? null : parsed;
         }
 
-        const data = (await res.json()) as Partial<IBackendHistoryResponseDTO>;
-        const rawPoints = Array.isArray(data?.points) ? data.points : [];
-
-        // Преобразование DTO бэкенда в абстрактный ITelemetryPoint
-        return rawPoints.map((p) => {
-            const rawVal =
-                p.eng_value !== undefined && p.eng_value !== null ? p.eng_value : p.raw_value;
-            const numVal = typeof rawVal === 'number' ? rawVal : Number(rawVal ?? 0);
-
-            return {
-                timestamp: p.recorded_at,
-                value: Number.isNaN(numVal) ? 0 : numVal,
-                quality: p.quality ?? 'GOOD',
-            };
-        });
-    } catch (err) {
-        console.warn(
-            `[telemetryHistoryService] Сетевая ошибка при получении истории ${deviceId}:${channelId}:`,
-            err,
-        );
-        return [];
-    }
+        return {
+            timestamp: p.recorded_at,
+            value: val,
+            quality: p.quality ?? 'GOOD',
+        };
+    });
 }

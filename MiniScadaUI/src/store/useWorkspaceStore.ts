@@ -7,7 +7,8 @@ import {
     fetchWorkspacesFromApi,
     updateWorkspaceOnBackend,
 } from '../services/workspaceService.ts';
-import type { IWorkspace, IWorkspaceSummary } from '../types/workspace.ts';
+import { getApiErrorMessage } from '../api/apiClient.ts';
+import type { IWorkspace, IWorkspaceSavePayload, IWorkspaceSummary } from '../types/workspace.ts';
 import { useDeviceConfigStore } from './useDeviceConfigStore.ts';
 import { useTwinConfigStore } from './useTwinConfigStore.ts';
 import { useDashboardStore } from './useDashboardStore.ts';
@@ -42,56 +43,68 @@ export interface IWorkspaceStoreState {
     readonly reset: () => void;
 }
 
-const STORAGE_KEY_WORKSPACES = 'scada_workspaces_cache';
-const STORAGE_KEY_ACTIVE_ID = 'scada_active_workspace_id';
-
-function loadCachedWorkspaces(): Map<string, IWorkspace> {
-    const map = new Map<string, IWorkspace>();
-    if (typeof window === 'undefined' || !window.localStorage) {
-        return map;
-    }
-    try {
-        const raw = window.localStorage.getItem(STORAGE_KEY_WORKSPACES);
-        if (raw) {
-            const list = JSON.parse(raw) as IWorkspace[];
-            if (Array.isArray(list)) {
-                for (const ws of list) {
-                    if (ws && ws.workspace_id) {
-                        map.set(ws.workspace_id, ws);
-                    }
-                }
-            }
-        }
-    } catch {
-        // ignore storage errors
-    }
-    return map;
+/**
+ * Преобразует полное рабочее пространство в краткую сводку IWorkspaceSummary.
+ */
+export function toWorkspaceSummary(ws: IWorkspace): IWorkspaceSummary {
+    // TODO: add zod/typebox validation
+    return {
+        workspace_id: ws.workspace_id,
+        name: ws.name,
+        description: ws.description,
+        is_active: ws.is_active,
+        device_count: ws.devices.length,
+        twin_count: ws.twins.length,
+        created_at: ws.created_at,
+        updated_at: ws.updated_at,
+    };
 }
 
-function persistCachedWorkspaces(map: Map<string, IWorkspace>, activeId?: string | null): void {
-    if (typeof window === 'undefined' || !window.localStorage) {
-        return;
-    }
-    try {
-        const list = Array.from(map.values());
-        window.localStorage.setItem(STORAGE_KEY_WORKSPACES, JSON.stringify(list));
-        if (activeId !== undefined) {
-            if (activeId) {
-                window.localStorage.setItem(STORAGE_KEY_ACTIVE_ID, activeId);
-            } else {
-                window.localStorage.removeItem(STORAGE_KEY_ACTIVE_ID);
-            }
-        }
-    } catch {
-        // ignore storage errors
-    }
+/**
+ * Применяет конфигурации устройств, цифровых двойников и дашборда в соответствующие Zustand-сторы.
+ */
+export function applyWorkspaceConfigs(ws: IWorkspace): void {
+    // TODO: add zod/typebox validation
+    useDeviceConfigStore.getState().setDevices(ws.devices);
+    useTwinConfigStore.getState().setTwins(ws.twins);
+    useDashboardStore.getState().setDashboard(ws.dashboard ?? null);
 }
 
-// Локальный кэш полных рабочих пространств на случай оффлайн-режима / сбоя бэкенда
-let localWorkspaceCache: Map<string, IWorkspace> = loadCachedWorkspaces();
+/**
+ * Агрегирует текущие конфигурации из Zustand-сторов в полезную нагрузку сохранения рабочего пространства.
+ */
+export function collectWorkspacePayload(options: ISaveWorkspaceOptions): IWorkspaceSavePayload {
+    return {
+        name: options.name.trim(),
+        description: options.description?.trim(),
+        is_active: true,
+        devices: useDeviceConfigStore.getState().devices,
+        twins: useTwinConfigStore.getState().twins,
+        dashboard: useDashboardStore.getState().getDashboardConfig(),
+    };
+}
 
-function generateLocalId(): string {
-    return `ws_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+/**
+ * Обертка для асинхронных операций стора, управляющая флагами isLoading и error.
+ */
+async function runWithLoading<T>(
+    set: (
+        partial:
+            | Partial<IWorkspaceStoreState>
+            | ((state: IWorkspaceStoreState) => Partial<IWorkspaceStoreState>),
+    ) => void,
+    action: () => Promise<T>,
+): Promise<T> {
+    set({ isLoading: true, error: null });
+    try {
+        const result = await action();
+        set({ isLoading: false, error: null });
+        return result;
+    } catch (err) {
+        const message = getApiErrorMessage(err);
+        set({ isLoading: false, error: message });
+        throw err;
+    }
 }
 
 export const useWorkspaceStore = create<IWorkspaceStoreState>((set, get) => ({
@@ -101,244 +114,64 @@ export const useWorkspaceStore = create<IWorkspaceStoreState>((set, get) => ({
     error: null,
 
     fetchWorkspaces: async () => {
-        set({ isLoading: true, error: null });
-        try {
+        return runWithLoading(set, async () => {
+            // TODO: add zod/typebox validation
             const apiWorkspaces = await fetchWorkspacesFromApi();
-            if (apiWorkspaces) {
-                set({ workspaces: apiWorkspaces, isLoading: false });
-                return apiWorkspaces;
-            }
-        } catch (err) {
-            console.warn(
-                '[useWorkspaceStore] Бэкенд недоступен для /api/workspaces, используем локальный кэш:',
-                err,
-            );
-        }
-
-        // Локальный фоллбек (из памяти или localStorage)
-        localWorkspaceCache = loadCachedWorkspaces();
-        const localList = Array.from(localWorkspaceCache.values()).map((ws) => ({
-            workspace_id: ws.workspace_id,
-            name: ws.name,
-            description: ws.description,
-            is_active: ws.is_active,
-            device_count: ws.devices?.length ?? 0,
-            twin_count: ws.twins?.length ?? 0,
-            created_at: ws.created_at,
-            updated_at: ws.updated_at,
-        }));
-        set({ workspaces: localList, isLoading: false });
-        return localList;
+            set({ workspaces: apiWorkspaces });
+            return apiWorkspaces;
+        });
     },
 
     fetchActiveWorkspace: async () => {
-        set({ isLoading: true, error: null });
-        try {
+        return runWithLoading(set, async () => {
+            // TODO: add zod/typebox validation
             const active = await fetchActiveWorkspaceFromApi();
             if (active) {
-                // Синхронизируем устройства и двойников в их сторы
-                if (Array.isArray(active.devices)) {
-                    useDeviceConfigStore.getState().setDevices(active.devices);
-                }
-                if (Array.isArray(active.twins)) {
-                    useTwinConfigStore.getState().setTwins(active.twins);
-                }
-                useDashboardStore.getState().setDashboard(active.dashboard);
-
-                const summary: IWorkspaceSummary = {
-                    workspace_id: active.workspace_id,
-                    name: active.name,
-                    description: active.description,
-                    is_active: true,
-                    device_count: active.devices.length,
-                    twin_count: active.twins.length,
-                    created_at: active.created_at,
-                    updated_at: active.updated_at,
-                };
-
-                localWorkspaceCache.set(active.workspace_id, active);
-                persistCachedWorkspaces(localWorkspaceCache, active.workspace_id);
-
-                set({ activeWorkspace: summary, isLoading: false });
+                applyWorkspaceConfigs(active);
+                const summary = toWorkspaceSummary(active);
+                set({ activeWorkspace: summary });
                 return active;
             }
-        } catch (err) {
-            console.warn(
-                '[useWorkspaceStore] Бэкенд недоступен для /api/workspaces/active:',
-                err,
-            );
-        }
-
-        // Если активное не найдено на сервере, проверяем локальный кэш / localStorage
-        localWorkspaceCache = loadCachedWorkspaces();
-        let cachedActiveId: string | null = null;
-        if (typeof window !== 'undefined' && window.localStorage) {
-            cachedActiveId = window.localStorage.getItem(STORAGE_KEY_ACTIVE_ID);
-        }
-
-        const activeLocal =
-            (cachedActiveId && localWorkspaceCache.get(cachedActiveId)) ||
-            Array.from(localWorkspaceCache.values()).find((w) => w.is_active);
-
-        if (activeLocal) {
-            useDeviceConfigStore.getState().setDevices(activeLocal.devices);
-            useTwinConfigStore.getState().setTwins(activeLocal.twins);
-            useDashboardStore.getState().setDashboard(activeLocal.dashboard);
-            const summary: IWorkspaceSummary = {
-                workspace_id: activeLocal.workspace_id,
-                name: activeLocal.name,
-                description: activeLocal.description,
-                is_active: true,
-                device_count: activeLocal.devices?.length ?? 0,
-                twin_count: activeLocal.twins?.length ?? 0,
-                created_at: activeLocal.created_at,
-                updated_at: activeLocal.updated_at,
-            };
-            set({ activeWorkspace: summary, isLoading: false });
-            return activeLocal;
-        }
-
-        set({ isLoading: false });
-        return null;
+            set({ activeWorkspace: null });
+            return null;
+        });
     },
 
-    saveWorkspace: async ({ name, description, asNew = false }) => {
-        set({ isLoading: true, error: null });
-        const currentDevices = useDeviceConfigStore.getState().devices;
-        const currentTwins = useTwinConfigStore.getState().twins;
-        const currentDashboard = useDashboardStore.getState().getDashboardConfig();
-        const state = get();
+    saveWorkspace: async (options) => {
+        return runWithLoading(set, async () => {
+            const state = get();
+            const shouldUpdateExisting = Boolean(state.activeWorkspace) && !options.asNew;
+            const payload = collectWorkspacePayload(options);
 
-        const shouldUpdateExisting = Boolean(state.activeWorkspace) && !asNew;
-        const targetId = shouldUpdateExisting && state.activeWorkspace
-            ? state.activeWorkspace.workspace_id
-            : generateLocalId();
+            // TODO: add zod/typebox validation
+            const savedWorkspace =
+                shouldUpdateExisting && state.activeWorkspace
+                    ? await updateWorkspaceOnBackend(state.activeWorkspace.workspace_id, payload)
+                    : await createWorkspaceOnBackend(payload);
 
-        const payload = {
-            name: name.trim(),
-            description: description?.trim(),
-            is_active: true,
-            devices: currentDevices,
-            twins: currentTwins,
-            dashboard: currentDashboard,
-        };
+            const summary = toWorkspaceSummary(savedWorkspace);
 
-        let savedWorkspace: IWorkspace | null = null;
-
-        try {
-            if (shouldUpdateExisting && state.activeWorkspace) {
-                savedWorkspace = await updateWorkspaceOnBackend(
-                    state.activeWorkspace.workspace_id,
-                    payload,
+            set((prev) => {
+                const exists = prev.workspaces.some((w) => w.workspace_id === summary.workspace_id);
+                const updated = prev.workspaces.map((w) =>
+                    w.workspace_id === summary.workspace_id ? summary : { ...w, is_active: false },
                 );
-            } else {
-                savedWorkspace = await createWorkspaceOnBackend(payload);
-            }
-        } catch (err) {
-            console.warn(
-                '[useWorkspaceStore] Бэкенд вернул ошибку при сохранении рабочего пространства (используем локальный режим):',
-                err,
-            );
-        }
+                return {
+                    activeWorkspace: summary,
+                    workspaces: exists ? updated : [...updated, summary],
+                };
+            });
 
-        // Формируем результат с поддержкой оффлайн-фоллбека
-        const nowIso = new Date().toISOString();
-        const finalWorkspace: IWorkspace = savedWorkspace ?? {
-            workspace_id: targetId,
-            name: payload.name,
-            description: payload.description,
-            is_active: true,
-            device_count: currentDevices.length,
-            twin_count: currentTwins.length,
-            created_at: shouldUpdateExisting && state.activeWorkspace?.created_at
-                ? state.activeWorkspace.created_at
-                : nowIso,
-            updated_at: nowIso,
-            devices: currentDevices,
-            twins: currentTwins,
-            dashboard: currentDashboard,
-        };
-
-        // Обновляем локальный кэш
-        localWorkspaceCache.forEach((ws, id) => {
-            localWorkspaceCache.set(id, { ...ws, is_active: false });
+            return savedWorkspace;
         });
-        localWorkspaceCache.set(finalWorkspace.workspace_id, finalWorkspace);
-        persistCachedWorkspaces(localWorkspaceCache, finalWorkspace.workspace_id);
-
-        const summary: IWorkspaceSummary = {
-            workspace_id: finalWorkspace.workspace_id,
-            name: finalWorkspace.name,
-            description: finalWorkspace.description,
-            is_active: true,
-            device_count: currentDevices.length,
-            twin_count: currentTwins.length,
-            created_at: finalWorkspace.created_at,
-            updated_at: finalWorkspace.updated_at,
-        };
-
-        set((prev) => {
-            const nextList = prev.workspaces.map((w) =>
-                w.workspace_id === summary.workspace_id
-                    ? summary
-                    : { ...w, is_active: false },
-            );
-            const exists = nextList.some((w) => w.workspace_id === summary.workspace_id);
-            if (!exists) {
-                nextList.push(summary);
-            }
-            return {
-                activeWorkspace: summary,
-                workspaces: nextList,
-                isLoading: false,
-            };
-        });
-
-        return finalWorkspace;
     },
 
     activateWorkspace: async (workspaceId: string) => {
-        set({ isLoading: true, error: null });
-        let activated: IWorkspace | null = null;
-
-        try {
-            activated = await activateWorkspaceOnBackend(workspaceId);
-        } catch (err) {
-            console.warn(
-                '[useWorkspaceStore] Бэкенд вернул ошибку при активации (используем локальный кэш):',
-                err,
-            );
-        }
-
-        if (!activated) {
-            activated = localWorkspaceCache.get(workspaceId) ?? null;
-        }
-
-        if (activated) {
-            // Применяем конфигурации устройств и двойников
-            useDeviceConfigStore.getState().setDevices(activated.devices);
-            useTwinConfigStore.getState().setTwins(activated.twins);
-            useDashboardStore.getState().setDashboard(activated.dashboard);
-
-            // Обновляем локальный кэш
-            localWorkspaceCache.forEach((ws, id) => {
-                localWorkspaceCache.set(id, {
-                    ...ws,
-                    is_active: id === workspaceId,
-                });
-            });
-            persistCachedWorkspaces(localWorkspaceCache, workspaceId);
-
-            const summary: IWorkspaceSummary = {
-                workspace_id: activated.workspace_id,
-                name: activated.name,
-                description: activated.description,
-                is_active: true,
-                device_count: activated.devices.length,
-                twin_count: activated.twins.length,
-                created_at: activated.created_at,
-                updated_at: activated.updated_at,
-            };
+        return runWithLoading(set, async () => {
+            // TODO: add zod/typebox validation
+            const activated = await activateWorkspaceOnBackend(workspaceId);
+            applyWorkspaceConfigs(activated);
+            const summary = toWorkspaceSummary(activated);
 
             set((prev) => ({
                 activeWorkspace: summary,
@@ -346,50 +179,22 @@ export const useWorkspaceStore = create<IWorkspaceStoreState>((set, get) => ({
                     ...w,
                     is_active: w.workspace_id === workspaceId,
                 })),
-                isLoading: false,
             }));
-        } else {
-            set({
-                isLoading: false,
-                error: `Рабочее пространство ${workspaceId} не найдено`,
-            });
-        }
+        });
     },
 
     deleteWorkspace: async (workspaceId: string) => {
-        set({ isLoading: true, error: null });
-        try {
+        return runWithLoading(set, async () => {
             await deleteWorkspaceOnBackend(workspaceId);
-        } catch (err) {
-            console.warn(
-                '[useWorkspaceStore] Бэкенд вернул ошибку при удалении (применяем локально):',
-                err,
-            );
-        }
-
-        localWorkspaceCache.delete(workspaceId);
-        persistCachedWorkspaces(
-            localWorkspaceCache,
-            get().activeWorkspace?.workspace_id === workspaceId ? null : undefined,
-        );
-
-        set((prev) => {
-            const nextList = prev.workspaces.filter((w) => w.workspace_id !== workspaceId);
-            const wasActive = prev.activeWorkspace?.workspace_id === workspaceId;
-            return {
-                workspaces: nextList,
-                activeWorkspace: wasActive ? null : prev.activeWorkspace,
-                isLoading: false,
-            };
+            set((prev) => ({
+                workspaces: prev.workspaces.filter((w) => w.workspace_id !== workspaceId),
+                activeWorkspace:
+                    prev.activeWorkspace?.workspace_id === workspaceId ? null : prev.activeWorkspace,
+            }));
         });
     },
 
     reset: () => {
-        localWorkspaceCache = new Map();
-        if (typeof window !== 'undefined' && window.localStorage) {
-            window.localStorage.removeItem(STORAGE_KEY_WORKSPACES);
-            window.localStorage.removeItem(STORAGE_KEY_ACTIVE_ID);
-        }
         set({
             activeWorkspace: null,
             workspaces: [],
