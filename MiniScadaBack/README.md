@@ -1,160 +1,175 @@
-# MiniScada Backend (Этап 1)
+# MiniScada Backend
 
-Серверная часть прототипа SCADA-системы на Python и Flask. Модуль обеспечивает регулярный сбор данных с устройств Modbus TCP по конфигурации, масштабирование сырых значений аналоговых датчиков ($y = kx + b$) и трансляцию телеметрии в реальном времени в веб-интерфейс (React) через Server-Sent Events (SSE).
+Серверная часть SCADA-системы на Python (Flask). Обеспечивает опрос оборудования по протоколу Modbus TCP, первичную обработку и масштабирование сигналов, хранение временных рядов и конфигураций в реляционной БД (SQLite / PostgreSQL), а также предоставление REST API и потоковой SSE-телеметрии для веб-клиента (React).
 
 ---
 
-## Архитектура и принципы SOLID
-
-Архитектура построена на принципах слабой связности (**Loose Coupling**) и строгом соблюдении принципов **SOLID**:
+## Архитектура системы
 
 ```mermaid
 flowchart TD
-    subgraph Config ["Конфигурация"]
-        CM["ConfigManager"]
-        CFG[("JSON-конфигурации\nCommon/devices/")]
-        CFG --> CM
+    subgraph Hardware ["Полевой уровень / Эмулятор"]
+        EMU["ModbusSlaveEmu / PLC\n(Modbus TCP Сервер)"]
     end
 
-    subgraph Hardware ["Сетевой опрос (Modbus TCP)"]
-        MP["ModbusPoller\n(Фоновый поток, цикл 5.0 с)"]
-        CALC["Calculator\n(y = kx + b, IEEE 754)"]
-        CP["ModbusClientManager\n(Пул TCP-клиентов pymodbus)"]
+    subgraph PollingLayer ["Подсистема опроса (Data Acquisition)"]
+        CM_TCP["ModbusClientManager\n(Пул TCP-сокетов pymodbus)"]
+        MP["ModbusPoller\n(Циклический такт опроса)"]
+        CALC["Calculator\n(Масштабирование y=kx+b, IEEE 754)"]
+        
+        CM_TCP <--> MP
         MP --> CALC
-        MP --> CP
     end
 
-    subgraph Observer ["Связующий слой (Паттерн Observer)"]
-        EB[("EventBus\n(blinker signal)")]
+    subgraph BusLayer ["Шина событий (Event-Driven Core)"]
+        EB[("EventBus\n(Observer / Blinker)")]
     end
 
-    subgraph WebServer ["Веб-сервер Flask"]
-        APP["Flask Application"]
+    subgraph StorageLayer ["База данных (SQLite / PostgreSQL)"]
+        DB_HIST[("scada_channel_telemetry_history\n(Временные ряды телеметрии)")]
+        DB_CFG[("scada_workspaces + scada_configs\n(Конфигурации устройств, двойников, дашбордов)")]
+    end
+
+    subgraph CoreServices ["Службы бизнес-логики и хранилища"]
+        REC["TelemetryHistoryRecorder\n(Буферизация и batch-запись)"]
+        REPO_HIST["History Repository\n(DAL временных рядов)"]
+        WM["WorkspaceManager\n(Рабочие пространства)"]
+        CFG_MGR["ConfigManager\n(Устройства и каналы)"]
+        TWIN_MGR["TwinConfigManager\n(Цифровые двойники)"]
+    end
+
+    subgraph WebLayer ["Веб-сервер Flask"]
+        REST["REST API\n(/workspaces, /devices, /twins, /telemetry/history)"]
         SSE["SSE Controller\n(GET /api/events)"]
-        REST["REST API\n(/api/health, /api/devices, /api/latest)"]
-        APP --> SSE
-        APP --> REST
     end
 
-    subgraph Client ["Frontend"]
-        REACT["React UI\n(EventSource)"]
+    subgraph FrontendApp ["Frontend (React)"]
+        UI["MiniScada UI\n(Дашборды, схемы, мониторинг)"]
     end
 
-    CM -->|Список DeviceDTO| MP
-    CM -->|Справочник устройств| REST
-    MP -->|publish_telemetry| EB
-    EB -->|subscribe_telemetry| SSE
-    SSE -->|text/event-stream| REACT
-```
+    %% Сетевой опрос
+    EMU <-->|Modbus TCP: FC01-FC04| CM_TCP
+    MP -->|Публикация среза телеметрии| EB
 
-### Принципы реализации:
-1. **Single Responsibility (SRP):**
-   - `ConfigManager` отвечает исключительно за загрузку, валидацию Pydantic и фильтрацию Modbus TCP устройств.
-   - `ModbusPoller` отвечает исключительно за сетевой такт опроса с фиксированным периодом в 5 секунд.
-   - `EventBus` инкапсулирует механизм уведомлений Observer.
-   - `sse_event_stream` отвечает за форматирование протокола SSE, изоляцию очередей и освобождение ресурсов при отключении.
-2. **Open/Closed (OCP) & Inversion of Control (IoC):**
-   - Зависимости (`EventBus`, `ConfigManager`, `ModbusPoller`) передаются в контроллеры и приложение через фабрику `create_app()`, что позволяет легко заменять реализации в тестах без изменения кода модулей.
-3. **Dependency Inversion (DIP):**
-   - Сетевой опрос (`ModbusPoller`) и HTTP-маршруты (`Flask`) изолированы друг от друга и общаются **исключительно** через шину событий `EventBus`. Прямые ссылки между ними запрещены.
+    %% Потоки шины событий
+    EB -->|Событие телеметрии| REC
+    EB -->|Событие телеметрии| SSE
+    REC -->|save_batch| REPO_HIST
+    REPO_HIST <-->|INSERT / SELECT точек| DB_HIST
 
----
+    %% Доступ к данным и конфигурациям
+    WM <-->|CRUD пространств и конфигураций| DB_CFG
+    CFG_MGR <--> DB_CFG
+    TWIN_MGR <--> DB_CFG
 
-## Структура проекта
+    %% Синхронизация рантайма поллера
+    WM -->|Активация: обновление списка устройств| MP
+    WM -->|Синхронизация| CFG_MGR
+    WM -->|Синхронизация| TWIN_MGR
 
-```text
-MiniScadaBack/
-├── config.py                 # Настройки приложения (порты, пути, интервал опроса)
-├── requirements.txt          # Зависимости: Flask, pymodbus, pydantic, blinker
-├── app.py                    # Фабрика приложения create_app() и CLI запуск
-├── config_manager/           # Компонент управления конфигурацией
-│   ├── models.py             # DTO (Pydantic): DeviceDTO, ChannelDTO, AICoefficientsDTO...
-│   └── loader.py             # ConfigManager: парсер, валидатор и фильтр TCP
-├── events/                   # Шина событий (Observer)
-│   └── bus.py                # EventBus на базе blinker с потокобезопасной изоляцией
-├── poller/                   # Фоновый процесс сетевого опроса Modbus TCP
-│   ├── calculator.py         # Вычисление y = kx + b и декодирование float32 IEEE 754
-│   ├── client_manager.py     # Пул соединений ModbusTcpClient к сокетам host:port
-│   └── poller.py             # ModbusPoller: бесконечный цикл 5.0 с и публикация в шину
-├── api/                      # REST и SSE контроллеры
-│   ├── sse.py                # Генератор Server-Sent Events с очередью и keep-alive
-│   └── routes.py             # Маршруты /api/events, /api/health, /api/devices, /api/latest
-└── tests/                    # Комплекс автоматических тестов
-    ├── test_config_manager.py
-    ├── test_event_bus.py
-    ├── test_poller.py
-    ├── test_sse_api.py
-    └── test_integration_live.py  # Сквозной E2E-тест с живым эмулятором ModbusSlaveEmu
+    %% REST API зависимости
+    REST <-->|Управление рабочими пространствами| WM
+    REST <-->|Конфигурация устройств| CFG_MGR
+    REST <-->|Конфигурация цифровых двойников| TWIN_MGR
+    REST <-->|Запрос среза истории| REPO_HIST
+
+    %% Связь с фронтендом
+    UI <-->|HTTP REST: JSON DTO| REST
+    SSE -->|text/event-stream| UI
 ```
 
 ---
 
-## Спецификация API
+## Ключевые компоненты и обмен данными
 
-### 1. `GET /api/events` (Поток телеметрии SSE)
-- **MIME-тип:** `text/event-stream`
-- **Заголовки:**
-  - `Cache-Control: no-cache, no-transform`
-  - `Connection: keep-alive`
-  - `X-Accel-Buffering: no`
-  - `Access-Control-Allow-Origin: *`
-- **Формат сообщений:**
-  ```http
-  data: {"timestamp":"2026-10-16T12:00:00Z","poll_interval_s":5.0,"devices":{"io_module_combo_01":{...}}}
-  ```
-- **Heartbeat:** каждые 15 секунд при отсутствии событий отправляется комментарий `: keep-alive\n\n`.
-- **Очистка ресурсов:** при дисконнекте клиента (закрытие вкладки браузера) перехватывается `GeneratorExit` и слушатель автоматически отписывается от шины событий.
+### 1. Подсистема сбора данных (`poller/`)
 
-### 2. `GET /api/latest`
-Возвращает последний сформированный срез телеметрии в формате JSON:
-```json
-{
-  "timestamp": "2026-10-16T12:00:00+00:00",
-  "poll_interval_s": 5.0,
-  "devices": {
-    "io_module_combo_01": {
-      "device_id": "io_module_combo_01",
-      "name": "Комбинированный модуль ввода-вывода МВ-01",
-      "slave_id": 1,
-      "endpoint": "127.0.0.1:5020",
-      "status": "ONLINE",
-      "channels": {
-        "di_pump_run_status": {
-          "channel_id": "di_pump_run_status",
-          "name": "Состояние работы насоса",
-          "type": "DI",
-          "raw_value": 1,
-          "value": true,
-          "quality": "GOOD",
-          "timestamp": "2026-10-16T12:00:00+00:00"
-        },
-        "ai_pipe_pressure": {
-          "channel_id": "ai_pipe_pressure",
-          "name": "Давление в напорной магистрали",
-          "type": "AI",
-          "raw_value": 2400,
-          "value": 8.0,
-          "unit": "bar",
-          "k": 0.005,
-          "b": -4.0,
-          "quality": "GOOD",
-          "timestamp": "2026-10-16T12:00:00+00:00"
-        }
-      }
-    }
-  }
-}
-```
-
-### 3. `GET /api/devices`
-Возвращает перечень сконфигурированных Modbus TCP устройств и их каналов.
-
-### 4. `GET /api/health`
-Возвращает статус работоспособности сервиса, количество опрашиваемых устройств и метку времени последнего среза.
+Отвечает за сетевое взаимодействие с физическими устройствами или эмулятором:
+- **`ModbusClientManager`:** управляет пулом постоянных TCP-соединений к Modbus-устройствам (IP, порт), исключая повторные переподключения на каждый запрос.
+- **`ModbusPoller`:** фоновый цикл (по умолчанию каждые 5 с), выполняющий последовательный опрос всех активных устройств.
+- **`Calculator`:** производит декодирование типов (IEEE 754 float32, int16/int32) и инженерное масштабирование аналоговых величин по формуле:
+  $$y = k \cdot x + b$$
+- **Обмен с эмулятором (`ModbusSlaveEmu`):**
+  - Протокол: Modbus TCP (порты `5020`, `502`).
+  - Команды: чтение дискретных входов и катушек (FC 01, FC 02), чтение регистров хранения и ввода (FC 03, FC 04).
+  - Данные: сырые регистры (коды АЦП, флаги состояний). Результат формируется в срез телеметрии с метками качества (`GOOD`, `COMM_ERROR`).
 
 ---
 
-## Запуск и использование
+### 2. Шина событий и потоковая трансляция (`events/`, `api/sse.py`)
+
+Реализует паттерн **Observer** на базе `blinker`, изолируя цикл опроса от HTTP-сервера:
+- **`EventBus`:** потокобезопасная шина публикации событий телеметрии.
+- **`SSE Controller`:** преобразует события шины в постоянный поток Server-Sent Events.
+- **Обмен с фронтендом:**
+  - `GET /api/events` — непрерывный поток `text/event-stream`. Передает срез телеметрии всех устройств (`timestamp`, `poll_interval_s`, словарь каналов с физическими величинами) и `keep-alive` пульс.
+  - `GET /api/latest` — возврат последнего среза в формате JSON (для первичной инициализации клиента).
+
+---
+
+### 3. Хранилище временных рядов телеметрии (`history/`)
+
+Отвечает за сохранение истории изменения параметров технологического процесса:
+- **`TelemetryHistoryRecorder`:** фоновый подписчик `EventBus`. Накапливает зафиксированные точки каналов во внутренней очереди и асинхронно сбрасывает их пачками через `DatabaseHistoryRepository.save_batch()`.
+- **`DatabaseHistoryRepository`:** единая точка доступа (DAL) к таблице `scada_channel_telemetry_history` (SQLite / PostgreSQL) с индексами по `(device_id, channel_id, recorded_at)`.
+- **Обмен с фронтендом:**
+  - `GET /api/telemetry/history` — выборка точек за заданный временной интервал (`from_time` .. `to_time`, `limit`).
+  - Передаваемые данные: массив DTO `{ recorded_at, device_id, channel_id, channel_type, eng_value, raw_value, quality, unit }` для панели «Мониторинг».
+
+---
+
+### 4. Управление конфигурацией устройств (`config_manager/loader.py`)
+
+Обеспечивает парсинг, валидацию Pydantic и фильтрацию конфигураций Modbus-устройств:
+- Проверяет схему Modbus TCP (IP, slave_id, таймауты, список каналов, адреса регистров).
+- **Обмен с фронтендом:**
+  - `GET /api/devices` — получение перечня сконфигурированных устройств и их каналов.
+  - `POST /api/devices/import` — массовый импорт JSON-конфигураций.
+  - `PATCH /api/devices/<id>/state` — включение/выключение опроса конкретного устройства (`enabled: true/false`).
+  - `PUT /api/devices/<id>` — обновление параметров устройства и его каналов.
+
+---
+
+### 5. Менеджер цифровых двойников (`config_manager/twin_repository.py`)
+
+Управляет семантическими моделями оборудования (насосы, теплообменники, резервуары):
+- Валидирует структуру двойников, их расчетные параметры, связи (`relations`) и привязку свойств оборудования к реальным каналам телеметрии (`channel_bindings`).
+- **Обмен с фронтендом:**
+  - `GET /api/twins` — список цифровых двойников.
+  - `POST /api/twins/import` — импорт моделей двойников из JSON.
+  - `PUT /api/twins/<id>` — создание или редактирование модели двойника.
+  - `DELETE /api/twins/<id>` — удаление цифрового двойника.
+
+---
+
+### 6. Управление рабочими пространствами (`config_manager/workspace_manager.py`)
+
+Центральный фасад хранения и переключения рабочих пространств системы:
+- **Хранение в БД:** сохраняет метаданные в `scada_workspaces`, а сами конфигурации (устройства, двойники, дашборды) — в нормализованной JSONB-таблице `scada_configs`.
+- **Синхронизация рантайма:** при активации пространства атомарно перенастраивает опрашиваемые устройства в `ModbusPoller` и сбрасывает пул TCP-клиентов.
+- **Обмен с фронтендом:**
+  - `GET /api/workspaces` — перечень рабочих пространств (сводка с количеством устройств и двойников).
+  - `GET /api/workspaces/active` — активное рабочее пространство со всей внутренней структурой.
+  - `POST /api/workspaces` — создание нового пространства.
+  - `PUT /api/workspaces/<id>` — обновление существующего пространства.
+  - `POST /api/workspaces/<id>/activate` — активация пространства (переключение источника данных рантайма).
+  - `DELETE /api/workspaces/<id>` — удаление рабочего пространства.
+
+---
+
+## База данных
+
+Система использует единую реляционную схему (поддерживаются **SQLite** и **PostgreSQL**):
+
+| Таблица | Назначение |
+|---|---|
+| `scada_workspaces` | Метаданные рабочих пространств (`workspace_id`, `name`, `description`, `is_active`) |
+| `scada_configs` | Конфигурационные документы (`workspace_id`, `kind`, `config_id`, `config: JSON/JSONB`), где `kind IN ('device', 'twin', 'dashboard')` |
+| `scada_channel_telemetry_history` | Временные ряды телеметрии (`recorded_at`, `device_id`, `channel_id`, `channel_type`, `raw_value`, `eng_value`, `quality`, `unit`) |
+
+---
+
+## Запуск и конфигурация
 
 ### 1. Установка зависимостей
 ```bash
@@ -165,21 +180,18 @@ pip install -r MiniScadaBack/requirements.txt
 ```bash
 python3 -m MiniScadaBack.app
 ```
-Сервер запустится на `http://0.0.0.0:5001`.
+Сервер запускается по адресу `http://0.0.0.0:5001`.
 
 ### 3. Переменные окружения
-- `SCADA_CONFIG_PATH`: Путь к каталогу или файлу конфигурации (по умолчанию `Common/devices`).
-- `SCADA_POLL_INTERVAL_SECONDS`: Интервал опроса устройств в секундах (по умолчанию `5.0`).
-- `SCADA_SERVER_PORT`: Порт веб-сервера (по умолчанию `5001`).
-- `SCADA_SERVER_HOST`: Хост привязки (по умолчанию `0.0.0.0`).
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `SCADA_DB_PATH` | `Common/scada.db` | Путь к SQLite БД (или URI подключения к PostgreSQL) |
+| `SCADA_POLL_INTERVAL_SECONDS` | `5.0` | Интервал цикла опроса устройств Modbus |
+| `SCADA_SERVER_PORT` | `5001` | Порт HTTP-сервера Flask |
+| `SCADA_SERVER_HOST` | `0.0.0.0` | Хост привязки веб-сервера |
 
 ### 4. Запуск тестов
 ```bash
 python3 -m unittest discover -s MiniScadaBack/tests -p "test_*.py"
 ```
-Все 26 модульных и интеграционных тестов проверяют:
-- Валидацию схем конфигурации и фильтрацию TCP.
-- Корректность и потокобезопасность шины `EventBus`.
-- Фоновый цикл опроса 5.0 с, расчет формулы $y = kx + b$, чтение IEEE 754 и обработку аварий связи.
-- Работу контроллеров Flask, генератора SSE и очистку памяти при дисконнекте.
-- Сквозной сбор телеметрии с реального эмулятора Modbus TCP `ModbusSlaveEmu`.
+Автоматический тестовый набор (52 теста) проверяет валидацию моделей, изоляцию шины `EventBus`, цикл опроса `ModbusPoller`, сохранение в БД, REST API маршруты и SSE-поток.

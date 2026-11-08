@@ -35,6 +35,7 @@ class AppConfig:
     
     # Интервал опроса Modbus-устройств в секундах (строго 5 секунд согласно ТЗ)
     POLL_INTERVAL_SECONDS: float = float(os.getenv("SCADA_POLL_INTERVAL_SECONDS", "5.0"))
+    START_POLLER: bool = os.getenv("SCADA_START_POLLER", "true").lower() in ("true", "1", "yes")
     
     # Параметры веб-сервера Flask
     HOST: str = os.getenv("SCADA_SERVER_HOST", "0.0.0.0")

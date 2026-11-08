@@ -19,6 +19,7 @@ from MiniScadaBack.events.bus import EventBus
 from MiniScadaBack.poller.calculator import calculate_linear, decode_float32
 from MiniScadaBack.poller.client_manager import ModbusClientManager
 from MiniScadaBack.poller.poller import ModbusPoller
+from MiniScadaBack.poller.processor import TelemetryProcessor
 
 
 class TestPollerCalculator(unittest.TestCase):
@@ -51,6 +52,90 @@ class TestPollerCalculator(unittest.TestCase):
         """Проверка обработки некорректного количества регистров."""
         with self.assertRaises(ValueError):
             decode_float32([123])
+
+
+class TestTelemetryProcessor(unittest.TestCase):
+    """Изолированное тестирование процессора обработки данных телеметрии без сети."""
+
+    def setUp(self) -> None:
+        self.processor = TelemetryProcessor()
+        self.channel_di = ChannelDTO(channel_id="di_1", name="DI 1", type="DI", table="discrete_inputs", address=0)
+        self.channel_do = ChannelDTO(channel_id="do_1", name="DO 1", type="DO", table="coils", address=1)
+        self.channel_ai = ChannelDTO(
+            channel_id="ai_1",
+            name="AI 1",
+            type="AI",
+            table="input_registers",
+            address=2,
+            unit="mA",
+            physical_range=PhysicalRangeDTO(min_val=4.0, max_val=20.0, unit="mA"),
+            coefficients=AICoefficientsDTO(
+                k=AICoefficientDTO(table="holding_registers", address=10, default_value=0.01),
+                b=AICoefficientDTO(table="holding_registers", address=12, default_value=4.0),
+            ),
+        )
+
+    def test_process_di(self) -> None:
+        res = self.processor.process_di(self.channel_di, 1, "2026-10-30T10:00:00Z")
+        self.assertEqual(res["channel_id"], "di_1")
+        self.assertEqual(res["type"], "DI")
+        self.assertEqual(res["raw_value"], 1)
+        self.assertEqual(res["value"], True)
+        self.assertEqual(res["quality"], "GOOD")
+
+    def test_process_do(self) -> None:
+        res = self.processor.process_do(self.channel_do, 0, "2026-10-30T10:00:00Z")
+        self.assertEqual(res["channel_id"], "do_1")
+        self.assertEqual(res["type"], "DO")
+        self.assertEqual(res["raw_value"], 0)
+        self.assertEqual(res["value"], False)
+        self.assertEqual(res["quality"], "GOOD")
+
+    def test_process_ai_with_defaults(self) -> None:
+        # y = 0.01 * 500 + 4.0 = 5.0 + 4.0 = 9.0 mA
+        res = self.processor.process_ai(self.channel_ai, 500, timestamp="2026-10-30T10:00:00Z")
+        self.assertEqual(res["channel_id"], "ai_1")
+        self.assertEqual(res["raw_value"], 500)
+        self.assertAlmostEqual(res["value"], 9.0)
+        self.assertEqual(res["unit"], "mA")
+        self.assertEqual(res["quality"], "GOOD")
+
+    def test_process_ai_with_decoded_registers(self) -> None:
+        k_regs = list(struct.unpack(">HH", struct.pack(">f", 0.02)))
+        b_regs = list(struct.unpack(">HH", struct.pack(">f", 1.0)))
+        # y = 0.02 * 200 + 1.0 = 4.0 + 1.0 = 5.0
+        res = self.processor.process_ai(self.channel_ai, 200, k_registers=k_regs, b_registers=b_regs)
+        self.assertAlmostEqual(res["k"], 0.02)
+        self.assertAlmostEqual(res["b"], 1.0)
+        self.assertAlmostEqual(res["value"], 5.0)
+        self.assertEqual(res["quality"], "GOOD")
+
+    def test_process_ai_out_of_range(self) -> None:
+        # y = 0.01 * 2000 + 4.0 = 24.0 mA (> max_val 20.0 mA)
+        res = self.processor.process_ai(self.channel_ai, 2000, check_range=True)
+        self.assertEqual(res["quality"], "OUT_OF_RANGE")
+
+    def test_make_failure_channel(self) -> None:
+        res = self.processor.make_failure_channel(self.channel_ai, "2026-10-30T10:00:00Z")
+        self.assertEqual(res["quality"], "COMM_FAILURE")
+        self.assertIsNone(res["value"])
+        self.assertIsNone(res["raw_value"])
+
+    def test_determine_device_status(self) -> None:
+        # Без ошибок
+        st, online = self.processor.determine_device_status(False, 5, 5)
+        self.assertEqual(st, "ONLINE")
+        self.assertTrue(online)
+
+        # Частичная ошибка (деградация)
+        st, online = self.processor.determine_device_status(True, 3, 5)
+        self.assertEqual(st, "DEGRADED")
+        self.assertFalse(online)
+
+        # Полный отказ
+        st, online = self.processor.determine_device_status(True, 0, 5)
+        self.assertEqual(st, "COMM_ERROR")
+        self.assertFalse(online)
 
 
 class TestModbusPoller(unittest.TestCase):

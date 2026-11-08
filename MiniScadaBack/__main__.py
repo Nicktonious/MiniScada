@@ -1,17 +1,23 @@
 """
 Точка входа пакета MiniScadaBack при запуске через `python -m MiniScadaBack`.
+Запускает асинхронный FastAPI бэкенд на базе Uvicorn.
 """
 
+from __future__ import annotations
+
+import logging
 import sys
-from MiniScadaBack.app import create_app, logger
+
+import uvicorn
+
+from MiniScadaBack.config import AppConfig
 
 if __name__ == "__main__":
-    app_instance = create_app(start_poller=True)
-    cfg = app_instance.config["SCADA_CONFIG"]
-    logger.info("Запуск веб-сервера на %s:%d", cfg.HOST, cfg.PORT)
-    app_instance.run(
+    cfg = AppConfig()
+    logging.info("Запуск MiniScada FastAPI на %s:%d", cfg.HOST, cfg.PORT)
+    uvicorn.run(
+        "MiniScadaBack.fastapi_app:app",
         host=cfg.HOST,
         port=cfg.PORT,
-        debug=cfg.DEBUG,
-        threaded=True,
+        reload=cfg.DEBUG,
     )
