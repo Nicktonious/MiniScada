@@ -1,17 +1,29 @@
-import { memo } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { useDevicesSummary } from '../../hooks/useDevicesSummary';
 import { useDevices } from '../../store/useDeviceConfigStore';
 import { isDeviceConfigEnabled } from '../../utils/deviceAdapter';
 import DeviceConfigPanel from '../DeviceConfigPanel/DeviceConfigPanel';
-import DeviceModal from '../DeviceModal/DeviceModal';
+import DeviceModal, { type DeviceModalMode } from '../DeviceModal/DeviceModal';
 import DeviceTable from '../DeviceTable/DeviceTable';
+import { OverviewPageLayout } from '../layout';
 import { EmptyState, PageHeader } from '../ui';
-import { DevicesViewProvider, useDevicesView } from './DevicesViewContext';
-import styles from './DeviceOverview.module.css';
 
-function DeviceOverviewContent() {
+interface IDeviceModalState {
+    readonly deviceId: string;
+    readonly mode: DeviceModalMode;
+}
+
+export interface DeviceOverviewProps {
+    readonly className?: string;
+}
+
+/**
+ * Вкладка «Устройства» (DeviceOverview).
+ */
+export function DeviceOverview({ className }: DeviceOverviewProps = {}) {
     const devices = useDevices();
-    const { hideDisabled } = useDevicesView();
+    const [hideDisabled, setHideDisabled] = useState(false);
+    const [activeModal, setActiveModal] = useState<IDeviceModalState | null>(null);
 
     const { totalDevices, enabledDevicesCount, onlineDevicesCount, totalChannels } =
         useDevicesSummary(devices);
@@ -20,31 +32,66 @@ function DeviceOverviewContent() {
         ? devices.filter((dev) => isDeviceConfigEnabled(dev))
         : devices;
 
+    const handleOpenDetails = useCallback((deviceId: string) => {
+        setActiveModal({ deviceId, mode: 'details' });
+    }, []);
+
+    const handleOpenEdit = useCallback((deviceId: string) => {
+        setActiveModal({ deviceId, mode: 'edit' });
+    }, []);
+
+    const handleCloseModal = useCallback(() => {
+        setActiveModal(null);
+    }, []);
+
+    const handleToggleModalMode = useCallback((editing: boolean) => {
+        setActiveModal((prev) => (prev ? { ...prev, mode: editing ? 'edit' : 'details' } : null));
+    }, []);
+
     return (
-        <div className={styles.container}>
-            <PageHeader
-                title="Устройства"
-                subtitle="Сводная таблица источников Modbus и управление конфигурациями"
-                stats={[
-                    {
-                        label: 'Активно конфигов',
-                        value: `${enabledDevicesCount}/${totalDevices}`,
-                    },
-                    {
-                        label: 'В сети',
-                        value: `${onlineDevicesCount}/${enabledDevicesCount} онлайн`,
-                    },
-                    {
-                        label: 'Каналов',
-                        value: totalChannels,
-                    },
-                ]}
-            />
-
-            <DeviceConfigPanel />
-
+        <OverviewPageLayout
+            className={className}
+            header={
+                <PageHeader
+                    title="Устройства"
+                    subtitle="Сводная таблица источников Modbus и управление конфигурациями"
+                    stats={[
+                        {
+                            label: 'Активно конфигов',
+                            value: `${enabledDevicesCount}/${totalDevices}`,
+                        },
+                        {
+                            label: 'В сети',
+                            value: `${onlineDevicesCount}/${enabledDevicesCount} онлайн`,
+                        },
+                        {
+                            label: 'Каналов',
+                            value: totalChannels,
+                        },
+                    ]}
+                />
+            }
+            toolbar={
+                <DeviceConfigPanel
+                    hideDisabled={hideDisabled}
+                    onHideDisabledChange={setHideDisabled}
+                />
+            }
+            modals={
+                <DeviceModal
+                    deviceId={activeModal?.deviceId ?? null}
+                    mode={activeModal?.mode ?? 'details'}
+                    onClose={handleCloseModal}
+                    onToggleMode={handleToggleModalMode}
+                />
+            }
+        >
             {visibleDevices.length > 0 ? (
-                <DeviceTable devices={visibleDevices} />
+                <DeviceTable
+                    devices={visibleDevices}
+                    onOpenDetails={handleOpenDetails}
+                    onOpenEdit={handleOpenEdit}
+                />
             ) : (
                 <EmptyState
                     title={
@@ -59,20 +106,7 @@ function DeviceOverviewContent() {
                     }
                 />
             )}
-
-            <DeviceModal />
-        </div>
-    );
-}
-
-/**
- * Вкладка «Устройства» (DeviceOverview).
- */
-function DeviceOverview() {
-    return (
-        <DevicesViewProvider>
-            <DeviceOverviewContent />
-        </DevicesViewProvider>
+        </OverviewPageLayout>
     );
 }
 

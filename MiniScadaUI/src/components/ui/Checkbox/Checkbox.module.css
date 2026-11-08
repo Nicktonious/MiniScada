@@ -1,0 +1,30 @@
+.checkboxLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text, #374151);
+    cursor: pointer;
+    user-select: none;
+}
+
+.checkboxInput {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--accent, #aa3bff);
+    cursor: pointer;
+}
+
+.checkboxLabelDisabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.checkboxLabelDisabled .checkboxInput {
+    cursor: not-allowed;
+}
+
+.labelText {
+    line-height: 1.3;
+}

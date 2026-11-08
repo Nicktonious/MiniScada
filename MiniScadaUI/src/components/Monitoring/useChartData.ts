@@ -47,7 +47,7 @@ export function useChartData(
         let numVal = 0;
         if (chart.channel_type === 'DI') {
             const raw = liveTelemetry.value ?? liveTelemetry.raw_value;
-            numVal = raw === true || raw === 1 || raw === '1' ? 1 : 0;
+            numVal = raw === true || raw === 1 || String(raw) === '1' ? 1 : 0;
         } else {
             const rawEng = liveTelemetry.value ?? liveTelemetry.raw_value;
             const parsed = typeof rawEng === 'number' ? rawEng : Number(rawEng ?? 0);

@@ -20,6 +20,22 @@
     white-space: nowrap;
 }
 
+.thSortable {
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.15s ease;
+}
+
+.thSortable:hover {
+    color: var(--text-h, #111827);
+}
+
+.sortIndicator {
+    margin-left: 4px;
+    font-size: 10px;
+    color: var(--accent, #aa3bff);
+}
+
 .thActions {
     width: 48px;
     text-align: right;

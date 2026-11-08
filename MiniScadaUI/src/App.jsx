@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
-import Layout from './components/Layout/Layout';
+import { AppShellLayout } from './components/layout';
+import Sidebar from './components/Sidebar/Sidebar';
+import NavBar from './components/NavBar/NavBar';
 import DeviceOverview from './components/DeviceOverview/DeviceOverview';
 import ChannelsOverview from './components/ChannelsOverview/ChannelsOverview';
 import DigitalTwinsOverview from './components/DigitalTwins/DigitalTwinsOverview';
@@ -23,9 +25,14 @@ export default function App() {
     }, []);
 
     return (
-        <Layout
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
+        <AppShellLayout
+            sidebar={
+                <Sidebar
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
+                />
+            }
+            topBar={<NavBar />}
         >
             {activeTab === 'devices' && <DeviceOverview />}
 
@@ -34,6 +41,6 @@ export default function App() {
             {activeTab === 'twins' && <DigitalTwinsOverview />}
 
             {activeTab === 'monitoring' && <MonitoringView />}
-        </Layout>
+        </AppShellLayout>
     );
 }

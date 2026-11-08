@@ -1,0 +1,49 @@
+.controlGroup {
+    display: inline-flex;
+    background-color: var(--social-bg, #f3f4f6);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid var(--border, #e5e4e7);
+    gap: 2px;
+    width: 100%;
+}
+
+.segmentBtn {
+    flex: 1;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    color: var(--text, #6b6375);
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease,
+        box-shadow 0.15s ease;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.segmentBtn:hover:not(:disabled) {
+    color: var(--text-h, #111827);
+}
+
+.segmentBtnActive {
+    color: var(--text-h, #111827);
+    background-color: var(--bg, #ffffff);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.segmentBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.segmentBtn:focus-visible {
+    outline: 2px solid var(--accent, #aa3bff);
+    outline-offset: 1px;
+}

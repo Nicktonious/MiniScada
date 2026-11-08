@@ -8,10 +8,33 @@ export interface IDeviceChannelsListProps {
     readonly channels: readonly IChannel[];
 }
 
+interface DigitalChannelGroupProps {
+    readonly title: string;
+    readonly channels: readonly IChannel[];
+}
+
+function DigitalChannelGroup({ title, channels }: DigitalChannelGroupProps) {
+    if (channels.length === 0) return null;
+
+    return (
+        <div className={styles.group}>
+            <span className={styles.groupTitle}>{title}</span>
+            <div className={styles.indicatorsRow}>
+                {channels.map((channel) => (
+                    <DigitalChannelIndicator
+                        key={channel.channel_id}
+                        channel={channel}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+}
+
 /**
  * Секция отображения видимых каналов устройства (группы DI, DO, AI и счетчик скрытых каналов).
  */
-function DeviceChannelsList({ channels }: IDeviceChannelsListProps) {
+export function DeviceChannelsList({ channels }: IDeviceChannelsListProps) {
     const visibleChannels = channels.filter((ch) => ch && !ch.hidden);
     const hiddenCount = channels.length - visibleChannels.length;
 
@@ -21,33 +44,15 @@ function DeviceChannelsList({ channels }: IDeviceChannelsListProps) {
 
     return (
         <div className={styles.channelsSection}>
-            {diChannels.length > 0 && (
-                <div className={styles.group}>
-                    <span className={styles.groupTitle}>Дискретные входы (DI)</span>
-                    <div className={styles.indicatorsRow}>
-                        {diChannels.map((channel) => (
-                            <DigitalChannelIndicator
-                                key={channel.channel_id}
-                                channel={channel}
-                            />
-                        ))}
-                    </div>
-                </div>
-            )}
+            <DigitalChannelGroup
+                title="Дискретные входы (DI)"
+                channels={diChannels}
+            />
 
-            {doChannels.length > 0 && (
-                <div className={styles.group}>
-                    <span className={styles.groupTitle}>Дискретные выходы (DO)</span>
-                    <div className={styles.indicatorsRow}>
-                        {doChannels.map((channel) => (
-                            <DigitalChannelIndicator
-                                key={channel.channel_id}
-                                channel={channel}
-                            />
-                        ))}
-                    </div>
-                </div>
-            )}
+            <DigitalChannelGroup
+                title="Дискретные выходы (DO)"
+                channels={doChannels}
+            />
 
             {aiChannels.length > 0 && (
                 <div className={styles.group}>

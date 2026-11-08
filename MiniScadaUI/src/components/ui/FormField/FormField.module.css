@@ -17,6 +17,12 @@
     letter-spacing: 0.04em;
 }
 
+.helperText {
+    font-size: 11px;
+    color: var(--text, #9ca3af);
+    margin-top: 2px;
+}
+
 /* KeyValueListEditor */
 .kvList {
     display: flex;

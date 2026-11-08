@@ -23,22 +23,5 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px;
-}
-
-.checkboxLabel {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    color: var(--text, #6b6375);
-    cursor: pointer;
-    user-select: none;
-}
-
-.checkboxLabel input[type='checkbox'] {
-    accent-color: var(--accent, #aa3bff);
-    width: 15px;
-    height: 15px;
-    cursor: pointer;
+    gap: 12px;
 }

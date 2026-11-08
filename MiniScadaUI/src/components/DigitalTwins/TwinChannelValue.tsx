@@ -1,67 +1,11 @@
-import {
-    useAnalogChannelDisplayData,
-    useDigitalChannelDisplayData,
-} from '../../hooks/useChannelDisplayData';
-import type { IChannel } from '../../types';
-import { isDeviceConfigEnabled, type IDeviceConfigCompat } from '../../utils/deviceAdapter';
+import type { IChannel, IDeviceConfig } from '../../types';
+import { isDeviceConfigEnabled } from '../../utils/deviceAdapter';
+import { AnalogChannelIndicator, DigitalChannelIndicator } from '../ChannelIndicators';
 import { StatusBadge } from '../ui';
 import styles from './TwinChannelValue.module.css';
 
-interface BindingValueProps {
-    readonly channelConfig: IChannel;
-    readonly label: string;
-}
-
-function AnalogValue({ channelConfig, label }: BindingValueProps) {
-    const { valueText, isCommFailure, tooltip } = useAnalogChannelDisplayData({
-        channel: channelConfig,
-        label,
-    });
-
-    return (
-        <span
-            className={styles.value}
-            title={tooltip}
-        >
-            <span className={isCommFailure ? styles.muted : undefined}>{valueText}</span>
-            {isCommFailure && (
-                <StatusBadge
-                    variant="offline"
-                    label="OFFLINE"
-                    showDot={false}
-                />
-            )}
-        </span>
-    );
-}
-
-function DigitalValue({ channelConfig, label }: BindingValueProps) {
-    const { isOn, isCommFailure, statusLabel, tooltip } = useDigitalChannelDisplayData({
-        channel: channelConfig,
-        label,
-    });
-    const dotClass = isCommFailure ? styles.dotError : isOn ? styles.dotOn : styles.dotOff;
-
-    return (
-        <span
-            className={styles.value}
-            title={tooltip}
-        >
-            <span className={`${styles.dot} ${dotClass}`} />
-            <span className={isCommFailure ? styles.muted : undefined}>{statusLabel}</span>
-            {isCommFailure && (
-                <StatusBadge
-                    variant="offline"
-                    label="OFFLINE"
-                    showDot={false}
-                />
-            )}
-        </span>
-    );
-}
-
 export interface TwinChannelValueProps {
-    readonly deviceConfig?: IDeviceConfigCompat;
+    readonly deviceConfig?: IDeviceConfig;
     readonly channelConfig?: IChannel;
     readonly label: string;
 }
@@ -70,11 +14,7 @@ export interface TwinChannelValueProps {
  * Живое значение привязанного канала двойника. Бейдж показывается только при отклонении
  * от нормы: канал не найден, источник выключен или нет связи.
  */
-export function TwinChannelValue({
-    deviceConfig,
-    channelConfig,
-    label,
-}: TwinChannelValueProps) {
+export function TwinChannelValue({ deviceConfig, channelConfig, label }: TwinChannelValueProps) {
     if (!channelConfig) {
         return (
             <StatusBadge
@@ -101,15 +41,26 @@ export function TwinChannelValue({
         );
     }
 
-    return channelConfig.type === 'AI' ? (
-        <AnalogValue
-            channelConfig={channelConfig}
-            label={label}
-        />
-    ) : (
-        <DigitalValue
-            channelConfig={channelConfig}
-            label={label}
-        />
+    return (
+        <span className={styles.value}>
+            {channelConfig.type === 'AI' ? (
+                <AnalogChannelIndicator
+                    channel={channelConfig}
+                    label={label}
+                    showLabel={false}
+                    showOfflineBadge
+                />
+            ) : (
+                <DigitalChannelIndicator
+                    channel={channelConfig}
+                    label={label}
+                    showLabel={false}
+                    showStatusText
+                    showOfflineBadge
+                />
+            )}
+        </span>
     );
 }
+
+export default TwinChannelValue;

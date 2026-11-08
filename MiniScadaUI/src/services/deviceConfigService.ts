@@ -1,17 +1,17 @@
 import { apiClient } from '../api/apiClient.ts';
-import type { IDeviceConfigCompat } from '../utils/deviceAdapter.ts';
+import type { IDeviceConfig } from '../types/index.ts';
 
 export interface IDevicesApiResponse {
     readonly count: number;
     readonly active_count?: number;
-    readonly device?: IDeviceConfigCompat;
-    readonly devices: readonly IDeviceConfigCompat[];
+    readonly device?: IDeviceConfig;
+    readonly devices: readonly IDeviceConfig[];
 }
 
 /**
  * Запрашивает список всех конфигураций устройств с бэкенда (`GET /api/devices`).
  */
-export async function fetchDevicesFromApi(): Promise<readonly IDeviceConfigCompat[]> {
+export async function fetchDevicesFromApi(): Promise<readonly IDeviceConfig[]> {
     const data = await apiClient.get<IDevicesApiResponse>('/devices');
     if (Array.isArray(data?.devices)) {
         return data.devices;
@@ -23,9 +23,9 @@ export async function fetchDevicesFromApi(): Promise<readonly IDeviceConfigCompa
  * Отправляет импортированные JSON-конфигурации устройств на бэкенд (`POST /api/devices/import`).
  */
 export async function importDevicesOnBackend(
-    devices: readonly IDeviceConfigCompat[],
+    devices: readonly IDeviceConfig[],
     replace = false,
-): Promise<readonly IDeviceConfigCompat[]> {
+): Promise<readonly IDeviceConfig[]> {
     const data = await apiClient.post<IDevicesApiResponse>('/devices/import', { devices, replace });
     if (Array.isArray(data?.devices)) {
         return data.devices;
@@ -39,7 +39,7 @@ export async function importDevicesOnBackend(
 export async function updateDevicesStateOnBackend(
     deviceIds: readonly string[],
     enabled: boolean,
-): Promise<readonly IDeviceConfigCompat[]> {
+): Promise<readonly IDeviceConfig[]> {
     const data = await apiClient.patch<IDevicesApiResponse>('/devices/state', {
         device_ids: deviceIds,
         enabled,
@@ -55,8 +55,8 @@ export async function updateDevicesStateOnBackend(
  */
 export async function updateDeviceConfigOnBackend(
     deviceId: string,
-    updatedDevice: IDeviceConfigCompat,
-): Promise<readonly IDeviceConfigCompat[]> {
+    updatedDevice: IDeviceConfig,
+): Promise<readonly IDeviceConfig[]> {
     const data = await apiClient.put<IDevicesApiResponse>(
         `/devices/${encodeURIComponent(deviceId)}`,
         updatedDevice,
@@ -64,5 +64,5 @@ export async function updateDeviceConfigOnBackend(
     if (Array.isArray(data?.devices)) {
         return data.devices;
     }
-    throw new Error(`Невалидный ответ сервера при сохранении устройства '${deviceId}'`);
+    throw new Error('Невалидный ответ сервера при обновлении конфигурации устройства');
 }

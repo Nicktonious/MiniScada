@@ -2,6 +2,7 @@ import type {
     IChannel,
     IDigitalChannel,
     IAnalogChannel,
+    IDeviceConfig,
     ChannelType,
     RegisterTable,
     DigitalRegisterTable,
@@ -11,7 +12,6 @@ import { isAnalogChannel } from '../types/index.ts';
 import {
     getChannelModbusMeta,
     getDefaultTableForChannelType,
-    type IDeviceConfigCompat,
 } from './deviceAdapter.ts';
 
 /**
@@ -39,7 +39,7 @@ export interface IChannelEditDraft {
 /**
  * Извлекает список черновиков редактирования каналов из конфигурации устройства.
  */
-export function extractChannelEditDrafts(device: IDeviceConfigCompat): IChannelEditDraft[] {
+export function extractChannelEditDrafts(device: IDeviceConfig): IChannelEditDraft[] {
     const channels = Array.isArray(device.channels) ? device.channels : [];
     return channels.map((ch, idx) => {
         const { table, address, unit } = getChannelModbusMeta(ch);
@@ -113,9 +113,9 @@ function clampRegisterAddress(val: number, fallback = 0): number {
  * Применяет полный список черновиков каналов к конфигурации устройства.
  */
 export function applyChannelEditsToDevice(
-    device: IDeviceConfigCompat,
+    device: IDeviceConfig,
     drafts: readonly IChannelEditDraft[],
-): IDeviceConfigCompat {
+): IDeviceConfig {
     const existingChannels = Array.isArray(device.channels) ? device.channels : [];
     const existingById = new Map(existingChannels.map((c) => [c.channel_id, c]));
     const seenIds = new Set<string>();

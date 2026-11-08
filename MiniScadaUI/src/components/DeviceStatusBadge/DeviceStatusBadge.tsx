@@ -8,16 +8,29 @@ export interface IDeviceStatusBadgeProps {
 }
 
 /**
- * Статус-бейдж устройства (Online / Offline / Disabled), построенный поверх атомарного `StatusBadge`.
+ * Чистый маппинг состояния устройства в вариант и лейбл бейджа.
  */
-function DeviceStatusBadge({ isConfigEnabled, isOnline, isConnected }: IDeviceStatusBadgeProps) {
-    const variant: StatusBadgeVariant = !isConfigEnabled
-        ? 'disabled'
-        : isOnline
-          ? 'online'
-          : 'offline';
+export function getDeviceStatusBadge(
+    isConfigEnabled: boolean,
+    isOnline: boolean,
+): {
+    readonly variant: StatusBadgeVariant;
+    readonly label: string;
+} {
+    if (!isConfigEnabled) {
+        return { variant: 'disabled', label: 'Отключен' };
+    }
+    if (isOnline) {
+        return { variant: 'online', label: 'Online' };
+    }
+    return { variant: 'offline', label: 'Offline' };
+}
 
-    const statusLabel = !isConfigEnabled ? 'Disabled' : isOnline ? 'Online' : 'Offline';
+/**
+ * Статус-бейдж устройства (Online / Offline / Отключен), построенный поверх атомарного `StatusBadge`.
+ */
+export function DeviceStatusBadge({ isConfigEnabled, isOnline, isConnected }: IDeviceStatusBadgeProps) {
+    const { variant, label: statusLabel } = getDeviceStatusBadge(isConfigEnabled, isOnline);
 
     const statusTooltip = !isConfigEnabled
         ? 'Конфигурация устройства отключена пользователем'

@@ -1,62 +1,50 @@
-.container {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    width: 100%;
+.thSortable {
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.15s ease;
 }
 
-/* Панель фильтрации и группировки */
-.controlsPanel {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px 18px;
-    background-color: var(--social-bg, rgba(244, 243, 236, 0.5));
-    border: 1px solid var(--border, #e5e4e7);
-    border-radius: 12px;
-    text-align: left;
-    box-sizing: border-box;
-}
-
-.filtersGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 12px;
-}
-
-.controlInput,
-.controlSelect {
-    height: 36px;
-    padding: 0 10px;
-    font-size: 13px;
-    font-family: inherit;
+.thSortable:hover {
     color: var(--text-h, #111827);
-    background-color: var(--bg, #ffffff);
-    border: 1px solid var(--border, #e5e4e7);
-    border-radius: 8px;
-    box-sizing: border-box;
-    width: 100%;
 }
 
-.controlInput:focus,
-.controlSelect:focus {
-    outline: none;
-    border-color: var(--accent, #aa3bff);
+.sortIndicator {
+    margin-left: 4px;
+    font-size: 10px;
+    color: var(--accent, #aa3bff);
 }
 
-.controlsFooter {
-    display: flex;
-    justify-content: flex-end;
-    padding-top: 4px;
+.groupHeaderRow {
+    background-color: var(--social-bg, rgba(244, 243, 236, 0.7));
+    font-weight: 600;
+    cursor: pointer;
 }
 
-/* Таблицы и секции группировки */
-.groupsContainer {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
+.groupHeaderRow:hover {
+    background-color: var(--social-bg, rgba(244, 243, 236, 0.9));
 }
 
+.groupHeaderCell {
+    padding: 10px 16px;
+    font-size: 13px;
+    color: var(--text-h, #111827);
+}
+
+.groupToggleIcon {
+    display: inline-block;
+    width: 16px;
+    color: var(--accent, #aa3bff);
+    font-weight: bold;
+}
+
+.groupBadge {
+    margin-left: 8px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text, #6b6375);
+}
+
+/* Таблица реестра каналов */
 .table {
     width: 100%;
     border-collapse: collapse;
@@ -168,51 +156,9 @@
     color: var(--text, #6b6375);
 }
 
-/* Колонка 4: Последнее значение */
-.cellValue {
-    white-space: nowrap;
-}
-
-.valueMono {
-    font-family: var(--mono, monospace);
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-h, #111827);
-}
-
+/* Колонка 4: Значение (muted при отключенном источнике) */
 .valueMuted {
     font-family: var(--mono, monospace);
     font-size: 13px;
     color: var(--text, #6b6375);
-}
-
-.digitalValueWrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.digitalDot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    flex-shrink: 0;
-}
-
-.dotOn {
-    background-color: var(--status-online, #22c55e);
-    box-shadow: 0 0 6px var(--status-online-glow, rgba(34, 197, 94, 0.55));
-}
-
-.dotOff {
-    background-color: var(--status-neutral, #94a3b8);
-}
-
-.dotError {
-    background-color: var(--status-offline, #ef4444);
-}
-
-/* Колонка 5: Статус */
-.cellStatus {
-    white-space: nowrap;
 }

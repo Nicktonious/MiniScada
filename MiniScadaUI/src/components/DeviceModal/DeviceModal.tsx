@@ -1,27 +1,45 @@
 import { useDeviceById } from '../../store/useDeviceConfigStore';
 import DeviceCard from '../DeviceCard/DeviceCard';
-import { useDevicesView } from '../DeviceOverview/DevicesViewContext';
 import { ModalDialog } from '../ui';
+
+export type DeviceModalMode = 'details' | 'edit';
+
+export interface IDeviceModalProps {
+    readonly deviceId: string | null;
+    readonly mode: DeviceModalMode;
+    readonly onClose: () => void;
+    readonly onToggleMode: (editing: boolean) => void;
+}
 
 /**
  * Модальное окно карточки конкретного Modbus-источника (`DeviceCard`) на базе `ModalDialog`.
  */
-export default function DeviceModal() {
-    const { activeModal, closeModal } = useDevicesView();
-    const device = useDeviceById(activeModal?.deviceId);
+export default function DeviceModal({
+    deviceId,
+    mode,
+    onClose,
+    onToggleMode,
+}: IDeviceModalProps) {
+    const device = useDeviceById(deviceId);
 
-    const modalTitle =
-        activeModal?.mode === 'edit'
-            ? 'Редактирование каналов источника Modbus'
-            : 'Карточка источника Modbus';
+    const isEditing = mode === 'edit';
+    const modalTitle = isEditing
+        ? 'Редактирование каналов источника Modbus'
+        : 'Карточка источника Modbus';
 
     return (
         <ModalDialog
             isOpen={Boolean(device)}
             title={modalTitle}
-            onClose={closeModal}
+            onClose={onClose}
         >
-            {device && <DeviceCard device={device} />}
+            {device && (
+                <DeviceCard
+                    device={device}
+                    isEditing={isEditing}
+                    onToggleEditing={onToggleMode}
+                />
+            )}
         </ModalDialog>
     );
 }

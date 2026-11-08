@@ -1,506 +1,260 @@
-import { memo, useMemo, useState } from 'react';
+import { memo } from 'react';
+import { flexRender, type Row } from '@tanstack/react-table';
 import {
-    useAnalogChannelDisplayData,
-    useDigitalChannelDisplayData,
-} from '../../hooks/useChannelDisplayData';
-import { useDevices } from '../../store/useDeviceConfigStore';
-import {
-    isDeviceOnlineState,
-    useIsConnected,
-    useTelemetryStore,
-} from '../../store/useTelemetryStore';
-import type { ChannelType, IChannel } from '../../types';
+    formatGroupTitle,
+    useChannelsTable,
+    type ChannelStatusFilter,
+    type GroupByMode,
+    type IFlattenedChannelItem,
+} from '../../hooks/useChannelsTable';
+import type { ChannelType } from '../../types';
 import { cn } from '../../utils/cn';
-import { isDeviceConfigEnabled, type IDeviceConfigCompat } from '../../utils/deviceAdapter';
-import {
-    Button,
-    ChannelTypeBadge,
-    EmptyState,
-    FormField,
-    PageHeader,
-    StatusBadge,
-    TableCard,
-} from '../ui';
+import { OverviewPageLayout } from '../layout';
+import { EmptyState, FilterBar, PageHeader, TableCard } from '../ui';
 import styles from './ChannelsOverview.module.css';
 
 export interface IChannelsOverviewProps {
-    /** Список конфигураций источников Modbus и их каналов */
-    readonly devices?: readonly IDeviceConfigCompat[];
+    readonly className?: string;
 }
 
-type GroupByMode = 'none' | 'source' | 'type' | 'status';
-type ChannelStatusFilter = 'all' | 'online' | 'offline' | 'disabled';
-
-interface IFlattenedChannelItem {
-    readonly key: string;
-    readonly device: IDeviceConfigCompat;
-    readonly channel: IChannel;
-    readonly isConfigEnabled: boolean;
-    readonly isOnline: boolean;
-    readonly statusCategoryLabel: string;
+interface ChannelGroupHeaderRowProps {
+    readonly row: Row<IFlattenedChannelItem>;
+    readonly colSpan: number;
 }
 
-interface IChannelGroupBucket {
-    readonly groupKey: string;
-    readonly groupTitle: string;
-    readonly items: readonly IFlattenedChannelItem[];
-}
-
-/**
- * Ячейка отображения последнего значения аналогового канала (AI).
- */
-const AnalogValueCell = memo(function AnalogValueCell({
-    channel,
-    isConfigEnabled,
-}: {
-    readonly channel: IChannel;
-    readonly isConfigEnabled: boolean;
-}) {
-    const { valueText, isCommFailure, tooltip } = useAnalogChannelDisplayData({
-        channel,
-    });
-
-    if (!isConfigEnabled) {
-        return (
-            <span
-                className={styles.valueMuted}
-                title="Источник отключен или канал скрыт"
-            >
-                —
-            </span>
-        );
-    }
+function ChannelGroupHeaderRow({ row, colSpan }: ChannelGroupHeaderRowProps) {
+    const colId = row.groupingColumnId ?? '';
+    const groupTitle = formatGroupTitle(colId, colId ? row.getValue(colId) : undefined);
 
     return (
-        <span
-            className={cn(styles.valueMono, isCommFailure && styles.valueMuted)}
-            title={tooltip}
+        <tr
+            className={styles.groupHeaderRow}
+            onClick={row.getToggleExpandedHandler()}
+            title="Нажмите, чтобы свернуть/развернуть группу"
         >
-            {valueText}
-        </span>
-    );
-});
-
-/**
- * Ячейка отображения последнего значения дискретного канала (DI / DO).
- */
-const DigitalValueCell = memo(function DigitalValueCell({
-    channel,
-    isConfigEnabled,
-}: {
-    readonly channel: IChannel;
-    readonly isConfigEnabled: boolean;
-}) {
-    const { isOn, isCommFailure, statusLabel, tooltip } = useDigitalChannelDisplayData({
-        channel,
-    });
-
-    if (!isConfigEnabled) {
-        return (
-            <span
-                className={styles.valueMuted}
-                title="Источник отключен или канал скрыт"
+            <td
+                colSpan={colSpan}
+                className={styles.groupHeaderCell}
             >
-                —
-            </span>
-        );
-    }
-
-    const dotClass = isCommFailure ? styles.dotError : isOn ? styles.dotOn : styles.dotOff;
-
-    return (
-        <span
-            className={styles.digitalValueWrap}
-            title={tooltip}
-        >
-            <span
-                className={cn(styles.digitalDot, dotClass)}
-                aria-hidden="true"
-            />
-            <span className={cn(styles.valueMono, isCommFailure && styles.valueMuted)}>
-                {statusLabel}
-            </span>
-        </span>
-    );
-});
-
-/**
- * Строка таблицы канала (только для чтения).
- * Колонки: | Имя | Источник | Тип | Последнее значение | Статус |
- */
-const ChannelTableRow = memo(function ChannelTableRow({
-    item,
-}: {
-    readonly item: IFlattenedChannelItem;
-}) {
-    const { device, channel, isConfigEnabled, isOnline } = item;
-
-    const displayName = channel.alias?.trim() || channel.name || channel.channel_id;
-    const hasDistinctId = displayName !== channel.channel_id;
-    const address =
-        typeof channel.modbus?.address === 'number'
-            ? channel.modbus.address
-            : typeof channel.address === 'number'
-              ? channel.address
-              : 0;
-
-    return (
-        <tr className={cn(styles.row, !isConfigEnabled && styles.rowDisabled)}>
-            <td className={styles.cellName}>
-                <div className={styles.nameHeader}>
-                    <span className={styles.channelTitle}>{displayName}</span>
-                    {channel.hidden && <span className={styles.hiddenBadge}>Скрыт</span>}
-                </div>
-                {hasDistinctId && <code className={styles.subId}>{channel.channel_id}</code>}
-            </td>
-
-            <td className={styles.cellSource}>
-                <span className={styles.sourceName}>{device.name || device.device_id}</span>
-                <span className={styles.sourceMeta}>
-                    {device.device_id} • Slave #{device.slave_id ?? 1}
+                <span className={styles.groupToggleIcon}>
+                    {row.getIsExpanded() ? '▾' : '▸'}
                 </span>
-            </td>
-
-            <td className={styles.cellType}>
-                <ChannelTypeBadge type={channel.type} />
-                <span className={styles.addressMeta}>рег. #{address}</span>
-            </td>
-
-            <td className={styles.cellValue}>
-                {channel.type === 'AI' ? (
-                    <AnalogValueCell
-                        channel={channel}
-                        isConfigEnabled={isConfigEnabled}
-                    />
-                ) : (
-                    <DigitalValueCell
-                        channel={channel}
-                        isConfigEnabled={isConfigEnabled}
-                    />
-                )}
-            </td>
-
-            <td className={styles.cellStatus}>
-                <StatusBadge
-                    variant={!isConfigEnabled ? 'disabled' : isOnline ? 'online' : 'offline'}
-                    label={!isConfigEnabled ? 'Отключен' : isOnline ? 'Online' : 'Offline'}
-                />
+                <strong>{groupTitle}</strong>
+                <span className={styles.groupBadge}>
+                    ({row.subRows.length} каналов)
+                </span>
             </td>
         </tr>
     );
-});
+}
+
+interface ChannelDataRowProps {
+    readonly row: Row<IFlattenedChannelItem>;
+}
+
+function ChannelDataRow({ row }: ChannelDataRowProps) {
+    const item = row.original;
+    return (
+        <tr
+            className={cn(
+                styles.row,
+                !item.isConfigEnabled && styles.rowDisabled,
+            )}
+        >
+            {row.getVisibleCells().map((cell) => (
+                <td key={cell.id}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </td>
+            ))}
+        </tr>
+    );
+}
 
 /**
  * Вкладка «Каналы» (ChannelsOverview).
+ * Табличный реестр каналов на базе @tanstack/react-table с сортировкой, фильтрацией и группировкой.
  */
-function ChannelsOverview({ devices }: IChannelsOverviewProps) {
-    const storeDevices = useDevices();
-    const [sourceFilter, setSourceFilter] = useState<string>('ALL');
-    const [typeFilter, setTypeFilter] = useState<'ALL' | ChannelType>('ALL');
-    const [statusFilter, setStatusFilter] = useState<ChannelStatusFilter>('all');
-    const [groupBy, setGroupBy] = useState<GroupByMode>('none');
-    const [searchQuery, setSearchQuery] = useState<string>('');
-
-    const isConnected = useIsConnected();
-    const devicesRuntime = useTelemetryStore((state) => state.devices);
-    const channelsRuntime = useTelemetryStore((state) => state.channels);
-
-    const safeDevices: readonly IDeviceConfigCompat[] = useMemo(
-        () => (Array.isArray(devices) ? devices : storeDevices),
-        [devices, storeDevices],
-    );
-
-    const allChannelItems: readonly IFlattenedChannelItem[] = useMemo(() => {
-        const items: IFlattenedChannelItem[] = [];
-
-        for (const dev of safeDevices) {
-            if (!dev || !dev.device_id) continue;
-            const devEnabled = isDeviceConfigEnabled(dev);
-            const devRuntime = devicesRuntime[dev.device_id];
-            const devOnline = devEnabled && isDeviceOnlineState(isConnected, devRuntime);
-
-            const channels = Array.isArray(dev.channels) ? dev.channels : [];
-            for (const ch of channels) {
-                if (!ch || !ch.channel_id) continue;
-                const chRuntime = channelsRuntime[ch.channel_id];
-                const chCommOk = chRuntime?.quality !== 'COMM_FAILURE';
-                const isConfigEnabled = devEnabled && !ch.hidden;
-                const isOnline = isConfigEnabled && devOnline && chCommOk;
-
-                const statusCategoryLabel = !isConfigEnabled
-                    ? 'Отключен'
-                    : isOnline
-                      ? 'Online'
-                      : 'Offline';
-
-                items.push({
-                    key: `${dev.device_id}::${ch.channel_id}`,
-                    device: dev,
-                    channel: ch,
-                    isConfigEnabled,
-                    isOnline,
-                    statusCategoryLabel,
-                });
-            }
-        }
-
-        return items;
-    }, [safeDevices, isConnected, devicesRuntime, channelsRuntime]);
-
-    const filteredItems: readonly IFlattenedChannelItem[] = useMemo(() => {
-        const query = searchQuery.trim().toLowerCase();
-
-        return allChannelItems.filter((item) => {
-            if (sourceFilter !== 'ALL' && item.device.device_id !== sourceFilter) {
-                return false;
-            }
-            if (typeFilter !== 'ALL' && item.channel.type !== typeFilter) {
-                return false;
-            }
-            if (statusFilter === 'online' && !item.isOnline) {
-                return false;
-            }
-            if (statusFilter === 'offline' && (!item.isConfigEnabled || item.isOnline)) {
-                return false;
-            }
-            if (statusFilter === 'disabled' && item.isConfigEnabled) {
-                return false;
-            }
-            if (query) {
-                const alias = item.channel.alias?.toLowerCase() || '';
-                const name = item.channel.name?.toLowerCase() || '';
-                const id = item.channel.channel_id.toLowerCase();
-                const devName = (item.device.name || item.device.device_id).toLowerCase();
-                if (
-                    !alias.includes(query) &&
-                    !name.includes(query) &&
-                    !id.includes(query) &&
-                    !devName.includes(query)
-                ) {
-                    return false;
-                }
-            }
-            return true;
-        });
-    }, [allChannelItems, sourceFilter, typeFilter, statusFilter, searchQuery]);
-
-    const groupedBuckets: readonly IChannelGroupBucket[] = useMemo(() => {
-        if (groupBy === 'none') {
-            return [
-                {
-                    groupKey: 'all',
-                    groupTitle: '',
-                    items: filteredItems,
-                },
-            ];
-        }
-
-        const map = new Map<string, { title: string; list: IFlattenedChannelItem[] }>();
-
-        for (const item of filteredItems) {
-            let key = '';
-            let title = '';
-
-            if (groupBy === 'source') {
-                key = item.device.device_id;
-                title = `Источник: ${item.device.name || item.device.device_id} (${
-                    item.device.device_id
-                })`;
-            } else if (groupBy === 'type') {
-                key = item.channel.type;
-                const typeNames: Record<ChannelType, string> = {
-                    DI: 'Дискретные входы (DI)',
-                    DO: 'Дискретные выходы (DO)',
-                    AI: 'Аналоговые входы (AI)',
-                };
-                title = `Тип: ${typeNames[item.channel.type] || item.channel.type}`;
-            } else if (groupBy === 'status') {
-                key = item.statusCategoryLabel;
-                title = `Статус: ${item.statusCategoryLabel}`;
-            }
-
-            const existing = map.get(key);
-            if (existing) {
-                existing.list.push(item);
-            } else {
-                map.set(key, { title, list: [item] });
-            }
-        }
-
-        return Array.from(map.entries()).map(([groupKey, val]) => ({
-            groupKey,
-            groupTitle: val.title,
-            items: val.list,
-        }));
-    }, [filteredItems, groupBy]);
-
-    const onlineChannelsCount = useMemo(
-        () => allChannelItems.filter((i) => i.isOnline).length,
-        [allChannelItems],
-    );
-
-    const handleResetFilters = () => {
-        setSourceFilter('ALL');
-        setTypeFilter('ALL');
-        setStatusFilter('all');
-        setGroupBy('none');
-        setSearchQuery('');
-    };
-
-    const hasActiveFilters =
-        sourceFilter !== 'ALL' ||
-        typeFilter !== 'ALL' ||
-        statusFilter !== 'all' ||
-        groupBy !== 'none' ||
-        searchQuery.trim() !== '';
+export function ChannelsOverview({ className }: IChannelsOverviewProps = {}) {
+    const {
+        safeDevices,
+        searchQuery,
+        setSearchQuery,
+        sourceFilter,
+        setSourceFilter,
+        typeFilter,
+        setTypeFilter,
+        statusFilter,
+        setStatusFilter,
+        groupBy,
+        setGroupBy,
+        allChannelItems,
+        columns,
+        table,
+        tableRows,
+        filteredCount,
+        onlineChannelsCount,
+        hasActiveFilters,
+        handleResetFilters,
+    } = useChannelsTable();
 
     return (
-        <div className={styles.container}>
-            <PageHeader
-                title="Каналы"
-                subtitle="Сводный реестр каналов ввода-вывода всех источников с фильтрацией и группировкой"
-                stats={[
-                    {
-                        label: 'Показано',
-                        value: `${filteredItems.length} из ${allChannelItems.length}`,
-                    },
-                    {
-                        label: 'В сети',
-                        value: `${onlineChannelsCount}/${allChannelItems.length} онлайн`,
-                    },
-                ]}
-            />
+        <OverviewPageLayout
+            className={className}
+            header={
+                <PageHeader
+                    title="Каналы"
+                    subtitle="Сводный реестр каналов ввода-вывода всех источников с фильтрацией и группировкой"
+                    stats={[
+                        {
+                            label: 'Показано',
+                            value: `${filteredCount} из ${allChannelItems.length}`,
+                        },
+                        {
+                            label: 'В сети',
+                            value: `${onlineChannelsCount}/${allChannelItems.length} онлайн`,
+                        },
+                    ]}
+                />
+            }
+            filterBar={
+                <FilterBar
+                    search={{
+                        value: searchQuery,
+                        onChange: setSearchQuery,
+                        placeholder: 'Найти канал…',
+                        label: 'Поиск по имени / ID',
+                    }}
+                    filters={[
+                        {
+                            id: 'source',
+                            label: 'Источник',
+                            value: sourceFilter,
+                            onChange: (val) => setSourceFilter(val),
+                            options: [
+                                { value: 'ALL', label: `Все источники (${safeDevices.length})` },
+                                ...safeDevices.map((dev) => ({
+                                    value: dev.device_id,
+                                    label: `${dev.name || dev.device_id} (${dev.device_id})`,
+                                })),
+                            ],
+                        },
+                        {
+                            id: 'type',
+                            label: 'Тип канала',
+                            value: typeFilter,
+                            onChange: (val) => setTypeFilter(val as 'ALL' | ChannelType),
+                            options: [
+                                { value: 'ALL', label: 'Все типы (DI / DO / AI)' },
+                                { value: 'DI', label: 'DI (Дискретный вход)' },
+                                { value: 'DO', label: 'DO (Дискретный выход)' },
+                                { value: 'AI', label: 'AI (Аналоговый вход)' },
+                            ],
+                        },
+                        {
+                            id: 'status',
+                            label: 'Статус',
+                            value: statusFilter,
+                            onChange: (val) => setStatusFilter(val as ChannelStatusFilter),
+                            options: [
+                                { value: 'all', label: 'Все статусы' },
+                                { value: 'online', label: 'Только Online' },
+                                { value: 'offline', label: 'Только Offline (ошибка связи)' },
+                                { value: 'disabled', label: 'Отключенные / Скрытые' },
+                            ],
+                        },
+                        {
+                            id: 'groupBy',
+                            label: 'Группировка',
+                            value: groupBy,
+                            onChange: (val) => setGroupBy(val as GroupByMode),
+                            options: [
+                                { value: 'none', label: 'Без группировки' },
+                                { value: 'source', label: 'По источникам' },
+                                { value: 'type', label: 'По типу канала' },
+                                { value: 'status', label: 'По статусу' },
+                            ],
+                        },
+                    ]}
+                    hasActiveFilters={hasActiveFilters}
+                    onReset={handleResetFilters}
+                    resetLabel="Сбросить фильтры и группировку"
+                />
+            }
+        >
+            {tableRows.length > 0 ? (
+                <TableCard>
+                    <table
+                        className={styles.table}
+                        aria-label="Таблица каналов ввода-вывода"
+                    >
+                        <thead>
+                            {table.getHeaderGroups().map((headerGroup) => (
+                                <tr key={headerGroup.id}>
+                                    {headerGroup.headers.map((header) => {
+                                        const canSort = header.column.getCanSort();
+                                        const isSorted = header.column.getIsSorted();
 
-            <section
-                className={styles.controlsPanel}
-                aria-label="Фильтрация и группировка каналов"
-            >
-                <div className={styles.filtersGrid}>
-                    <FormField label="Поиск по имени / ID">
-                        <input
-                            type="search"
-                            className={styles.controlInput}
-                            placeholder="Найти канал…"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                    </FormField>
-
-                    <FormField label="Источник">
-                        <select
-                            className={styles.controlSelect}
-                            value={sourceFilter}
-                            onChange={(e) => setSourceFilter(e.target.value)}
-                        >
-                            <option value="ALL">Все источники ({safeDevices.length})</option>
-                            {safeDevices.map((dev) => (
-                                <option
-                                    key={dev.device_id}
-                                    value={dev.device_id}
-                                >
-                                    {dev.name || dev.device_id} ({dev.device_id})
-                                </option>
+                                        return (
+                                            <th
+                                                key={header.id}
+                                                scope="col"
+                                                className={cn(canSort && styles.thSortable)}
+                                                onClick={
+                                                    canSort
+                                                        ? header.column.getToggleSortingHandler()
+                                                        : undefined
+                                                }
+                                                title={
+                                                    canSort
+                                                        ? 'Нажмите для сортировки по этой колонке'
+                                                        : undefined
+                                                }
+                                            >
+                                                {header.isPlaceholder
+                                                    ? null
+                                                    : flexRender(
+                                                          header.column.columnDef.header,
+                                                          header.getContext(),
+                                                      )}
+                                                {isSorted && (
+                                                    <span
+                                                        className={styles.sortIndicator}
+                                                        aria-hidden="true"
+                                                    >
+                                                        {isSorted === 'asc' ? '▲' : '▼'}
+                                                    </span>
+                                                )}
+                                            </th>
+                                        );
+                                    })}
+                                </tr>
                             ))}
-                        </select>
-                    </FormField>
-
-                    <FormField label="Тип канала">
-                        <select
-                            className={styles.controlSelect}
-                            value={typeFilter}
-                            onChange={(e) => setTypeFilter(e.target.value as 'ALL' | ChannelType)}
-                        >
-                            <option value="ALL">Все типы (DI / DO / AI)</option>
-                            <option value="DI">DI (Дискретный вход)</option>
-                            <option value="DO">DO (Дискретный выход)</option>
-                            <option value="AI">AI (Аналоговый вход)</option>
-                        </select>
-                    </FormField>
-
-                    <FormField label="Статус">
-                        <select
-                            className={styles.controlSelect}
-                            value={statusFilter}
-                            onChange={(e) => setStatusFilter(e.target.value as ChannelStatusFilter)}
-                        >
-                            <option value="all">Все статусы</option>
-                            <option value="online">Только Online</option>
-                            <option value="offline">Только Offline (ошибка связи)</option>
-                            <option value="disabled">Отключенные / Скрытые</option>
-                        </select>
-                    </FormField>
-
-                    <FormField label="Группировка">
-                        <select
-                            className={styles.controlSelect}
-                            value={groupBy}
-                            onChange={(e) => setGroupBy(e.target.value as GroupByMode)}
-                        >
-                            <option value="none">Без группировки</option>
-                            <option value="source">По источникам</option>
-                            <option value="type">По типу канала</option>
-                            <option value="status">По статусу</option>
-                        </select>
-                    </FormField>
-                </div>
-
-                {hasActiveFilters && (
-                    <div className={styles.controlsFooter}>
-                        <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={handleResetFilters}
-                        >
-                            Сбросить фильтры и группировку
-                        </Button>
-                    </div>
-                )}
-            </section>
-
-            {filteredItems.length > 0 ? (
-                <div className={styles.groupsContainer}>
-                    {groupedBuckets.map((bucket) => (
-                        <TableCard
-                            key={bucket.groupKey}
-                            groupTitle={bucket.groupTitle || undefined}
-                            groupCountLabel={
-                                bucket.groupTitle
-                                    ? `Каналов: ${bucket.items.length}`
-                                    : undefined
-                            }
-                        >
-                            <table
-                                className={styles.table}
-                                aria-label={bucket.groupTitle || 'Таблица каналов'}
-                            >
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Имя</th>
-                                        <th scope="col">Источник</th>
-                                        <th scope="col">Тип</th>
-                                        <th scope="col">Последнее значение</th>
-                                        <th scope="col">Статус</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {bucket.items.map((item) => (
-                                        <ChannelTableRow
-                                            key={item.key}
-                                            item={item}
-                                        />
-                                    ))}
-                                </tbody>
-                            </table>
-                        </TableCard>
-                    ))}
-                </div>
+                        </thead>
+                        <tbody>
+                            {tableRows.map((row) =>
+                                row.getIsGrouped() ? (
+                                    <ChannelGroupHeaderRow
+                                        key={row.id}
+                                        row={row}
+                                        colSpan={columns.length}
+                                    />
+                                ) : (
+                                    <ChannelDataRow
+                                        key={row.id}
+                                        row={row}
+                                    />
+                                ),
+                            )}
+                        </tbody>
+                    </table>
+                </TableCard>
             ) : (
                 <EmptyState
                     title="Каналы не найдены"
                     description="По выбранным условиям фильтрации нет подходящих каналов. Попробуйте изменить фильтры."
                 />
             )}
-        </div>
+        </OverviewPageLayout>
     );
 }
 

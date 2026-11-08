@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { isDeviceOnlineState, useIsConnected, useTelemetryStore } from '../store/useTelemetryStore';
 import type { IDigitalTwin } from '../types/digitalTwin';
 import type { IDeviceConfig } from '../types/config';
-import type { IDeviceConfigCompat } from '../utils/deviceAdapter';
+import { isDeviceConfigEnabled } from '../utils/deviceAdapter';
 
 export interface ITwinTelemetrySummary {
     /** Общее количество привязанных каналов */
@@ -19,7 +19,7 @@ export interface ITwinTelemetrySummary {
  */
 export function useTwinStatus(
     twin: IDigitalTwin,
-    devicesMap: ReadonlyMap<string, IDeviceConfig | IDeviceConfigCompat>,
+    devicesMap: ReadonlyMap<string, IDeviceConfig>,
 ): ITwinTelemetrySummary {
     const isConnected = useIsConnected();
     const telemetryDevices = useTelemetryStore((state) => state.devices);
@@ -38,7 +38,7 @@ export function useTwinStatus(
                 unresolvedCount += 1;
                 continue;
             }
-            const isEnabled = deviceConfig.enabled !== false;
+            const isEnabled = isDeviceConfigEnabled(deviceConfig);
             if (
                 isEnabled &&
                 isDeviceOnlineState(isConnected, telemetryDevices[binding.device_id])

@@ -6,6 +6,7 @@ export interface IFormFieldProps {
     readonly label: ReactNode;
     readonly htmlFor?: string;
     readonly fullWidth?: boolean;
+    readonly helperText?: ReactNode;
     readonly className?: string;
     readonly children: ReactNode;
 }
@@ -17,6 +18,7 @@ export function FormField({
     label,
     htmlFor,
     fullWidth = false,
+    helperText,
     className,
     children,
 }: IFormFieldProps) {
@@ -27,6 +29,7 @@ export function FormField({
         >
             <span className={styles.fieldLabel}>{label}</span>
             {children}
+            {helperText && <span className={styles.helperText}>{helperText}</span>}
         </label>
     );
 }

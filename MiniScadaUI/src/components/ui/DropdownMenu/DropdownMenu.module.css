@@ -1,0 +1,70 @@
+.dropdownContainer {
+    position: relative;
+    display: inline-flex;
+}
+
+.dropdownMenu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 200px;
+    background-color: var(--bg, #ffffff);
+    border: 1px solid var(--border, #e5e4e7);
+    border-radius: 10px;
+    box-shadow:
+        0 10px 25px -5px rgba(0, 0, 0, 0.15),
+        0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 100;
+}
+
+.dropdownMenuLeft {
+    right: auto;
+    left: 0;
+}
+
+.dropdownItem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    text-align: left;
+    color: var(--text-h, #111827);
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.dropdownItem:hover:not(:disabled) {
+    background-color: var(--social-bg, #f3f4f6);
+}
+
+.dropdownItemDanger {
+    color: #ef4444;
+}
+
+.dropdownItemDanger:hover:not(:disabled) {
+    background-color: rgba(239, 68, 68, 0.1);
+}
+
+.dropdownItem:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.menuDivider {
+    height: 1px;
+    background-color: var(--border, #e5e4e7);
+    margin: 4px 0;
+}

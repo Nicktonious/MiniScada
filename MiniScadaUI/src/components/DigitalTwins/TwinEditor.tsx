@@ -1,46 +1,243 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import type { IDeviceConfig } from '../../types';
 import {
     TWIN_RELATION_LABELS,
     TWIN_TYPE_LABELS,
     type IDigitalTwin,
-    type ITwinChannelBinding,
-    type ITwinRelation,
 } from '../../types/digitalTwin';
-import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
-import { AlertBanner, Button, FormField, KeyValueListEditor, type IKeyValueDraftItem } from '../ui';
+import {
+    AlertBanner,
+    Button,
+    FormField,
+    Input,
+    KeyValueListEditor,
+    Select,
+    type IKeyValueDraftItem,
+} from '../ui';
+import { FormSectionLayout } from '../layout';
+import { TwinChannelsSection } from './editor/TwinChannelsSection';
+import {
+    useTwinDraftEditor,
+    type RelationDraft,
+} from '../../hooks/useTwinDraftEditor';
 import styles from './TwinModal.module.css';
 
-interface ChannelBindingDraft {
-    readonly id: string;
-    role: string;
-    device_id: string;
-    channel_id: string;
-    label: string;
-    metaDrafts: IKeyValueDraftItem[];
+interface TwinGeneralSectionProps {
+    readonly twinId: string;
+    readonly name: string;
+    readonly type: string;
+    readonly description: string;
+    readonly onTwinIdChange: (value: string) => void;
+    readonly onNameChange: (value: string) => void;
+    readonly onTypeChange: (value: string) => void;
+    readonly onDescriptionChange: (value: string) => void;
 }
 
-interface RelationDraft {
-    readonly id: string;
-    relation_type: string;
-    target_twin_id: string;
+function TwinGeneralSection({
+    twinId,
+    name,
+    type,
+    description,
+    onTwinIdChange,
+    onNameChange,
+    onTypeChange,
+    onDescriptionChange,
+}: TwinGeneralSectionProps) {
+    return (
+        <FormSectionLayout title="1. Паспорт цифрового двойника">
+            <div className={styles.formGrid}>
+                <FormField label="ID двойника (twin_id) *">
+                    <Input
+                        type="text"
+                        value={twinId}
+                        onChange={(e) => onTwinIdChange(e.target.value)}
+                        placeholder="pump_station_1"
+                        required
+                    />
+                </FormField>
+
+                <FormField label="Наименование *">
+                    <Input
+                        type="text"
+                        value={name}
+                        onChange={(e) => onNameChange(e.target.value)}
+                        placeholder="Насосная станция подачи №1"
+                        required
+                    />
+                </FormField>
+
+                <FormField label="Тип узла">
+                    <Select
+                        value={type}
+                        onChange={(e) => onTypeChange(e.target.value)}
+                        options={Object.entries(TWIN_TYPE_LABELS).map(([key, label]) => ({
+                            value: key,
+                            label: `${label} (${key})`,
+                        }))}
+                    />
+                </FormField>
+
+                <FormField
+                    label="Описание"
+                    fullWidth
+                >
+                    <Input
+                        type="text"
+                        value={description}
+                        onChange={(e) => onDescriptionChange(e.target.value)}
+                        placeholder="Назначение сложного устройства или технологического узла"
+                    />
+                </FormField>
+            </div>
+        </FormSectionLayout>
+    );
+}
+
+interface TwinPropertiesSectionProps {
+    readonly propertyDrafts: readonly IKeyValueDraftItem[];
+    readonly onAddProperty: () => void;
+    readonly onUpdateProperty: (id: string, field: 'key' | 'value', val: string) => void;
+    readonly onRemoveProperty: (id: string) => void;
+}
+
+function TwinPropertiesSection({
+    propertyDrafts,
+    onAddProperty,
+    onUpdateProperty,
+    onRemoveProperty,
+}: TwinPropertiesSectionProps) {
+    return (
+        <FormSectionLayout
+            title={`2. Метаинформация и паспортные свойства (${propertyDrafts.length})`}
+            actionSlot={
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={onAddProperty}
+                >
+                    + Добавить свойство
+                </Button>
+            }
+            hint={
+                propertyDrafts.length === 0 &&
+                'Нет статических свойств (например, max_pressure_bar, location).'
+            }
+        >
+            {propertyDrafts.length > 0 && (
+                <KeyValueListEditor
+                    items={propertyDrafts}
+                    keyPlaceholder="Ключ (например, max_pressure_bar)"
+                    valuePlaceholder="Значение (например, 16.0)"
+                    removeTitle="Удалить свойство"
+                    onChange={onUpdateProperty}
+                    onRemove={onRemoveProperty}
+                />
+            )}
+        </FormSectionLayout>
+    );
+}
+
+interface TwinRelationsSectionProps {
+    readonly relationDrafts: readonly RelationDraft[];
+    readonly existingTwinIds: readonly string[];
+    readonly currentTwinId: string;
+    readonly onAddRelation: () => void;
+    readonly onUpdateRelation: (
+        id: string,
+        field: 'relation_type' | 'target_twin_id',
+        val: string,
+    ) => void;
+    readonly onRemoveRelation: (id: string) => void;
+}
+
+function TwinRelationsSection({
+    relationDrafts,
+    existingTwinIds,
+    currentTwinId,
+    onAddRelation,
+    onUpdateRelation,
+    onRemoveRelation,
+}: TwinRelationsSectionProps) {
+    const availableTwinTargets = existingTwinIds.filter((id) => id !== currentTwinId.trim());
+
+    return (
+        <FormSectionLayout
+            title={`4. Связи с другими двойниками (${relationDrafts.length})`}
+            actionSlot={
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={onAddRelation}
+                >
+                    + Добавить связь
+                </Button>
+            }
+            hint={
+                relationDrafts.length === 0 &&
+                'Связи между цифровыми двойниками не заданы.'
+            }
+        >
+            {relationDrafts.length > 0 && (
+                <div className={styles.kvRowsList}>
+                    {relationDrafts.map((rel) => (
+                        <div
+                            key={rel.id}
+                            className={styles.kvRow}
+                        >
+                            <Select
+                                value={rel.relation_type}
+                                onChange={(e) =>
+                                    onUpdateRelation(rel.id, 'relation_type', e.target.value)
+                                }
+                                options={Object.entries(TWIN_RELATION_LABELS).map(([k, label]) => ({
+                                    value: k,
+                                    label,
+                                }))}
+                            />
+                            <Input
+                                type="text"
+                                list="existing-twins-datalist"
+                                placeholder="ID целевого двойника (target_twin_id)"
+                                value={rel.target_twin_id}
+                                onChange={(e) =>
+                                    onUpdateRelation(rel.id, 'target_twin_id', e.target.value)
+                                }
+                            />
+                            <Button
+                                type="button"
+                                variant="danger"
+                                size="sm"
+                                onClick={() => onRemoveRelation(rel.id)}
+                                title="Удалить связь"
+                            >
+                                ✕
+                            </Button>
+                        </div>
+                    ))}
+                    <datalist id="existing-twins-datalist">
+                        {availableTwinTargets.map((id) => (
+                            <option
+                                key={id}
+                                value={id}
+                            />
+                        ))}
+                    </datalist>
+                </div>
+            )}
+        </FormSectionLayout>
+    );
 }
 
 export interface TwinEditorProps {
     readonly initialTwin: IDigitalTwin;
     readonly isCreateMode: boolean;
     readonly existingTwinIds: readonly string[];
-    readonly devices: readonly IDeviceConfigCompat[];
+    readonly devices: readonly IDeviceConfig[];
     readonly onSave: (originalTwinId: string, updatedTwin: IDigitalTwin) => Promise<void> | void;
     readonly onCancel: () => void;
 }
 
-let draftUidCounter = 1;
-function nextUid(prefix: string): string {
-    draftUidCounter += 1;
-    return `${prefix}_${Date.now()}_${draftUidCounter}`;
-}
-
-export default function TwinEditor({
+export function TwinEditor({
     initialTwin,
     isCreateMode,
     existingTwinIds,
@@ -48,287 +245,29 @@ export default function TwinEditor({
     onSave,
     onCancel,
 }: TwinEditorProps) {
-    const [twinId, setTwinId] = useState(initialTwin.twin_id);
-    const [name, setName] = useState(initialTwin.name);
-    const [type, setType] = useState<string>(initialTwin.type || 'equipment');
-    const [description, setDescription] = useState(initialTwin.description || '');
-
-    const [propertyDrafts, setPropertyDrafts] = useState<IKeyValueDraftItem[]>(() =>
-        Object.entries(initialTwin.properties || {}).map(([key, val]) => ({
-            id: nextUid('prop'),
-            key,
-            value: String(val),
-        })),
-    );
-
-    const [channelDrafts, setChannelDrafts] = useState<ChannelBindingDraft[]>(() =>
-        (initialTwin.channels || []).map((ch) => ({
-            id: nextUid('ch'),
-            role: ch.role,
-            device_id: ch.device_id,
-            channel_id: ch.channel_id,
-            label: ch.label || '',
-            metaDrafts: Object.entries(ch.meta || {}).map(([mk, mv]) => ({
-                id: nextUid('meta'),
-                key: mk,
-                value: String(mv),
-            })),
-        })),
-    );
-
-    const [relationDrafts, setRelationDrafts] = useState<RelationDraft[]>(() =>
-        (initialTwin.relations || []).map((rel) => ({
-            id: nextUid('rel'),
-            relation_type: rel.relation_type,
-            target_twin_id: rel.target_twin_id,
-        })),
-    );
-
     const [errorText, setErrorText] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
 
-    const handleAddProperty = () => {
-        setPropertyDrafts((prev) => [...prev, { id: nextUid('prop'), key: '', value: '' }]);
-    };
+    const { state, actions } = useTwinDraftEditor({
+        initialTwin,
+        isCreateMode,
+        existingTwinIds,
+        devices,
+    });
 
-    const handleUpdateProperty = (id: string, field: 'key' | 'value', val: string) => {
-        setPropertyDrafts((prev) => prev.map((p) => (p.id === id ? { ...p, [field]: val } : p)));
-    };
-
-    const handleRemoveProperty = (id: string) => {
-        setPropertyDrafts((prev) => prev.filter((p) => p.id !== id));
-    };
-
-    const handleAddChannelBinding = () => {
-        const firstDev = devices[0];
-        const firstCh = firstDev?.channels?.[0];
-        const defaultRole = firstCh?.channel_id || `param_${channelDrafts.length + 1}`;
-        const defaultLabel = firstCh?.alias || firstCh?.name || '';
-
-        setChannelDrafts((prev) => [
-            ...prev,
-            {
-                id: nextUid('ch'),
-                role: defaultRole,
-                device_id: firstDev?.device_id || '',
-                channel_id: firstCh?.channel_id || '',
-                label: defaultLabel,
-                metaDrafts: [{ id: nextUid('meta'), key: 'group', value: 'Основная' }],
-            },
-        ]);
-    };
-
-    const handleDeviceChangeForBinding = (draftId: string, newDeviceId: string) => {
-        const dev = devices.find((d) => d.device_id === newDeviceId);
-        const firstCh = dev?.channels?.[0];
-        setChannelDrafts((prev) =>
-            prev.map((ch) => {
-                if (ch.id !== draftId) return ch;
-                return {
-                    ...ch,
-                    device_id: newDeviceId,
-                    channel_id: firstCh?.channel_id || '',
-                    role: ch.role || firstCh?.channel_id || '',
-                    label: firstCh?.alias || firstCh?.name || ch.label,
-                };
-            }),
-        );
-    };
-
-    const handleChannelChangeForBinding = (
-        draftId: string,
-        deviceId: string,
-        newChannelId: string,
-    ) => {
-        const dev = devices.find((d) => d.device_id === deviceId);
-        const targetCh = dev?.channels?.find((c) => c.channel_id === newChannelId);
-        setChannelDrafts((prev) =>
-            prev.map((ch) => {
-                if (ch.id !== draftId) return ch;
-                return {
-                    ...ch,
-                    channel_id: newChannelId,
-                    role: newChannelId,
-                    label: targetCh?.alias || targetCh?.name || ch.label,
-                };
-            }),
-        );
-    };
-
-    const handleUpdateBindingField = (draftId: string, field: 'role' | 'label', val: string) => {
-        setChannelDrafts((prev) =>
-            prev.map((ch) => (ch.id === draftId ? { ...ch, [field]: val } : ch)),
-        );
-    };
-
-    const handleRemoveChannelBinding = (draftId: string) => {
-        setChannelDrafts((prev) => prev.filter((ch) => ch.id !== draftId));
-    };
-
-    const handleAddChannelMeta = (draftId: string) => {
-        setChannelDrafts((prev) =>
-            prev.map((ch) =>
-                ch.id === draftId
-                    ? {
-                          ...ch,
-                          metaDrafts: [
-                              ...ch.metaDrafts,
-                              { id: nextUid('meta'), key: '', value: '' },
-                          ],
-                      }
-                    : ch,
-            ),
-        );
-    };
-
-    const handleUpdateChannelMeta = (
-        draftId: string,
-        metaId: string,
-        field: 'key' | 'value',
-        val: string,
-    ) => {
-        setChannelDrafts((prev) =>
-            prev.map((ch) =>
-                ch.id === draftId
-                    ? {
-                          ...ch,
-                          metaDrafts: ch.metaDrafts.map((m) =>
-                              m.id === metaId ? { ...m, [field]: val } : m,
-                          ),
-                      }
-                    : ch,
-            ),
-        );
-    };
-
-    const handleRemoveChannelMeta = (draftId: string, metaId: string) => {
-        setChannelDrafts((prev) =>
-            prev.map((ch) =>
-                ch.id === draftId
-                    ? {
-                          ...ch,
-                          metaDrafts: ch.metaDrafts.filter((m) => m.id !== metaId),
-                      }
-                    : ch,
-            ),
-        );
-    };
-
-    const handleAddRelation = () => {
-        const otherTwinId = existingTwinIds.find((id) => id !== twinId.trim()) || '';
-        setRelationDrafts((prev) => [
-            ...prev,
-            {
-                id: nextUid('rel'),
-                relation_type: 'feeds_into',
-                target_twin_id: otherTwinId,
-            },
-        ]);
-    };
-
-    const handleUpdateRelation = (
-        id: string,
-        field: 'relation_type' | 'target_twin_id',
-        val: string,
-    ) => {
-        setRelationDrafts((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: val } : r)));
-    };
-
-    const handleRemoveRelation = (id: string) => {
-        setRelationDrafts((prev) => prev.filter((r) => r.id !== id));
-    };
-
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         setErrorText(null);
 
-        const cleanedTwinId = twinId.trim();
-        const cleanedName = name.trim();
-
-        if (!cleanedTwinId) {
-            setErrorText('Укажите уникальный идентификатор двойника (twin_id).');
+        const { error, twin } = actions.buildAndValidateDto();
+        if (error || !twin) {
+            setErrorText(error || 'Не удалось сформировать конфигурацию цифрового двойника');
             return;
         }
-        if (!cleanedName) {
-            setErrorText('Укажите наименование цифрового двойника.');
-            return;
-        }
-
-        if (
-            isCreateMode &&
-            existingTwinIds.some((id) => id.toLowerCase() === cleanedTwinId.toLowerCase())
-        ) {
-            setErrorText(`Цифровой двойник с идентификатором «${cleanedTwinId}» уже существует.`);
-            return;
-        }
-
-        const properties: Record<string, string> = {};
-        for (const p of propertyDrafts) {
-            const k = p.key.trim();
-            const v = p.value.trim();
-            if (k) {
-                properties[k] = v;
-            }
-        }
-
-        const channels: ITwinChannelBinding[] = [];
-        for (let i = 0; i < channelDrafts.length; i += 1) {
-            const ch = channelDrafts[i];
-            const devId = ch.device_id.trim();
-            const chId = ch.channel_id.trim();
-            const role = ch.role.trim() || chId || `param_${i + 1}`;
-            if (!devId || !chId) {
-                setErrorText(`В привязке канала №${i + 1} необходимо выбрать устройство и канал.`);
-                return;
-            }
-
-            const meta: Record<string, string> = {};
-            for (const m of ch.metaDrafts) {
-                const mk = m.key.trim();
-                const mv = m.value.trim();
-                if (mk && mv) {
-                    meta[mk] = mv;
-                }
-            }
-
-            channels.push({
-                role,
-                device_id: devId,
-                channel_id: chId,
-                ...(ch.label.trim() ? { label: ch.label.trim() } : {}),
-                ...(Object.keys(meta).length > 0 ? { meta } : {}),
-            });
-        }
-
-        const relations: ITwinRelation[] = [];
-        for (const rel of relationDrafts) {
-            const rType = rel.relation_type.trim();
-            const targetId = rel.target_twin_id.trim();
-            if (!rType || !targetId) continue;
-            if (targetId === cleanedTwinId) {
-                setErrorText('Цифровой двойник не может ссылаться сам на себя в блоке связей.');
-                return;
-            }
-            relations.push({
-                relation_type: rType,
-                target_twin_id: targetId,
-            });
-        }
-
-        const updatedTwin: IDigitalTwin = {
-            schema_version: '1.0',
-            twin_id: cleanedTwinId,
-            name: cleanedName,
-            type: type.trim() || 'equipment',
-            ...(description.trim() ? { description: description.trim() } : {}),
-            properties,
-            channels,
-            relations,
-        };
 
         try {
             setIsSaving(true);
-            await onSave(initialTwin.twin_id, updatedTwin);
+            await onSave(initialTwin.twin_id, twin);
         } catch (err) {
             setErrorText(
                 err instanceof Error ? err.message : 'Не удалось сохранить цифровой двойник',
@@ -352,346 +291,45 @@ export default function TwinEditor({
                 </AlertBanner>
             )}
 
-            {/* 1. Паспортные атрибуты двойника */}
-            <section className={styles.editorSection}>
-                <h4 className={styles.sectionSubTitle}>1. Паспорт цифрового двойника</h4>
-                <div className={styles.formGrid}>
-                    <FormField label="ID двойника (twin_id) *">
-                        <input
-                            type="text"
-                            className={styles.textInput}
-                            value={twinId}
-                            onChange={(e) => setTwinId(e.target.value)}
-                            placeholder="pump_station_1"
-                            required
-                        />
-                    </FormField>
+            <TwinGeneralSection
+                twinId={state.twinId}
+                name={state.name}
+                type={state.type}
+                description={state.description}
+                onTwinIdChange={actions.setTwinId}
+                onNameChange={actions.setName}
+                onTypeChange={actions.setType}
+                onDescriptionChange={actions.setDescription}
+            />
 
-                    <FormField label="Наименование *">
-                        <input
-                            type="text"
-                            className={styles.textInput}
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder="Насосная станция подачи №1"
-                            required
-                        />
-                    </FormField>
+            <TwinPropertiesSection
+                propertyDrafts={state.propertyDrafts}
+                onAddProperty={actions.handleAddProperty}
+                onUpdateProperty={actions.handleUpdateProperty}
+                onRemoveProperty={actions.handleRemoveProperty}
+            />
 
-                    <FormField label="Тип узла">
-                        <select
-                            className={styles.selectInput}
-                            value={type}
-                            onChange={(e) => setType(e.target.value)}
-                        >
-                            {Object.entries(TWIN_TYPE_LABELS).map(([key, label]) => (
-                                <option
-                                    key={key}
-                                    value={key}
-                                >
-                                    {label} ({key})
-                                </option>
-                            ))}
-                        </select>
-                    </FormField>
+            <TwinChannelsSection
+                channelDrafts={state.channelDrafts}
+                devices={devices}
+                onAddChannelBinding={actions.handleAddChannelBinding}
+                onRemoveChannelBinding={actions.handleRemoveChannelBinding}
+                onDeviceChange={actions.handleDeviceChangeForBinding}
+                onChannelChange={actions.handleChannelChangeForBinding}
+                onUpdateBindingField={actions.handleUpdateBindingField}
+                onAddChannelMeta={actions.handleAddChannelMeta}
+                onUpdateChannelMeta={actions.handleUpdateChannelMeta}
+                onRemoveChannelMeta={actions.handleRemoveChannelMeta}
+            />
 
-                    <FormField
-                        label="Описание"
-                        fullWidth
-                    >
-                        <input
-                            type="text"
-                            className={styles.textInput}
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Назначение сложного устройства или технологического узла"
-                        />
-                    </FormField>
-                </div>
-            </section>
-
-            {/* 2. Статические свойства (properties) */}
-            <section className={styles.editorSection}>
-                <div className={styles.sectionHeaderRow}>
-                    <h4 className={styles.sectionSubTitle}>
-                        2. Метаинформация и паспортные свойства ({propertyDrafts.length})
-                    </h4>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleAddProperty}
-                    >
-                        + Добавить свойство
-                    </Button>
-                </div>
-
-                {propertyDrafts.length === 0 ? (
-                    <p className={styles.emptyHint}>
-                        Нет статических свойств (например, max_pressure_bar, location).
-                    </p>
-                ) : (
-                    <KeyValueListEditor
-                        items={propertyDrafts}
-                        keyPlaceholder="Ключ (например, max_pressure_bar)"
-                        valuePlaceholder="Значение (например, 16.0)"
-                        removeTitle="Удалить свойство"
-                        onChange={handleUpdateProperty}
-                        onRemove={handleRemoveProperty}
-                    />
-                )}
-            </section>
-
-            {/* 3. Группировка существующих каналов и их метаинформация */}
-            <section className={styles.editorSection}>
-                <div className={styles.sectionHeaderRow}>
-                    <h4 className={styles.sectionSubTitle}>
-                        3. Сгруппированные каналы и метаданные каналов ({channelDrafts.length})
-                    </h4>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleAddChannelBinding}
-                    >
-                        + Привязать канал
-                    </Button>
-                </div>
-
-                {channelDrafts.length === 0 ? (
-                    <p className={styles.emptyHint}>
-                        Нажмите «+ Привязать канал», чтобы выбрать существующие каналы из любых
-                        источников Modbus и задать для них роль и метаинформацию.
-                    </p>
-                ) : (
-                    <div className={styles.channelDraftsContainer}>
-                        {channelDrafts.map((chDraft, index) => {
-                            const selectedDevice = devices.find(
-                                (d) => d.device_id === chDraft.device_id,
-                            );
-                            const deviceChannels = selectedDevice?.channels || [];
-
-                            return (
-                                <div
-                                    key={chDraft.id}
-                                    className={styles.channelDraftBox}
-                                >
-                                    <div className={styles.channelDraftTop}>
-                                        <span className={styles.channelDraftIndex}>
-                                            Канал #{index + 1}
-                                        </span>
-                                        <Button
-                                            variant="danger"
-                                            size="sm"
-                                            onClick={() => handleRemoveChannelBinding(chDraft.id)}
-                                        >
-                                            Удалить из двойника
-                                        </Button>
-                                    </div>
-
-                                    <div className={styles.channelDraftGrid}>
-                                        <FormField label="Источник (device_id)">
-                                            <select
-                                                className={styles.selectInput}
-                                                value={chDraft.device_id}
-                                                onChange={(e) =>
-                                                    handleDeviceChangeForBinding(
-                                                        chDraft.id,
-                                                        e.target.value,
-                                                    )
-                                                }
-                                            >
-                                                <option value="">— Выберите устройство —</option>
-                                                {devices.map((dev) => (
-                                                    <option
-                                                        key={dev.device_id}
-                                                        value={dev.device_id}
-                                                    >
-                                                        {dev.name} ({dev.device_id})
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </FormField>
-
-                                        <FormField label="Канал источника (channel_id)">
-                                            <select
-                                                className={styles.selectInput}
-                                                value={chDraft.channel_id}
-                                                onChange={(e) =>
-                                                    handleChannelChangeForBinding(
-                                                        chDraft.id,
-                                                        chDraft.device_id,
-                                                        e.target.value,
-                                                    )
-                                                }
-                                            >
-                                                <option value="">— Выберите канал —</option>
-                                                {deviceChannels.map((c) => (
-                                                    <option
-                                                        key={c.channel_id}
-                                                        value={c.channel_id}
-                                                    >
-                                                        [{c.type}] {c.alias || c.name} (
-                                                        {c.channel_id})
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </FormField>
-
-                                        <FormField label="Роль / ключ в двойнике (role)">
-                                            <input
-                                                type="text"
-                                                className={styles.textInput}
-                                                value={chDraft.role}
-                                                onChange={(e) =>
-                                                    handleUpdateBindingField(
-                                                        chDraft.id,
-                                                        'role',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="discharge_pressure"
-                                            />
-                                        </FormField>
-
-                                        <FormField label="Отображаемое имя (label)">
-                                            <input
-                                                type="text"
-                                                className={styles.textInput}
-                                                value={chDraft.label}
-                                                onChange={(e) =>
-                                                    handleUpdateBindingField(
-                                                        chDraft.id,
-                                                        'label',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="Давление на выкиде насоса"
-                                            />
-                                        </FormField>
-                                    </div>
-
-                                    <div className={styles.channelMetaEditor}>
-                                        <div className={styles.channelMetaHeader}>
-                                            <span className={styles.fieldLabel}>
-                                                Метаданные канала (группа, уставки, теги):
-                                            </span>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() => handleAddChannelMeta(chDraft.id)}
-                                            >
-                                                + Мета-тег канала
-                                            </Button>
-                                        </div>
-
-                                        {chDraft.metaDrafts.length > 0 && (
-                                            <KeyValueListEditor
-                                                items={chDraft.metaDrafts}
-                                                compact
-                                                keyPlaceholder="Ключ (напр. group)"
-                                                valuePlaceholder="Значение (напр. Гидравлика)"
-                                                removeTitle="Удалить мета-тег"
-                                                onChange={(metaId, field, nextVal) =>
-                                                    handleUpdateChannelMeta(
-                                                        chDraft.id,
-                                                        metaId,
-                                                        field,
-                                                        nextVal,
-                                                    )
-                                                }
-                                                onRemove={(metaId) =>
-                                                    handleRemoveChannelMeta(chDraft.id, metaId)
-                                                }
-                                            />
-                                        )}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
-            </section>
-
-            {/* 4. Связи с другими двойниками */}
-            <section className={styles.editorSection}>
-                <div className={styles.sectionHeaderRow}>
-                    <h4 className={styles.sectionSubTitle}>
-                        4. Связи с другими двойниками ({relationDrafts.length})
-                    </h4>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleAddRelation}
-                    >
-                        + Добавить связь
-                    </Button>
-                </div>
-
-                {relationDrafts.length === 0 ? (
-                    <p className={styles.emptyHint}>Связи между цифровыми двойниками не заданы.</p>
-                ) : (
-                    <div className={styles.kvRowsList}>
-                        {relationDrafts.map((rel) => (
-                            <div
-                                key={rel.id}
-                                className={styles.kvRow}
-                            >
-                                <select
-                                    className={styles.selectInput}
-                                    value={rel.relation_type}
-                                    onChange={(e) =>
-                                        handleUpdateRelation(
-                                            rel.id,
-                                            'relation_type',
-                                            e.target.value,
-                                        )
-                                    }
-                                >
-                                    {Object.entries(TWIN_RELATION_LABELS).map(([k, label]) => (
-                                        <option
-                                            key={k}
-                                            value={k}
-                                        >
-                                            {label}
-                                        </option>
-                                    ))}
-                                </select>
-                                <input
-                                    type="text"
-                                    list="existing-twins-datalist"
-                                    className={styles.textInput}
-                                    placeholder="ID целевого двойника (target_twin_id)"
-                                    value={rel.target_twin_id}
-                                    onChange={(e) =>
-                                        handleUpdateRelation(
-                                            rel.id,
-                                            'target_twin_id',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                                <button
-                                    type="button"
-                                    className={styles.btnIconDanger}
-                                    onClick={() => handleRemoveRelation(rel.id)}
-                                    title="Удалить связь"
-                                >
-                                    ✕
-                                </button>
-                            </div>
-                        ))}
-                        <datalist id="existing-twins-datalist">
-                            {existingTwinIds
-                                .filter((id) => id !== twinId.trim())
-                                .map((id) => (
-                                    <option
-                                        key={id}
-                                        value={id}
-                                    />
-                                ))}
-                        </datalist>
-                    </div>
-                )}
-            </section>
+            <TwinRelationsSection
+                relationDrafts={state.relationDrafts}
+                existingTwinIds={existingTwinIds}
+                currentTwinId={state.twinId}
+                onAddRelation={actions.handleAddRelation}
+                onUpdateRelation={actions.handleUpdateRelation}
+                onRemoveRelation={actions.handleRemoveRelation}
+            />
 
             <div className={styles.editorFooter}>
                 <Button
@@ -712,3 +350,5 @@ export default function TwinEditor({
         </form>
     );
 }
+
+export default TwinEditor;

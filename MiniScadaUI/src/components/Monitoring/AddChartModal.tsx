@@ -191,7 +191,7 @@ export function AddChartModal({ isOpen, onClose, onAdd, existingCharts }: IAddCh
 
                         <div className={styles.modalFooterActions}>
                             <Button
-                                variant="outline"
+                                variant="secondary"
                                 size="md"
                                 onClick={onClose}
                             >

@@ -33,13 +33,12 @@ export const ChartWidget = memo(function ChartWidget({
 
     // Форматирование текущего значения в бейдже
     let latestDisplay = '—';
-    if (latestPoint !== null && latestPoint !== undefined) {
+    if (latestPoint !== null && latestPoint !== undefined && latestPoint.value !== null) {
         if (chart.channel_type === 'DI') {
             latestDisplay = latestPoint.value === 1 ? 'ВКЛ' : 'ОТКЛ';
         } else {
-            latestDisplay = chart.unit
-                ? `${latestPoint.value.toFixed(2)} ${chart.unit}`
-                : latestPoint.value.toFixed(2);
+            const formatted = latestPoint.value.toFixed(2);
+            latestDisplay = chart.unit ? `${formatted} ${chart.unit}` : formatted;
         }
     }
 

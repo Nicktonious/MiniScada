@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import type { DashboardMode, IChartConfig } from '../../types/monitoring.ts';
+import { Button } from '../ui/Button/Button.tsx';
 import { EmptyState } from '../ui/EmptyState/EmptyState.tsx';
 import { ChartWidget } from './ChartWidget.tsx';
 import styles from './Monitoring.module.css';
@@ -25,11 +26,16 @@ export const DashboardGrid = memo(function DashboardGrid({
                 <EmptyState
                     title="Графики сигналов не настроены"
                     description="Добавьте аналоговые (AI) или дискретные (DI) сигналы с подключенных Modbus устройств для потокового наблюдения в реальном времени или ретроспективного анализа истории телеметрии."
-                    action={{
-                        label: 'Добавить первый график',
-                        onClick: onOpenAddModal,
-                    }}
-                />
+                >
+                    <div style={{ marginTop: '12px' }}>
+                        <Button
+                            variant="primary"
+                            onClick={onOpenAddModal}
+                        >
+                            Добавить первый график
+                        </Button>
+                    </div>
+                </EmptyState>
             </div>
         );
     }

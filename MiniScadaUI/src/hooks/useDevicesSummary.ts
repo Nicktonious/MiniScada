@@ -1,5 +1,6 @@
 import { isDeviceOnlineState, useIsConnected, useTelemetryStore } from '../store/useTelemetryStore';
 import type { IDeviceConfig } from '../types/config';
+import { isDeviceConfigEnabled } from '../utils/deviceAdapter';
 
 export interface IDevicesSummary {
     readonly totalDevices: number;
@@ -21,7 +22,7 @@ export function calculateDevicesSummary(
     let totalChannels = 0;
 
     for (const dev of devices) {
-        const isEnabled = dev.enabled !== false;
+        const isEnabled = isDeviceConfigEnabled(dev);
         if (isEnabled) {
             enabledDevicesCount += 1;
         }

@@ -1,22 +1,15 @@
-import { useCallback, useState, type FormEvent } from 'react';
-import type { ChannelType } from '../../types';
-import {
-    applyChannelEditsToDevice,
-    createEmptyChannelDraft,
-    extractChannelEditDrafts,
-    getDefaultTableForChannelType,
-    type IChannelEditDraft,
-    type IDeviceConfigCompat,
-} from '../../utils/deviceAdapter';
+import type { FormEvent } from 'react';
+import { useDeviceChannelDrafts } from '../../hooks/useDeviceChannelDrafts';
+import type { IDeviceConfig } from '../../types';
 import { AlertBanner, Button, EmptyState } from '../ui';
 import ChannelDraftRow from './ChannelDraftRow';
 import styles from './DeviceChannelEditor.module.css';
 
 export interface IDeviceChannelEditorProps {
     /** Исходная конфигурация устройства */
-    readonly device: IDeviceConfigCompat;
+    readonly device: IDeviceConfig;
     /** Колбэк сохранения обновленной конфигурации устройства через REST API */
-    readonly onSave: (updatedDevice: IDeviceConfigCompat) => Promise<void> | void;
+    readonly onSave: (updatedDevice: IDeviceConfig) => Promise<void> | void;
     /** Колбэк отмены режима редактирования */
     readonly onCancel: () => void;
 }
@@ -24,59 +17,26 @@ export interface IDeviceChannelEditorProps {
 /**
  * Форма полной конфигурации каналов внутри карточки устройства (`DeviceCard`).
  */
-export default function DeviceChannelEditor({
+export function DeviceChannelEditor({
     device,
     onSave,
     onCancel,
 }: IDeviceChannelEditorProps) {
-    const [drafts, setDrafts] = useState<IChannelEditDraft[]>(() =>
-        extractChannelEditDrafts(device),
-    );
-    const [isSaving, setIsSaving] = useState(false);
-    const [errorMessage, setErrorMessage] = useState('');
-
-    const updateChannelDraft = useCallback((uid: string, patch: Partial<IChannelEditDraft>) => {
-        setDrafts((prev) => prev.map((item) => (item.uid === uid ? { ...item, ...patch } : item)));
-    }, []);
-
-    const handleChannelTypeChange = useCallback((uid: string, nextType: ChannelType) => {
-        setDrafts((prev) =>
-            prev.map((item) =>
-                item.uid === uid
-                    ? {
-                          ...item,
-                          type: nextType,
-                          table: getDefaultTableForChannelType(nextType),
-                      }
-                    : item,
-            ),
-        );
-    }, []);
-
-    const handleAddChannel = () => {
-        setErrorMessage('');
-        setDrafts((prev) => [...prev, createEmptyChannelDraft(prev, 'AI')]);
-    };
-
-    const handleDeleteChannel = useCallback((uid: string) => {
-        setErrorMessage('');
-        setDrafts((prev) => prev.filter((item) => item.uid !== uid));
-    }, []);
+    const {
+        drafts,
+        isSaving,
+        errorMessage,
+        setErrorMessage,
+        updateChannelDraft,
+        handleChannelTypeChange,
+        handleAddChannel,
+        handleDeleteChannel,
+        handleSave,
+    } = useDeviceChannelDrafts({ device, onSave });
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        setErrorMessage('');
-        setIsSaving(true);
-
-        try {
-            const updatedDevice = applyChannelEditsToDevice(device, drafts);
-            await onSave(updatedDevice);
-        } catch (err) {
-            setErrorMessage(
-                err instanceof Error ? err.message : 'Не удалось сохранить конфигурацию каналов',
-            );
-            setIsSaving(false);
-        }
+        await handleSave();
     };
 
     return (
@@ -146,3 +106,5 @@ export default function DeviceChannelEditor({
         </form>
     );
 }
+
+export default DeviceChannelEditor;

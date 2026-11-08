@@ -4,12 +4,6 @@ import { isAnalogChannel } from '../types/index.ts';
 export * from './channelEditAdapter.ts';
 
 /**
- * Канонический тип конфигурации устройства (ре-экспорт IDeviceConfig).
- */
-export type IDeviceConfigCompat = IDeviceConfig;
-export type IChannelConfigCompat = IChannel;
-
-/**
  * Нормализованные параметры подключения устройства для отображения в UI.
  */
 export interface IDeviceConnectionInfo {
@@ -66,7 +60,7 @@ export function getChannelModbusMeta(ch: IChannel): IChannelModbusMeta {
 /**
  * Проверяет, включена ли конфигурация устройства для опроса.
  */
-export function isDeviceConfigEnabled(device?: IDeviceConfigCompat | null): boolean {
+export function isDeviceConfigEnabled(device?: IDeviceConfig | null): boolean {
     if (!device) return false;
     if (typeof device.enabled === 'boolean') {
         return device.enabled;
@@ -81,9 +75,9 @@ export function isDeviceConfigEnabled(device?: IDeviceConfigCompat | null): bool
  * Возвращает копию конфигурации устройства с обновленным флагом активности `enabled`.
  */
 export function withDeviceConfigEnabled(
-    device: IDeviceConfigCompat,
+    device: IDeviceConfig,
     enabled: boolean,
-): IDeviceConfigCompat {
+): IDeviceConfig {
     return {
         ...device,
         enabled,
@@ -97,7 +91,7 @@ export function withDeviceConfigEnabled(
  * Извлекает и валидирует список конфигураций устройств из произвольного JSON
  * (одиночный объект устройства, массив устройств или `{ devices: [...] }`).
  */
-export function parseUploadedDeviceConfigs(rawData: unknown): IDeviceConfigCompat[] {
+export function parseUploadedDeviceConfigs(rawData: unknown): IDeviceConfig[] {
     let candidates: unknown[] = [];
 
     if (Array.isArray(rawData)) {
@@ -111,7 +105,7 @@ export function parseUploadedDeviceConfigs(rawData: unknown): IDeviceConfigCompa
         }
     }
 
-    const parsed: IDeviceConfigCompat[] = [];
+    const parsed: IDeviceConfig[] = [];
 
     for (const item of candidates) {
         if (!item || typeof item !== 'object') continue;
@@ -128,7 +122,7 @@ export function parseUploadedDeviceConfigs(rawData: unknown): IDeviceConfigCompa
                   : true;
 
         parsed.push({
-            ...(obj as unknown as IDeviceConfigCompat),
+            ...(obj as unknown as IDeviceConfig),
             device_id: obj.device_id.trim(),
             name:
                 typeof obj.name === 'string' && obj.name.trim()
@@ -153,7 +147,7 @@ export function parseUploadedDeviceConfigs(rawData: unknown): IDeviceConfigCompa
  * Извлекает и нормализует параметры подключения Modbus-устройства
  * из статической конфигурации (вложенной или плоской DTO).
  */
-export function extractConnectionInfo(device: IDeviceConfigCompat): IDeviceConnectionInfo {
+export function extractConnectionInfo(device: IDeviceConfig): IDeviceConnectionInfo {
     const connectionInfo = {
         protocol: 'Modbus TCP',
         endpoint: '—',

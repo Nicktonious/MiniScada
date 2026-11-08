@@ -189,7 +189,9 @@ export const useWorkspaceStore = create<IWorkspaceStoreState>((set, get) => ({
             set((prev) => ({
                 workspaces: prev.workspaces.filter((w) => w.workspace_id !== workspaceId),
                 activeWorkspace:
-                    prev.activeWorkspace?.workspace_id === workspaceId ? null : prev.activeWorkspace,
+                    prev.activeWorkspace?.workspace_id === workspaceId
+                        ? null
+                        : prev.activeWorkspace,
             }));
         });
     },

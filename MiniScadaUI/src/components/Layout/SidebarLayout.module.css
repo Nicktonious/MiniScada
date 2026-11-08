@@ -1,0 +1,31 @@
+.sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border, #e5e4e7);
+    background-color: var(--bg, #ffffff);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    box-sizing: border-box;
+    transition: width 0.2s ease;
+    z-index: 40;
+}
+
+.sidebarCollapsed {
+    width: 64px;
+}
+
+.topSection {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 12px;
+}
+
+.bottomSection {
+    padding: 12px;
+    border-top: 1px solid var(--border, #e5e4e7);
+}

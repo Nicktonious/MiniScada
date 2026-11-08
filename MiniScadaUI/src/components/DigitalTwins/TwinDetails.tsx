@@ -1,23 +1,25 @@
+import { useMemo } from 'react';
+import type { IDeviceConfig } from '../../types';
 import {
     TWIN_RELATION_LABELS,
     TWIN_TYPE_LABELS,
     type IDigitalTwin,
     type ITwinChannelBinding,
 } from '../../types/digitalTwin';
-import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
+import { getTwinBindingDisplayName } from '../../utils/channelUtils';
 import { Button, EmptyState } from '../ui';
 import { TwinChannelValue } from './TwinChannelValue';
 import styles from './TwinDetails.module.css';
 
 interface BindingRowProps {
     readonly binding: ITwinChannelBinding;
-    readonly devicesMap: ReadonlyMap<string, IDeviceConfigCompat>;
+    readonly devicesMap: ReadonlyMap<string, IDeviceConfig>;
 }
 
 function BindingRow({ binding, devicesMap }: BindingRowProps) {
     const deviceConfig = devicesMap.get(binding.device_id);
     const channelConfig = deviceConfig?.channels?.find((c) => c.channel_id === binding.channel_id);
-    const title = binding.label || channelConfig?.alias || channelConfig?.name || binding.role;
+    const title = getTwinBindingDisplayName(binding, channelConfig);
     const metaText = Object.entries(binding.meta ?? {})
         .map(([key, value]) => `${key}: ${value}`)
         .join(' · ');
@@ -42,7 +44,7 @@ function BindingRow({ binding, devicesMap }: BindingRowProps) {
 
 export interface TwinDetailsProps {
     readonly twin: IDigitalTwin;
-    readonly devices: readonly IDeviceConfigCompat[];
+    readonly devices: readonly IDeviceConfig[];
     readonly onSwitchToEdit: () => void;
     readonly onExportTwin: (twin: IDigitalTwin) => void;
 }
@@ -57,7 +59,10 @@ export default function TwinDetails({
     onSwitchToEdit,
     onExportTwin,
 }: TwinDetailsProps) {
-    const devicesMap = new Map<string, IDeviceConfigCompat>(devices.map((d) => [d.device_id, d]));
+    const devicesMap = useMemo(
+        () => new Map<string, IDeviceConfig>(devices.map((d) => [d.device_id, d])),
+        [devices],
+    );
     const properties = Object.entries(twin.properties);
 
     return (
@@ -128,13 +133,16 @@ export default function TwinDetails({
                 />
             ) : (
                 <ul className={styles.bindings}>
-                    {twin.channels.map((binding) => (
-                        <BindingRow
-                            key={binding.role}
-                            binding={binding}
-                            devicesMap={devicesMap}
-                        />
-                    ))}
+                    {twin.channels.map((binding) => {
+                        const itemKey = `${binding.device_id}:${binding.channel_id}:${binding.role}`;
+                        return (
+                            <BindingRow
+                                key={itemKey}
+                                binding={binding}
+                                devicesMap={devicesMap}
+                            />
+                        );
+                    })}
                 </ul>
             )}
         </article>

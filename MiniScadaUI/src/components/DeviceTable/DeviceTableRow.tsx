@@ -1,45 +1,83 @@
 import { memo } from 'react';
 import { useDeviceConfigStore } from '../../store/useDeviceConfigStore';
 import { useIsConnected, useIsDeviceOnline } from '../../store/useTelemetryStore';
+import type { IDeviceConfig } from '../../types';
 import { cn } from '../../utils/cn';
-import {
-    extractConnectionInfo,
-    isDeviceConfigEnabled,
-    type IDeviceConfigCompat,
-} from '../../utils/deviceAdapter';
-import { useDevicesView } from '../DeviceOverview/DevicesViewContext';
+import { extractConnectionInfo, isDeviceConfigEnabled } from '../../utils/deviceAdapter';
 import DeviceStatusBadge from '../DeviceStatusBadge/DeviceStatusBadge';
 import { KebabMenu, type IKebabMenuItem } from '../ui';
 import styles from './DeviceTable.module.css';
 
 export interface IDeviceTableRowProps {
-    readonly device: IDeviceConfigCompat;
+    readonly device: IDeviceConfig;
+    readonly onOpenDetails: (deviceId: string) => void;
+    readonly onOpenEdit: (deviceId: string) => void;
+}
+
+interface ChannelCountsCellProps {
+    readonly totalChannels: number;
+    readonly diCount: number;
+    readonly doCount: number;
+    readonly aiCount: number;
+    readonly hiddenCount: number;
+}
+
+function ChannelCountsCell({
+    totalChannels,
+    diCount,
+    doCount,
+    aiCount,
+    hiddenCount,
+}: ChannelCountsCellProps) {
+    return (
+        <td className={styles.cellChannels}>
+            <div className={styles.channelsSummary}>
+                <strong>{totalChannels}</strong> каналов
+            </div>
+            {totalChannels > 0 && (
+                <div className={styles.typesRow}>
+                    {diCount > 0 && <span className={styles.typeBadge}>DI: {diCount}</span>}
+                    {doCount > 0 && <span className={styles.typeBadge}>DO: {doCount}</span>}
+                    {aiCount > 0 && <span className={styles.typeBadge}>AI: {aiCount}</span>}
+                    {hiddenCount > 0 && (
+                        <span className={styles.hiddenBadge}>скрыто: {hiddenCount}</span>
+                    )}
+                </div>
+            )}
+        </td>
+    );
 }
 
 /**
  * Строка таблицы устройства с атомарной подпиской на булев онлайн-статус.
  */
-function DeviceTableRow({ device }: IDeviceTableRowProps) {
+export function DeviceTableRow({ device, onOpenDetails, onOpenEdit }: IDeviceTableRowProps) {
     const deviceId = device.device_id;
     const isConnected = useIsConnected();
     const isDeviceOnline = useIsDeviceOnline(deviceId);
-    const { openDeviceDetails, openDeviceEdit } = useDevicesView();
     const toggleDeviceEnabled = useDeviceConfigStore((state) => state.toggleDeviceEnabled);
 
     const isConfigEnabled = isDeviceConfigEnabled(device);
     const isOnline = isConfigEnabled && isDeviceOnline;
     const connectionInfo = extractConnectionInfo(device);
 
-    const channels = Array.isArray(device.channels) ? device.channels : [];
+    const channels = device.channels || [];
     const totalChannels = channels.length;
-    const diCount = channels.filter((c) => c?.type === 'DI').length;
-    const doCount = channels.filter((c) => c?.type === 'DO').length;
-    const aiCount = channels.filter((c) => c?.type === 'AI').length;
-    const hiddenCount = channels.filter((c) => c?.hidden).length;
+    let diCount = 0;
+    let doCount = 0;
+    let aiCount = 0;
+    let hiddenCount = 0;
+
+    for (const c of channels) {
+        if (c.type === 'DI') diCount++;
+        else if (c.type === 'DO') doCount++;
+        else if (c.type === 'AI') aiCount++;
+        if (c.hidden) hiddenCount++;
+    }
 
     const menuItems: IKebabMenuItem[] = [
-        { label: 'Подробнее', onClick: () => openDeviceDetails(deviceId) },
-        { label: 'Редактировать', onClick: () => openDeviceEdit(deviceId) },
+        { label: 'Подробнее', onClick: () => onOpenDetails(deviceId) },
+        { label: 'Редактировать', onClick: () => onOpenEdit(deviceId) },
         {
             label: isConfigEnabled ? 'Выключить' : 'Включить',
             variant: isConfigEnabled ? 'danger' : 'success',
@@ -53,7 +91,7 @@ function DeviceTableRow({ device }: IDeviceTableRowProps) {
                 <button
                     type="button"
                     className={styles.nameLinkBtn}
-                    onClick={() => openDeviceDetails(deviceId)}
+                    onClick={() => onOpenDetails(deviceId)}
                     title="Открыть подробную карточку устройства"
                 >
                     {device.name || 'Без названия'}
@@ -61,40 +99,38 @@ function DeviceTableRow({ device }: IDeviceTableRowProps) {
                 <div className={styles.subMetaRow}>
                     <code className={styles.subId}>{deviceId}</code>
                     {device.description && (
-                        <span className={styles.deviceDesc}>• {device.description}</span>
+                        <span className={styles.subDescription}>{device.description}</span>
                     )}
                 </div>
             </td>
 
-            <td className={styles.cellEndpoint}>
-                <span className={styles.endpointValue}>{connectionInfo.endpoint}</span>
-                <span className={styles.connectionMeta}>
-                    {connectionInfo.protocol} • Slave #{connectionInfo.slaveId}
+            <td className={styles.cellConnection}>
+                <span className={styles.endpointText}>{connectionInfo.endpoint}</span>
+                <span className={styles.timeoutMeta}>
+                    Slave {connectionInfo.slaveId} · опрос {connectionInfo.polling}
                 </span>
             </td>
 
-            <td className={styles.cellChannels}>
-                <span className={styles.channelTotal}>{totalChannels}</span>
-                {totalChannels > 0 && (
-                    <span className={styles.channelBreakdown}>
-                        DI:{diCount} • DO:{doCount} • AI:{aiCount}
-                        {hiddenCount > 0 ? ` (скр: ${hiddenCount})` : ''}
-                    </span>
-                )}
-            </td>
+            <ChannelCountsCell
+                totalChannels={totalChannels}
+                diCount={diCount}
+                doCount={doCount}
+                aiCount={aiCount}
+                hiddenCount={hiddenCount}
+            />
 
             <td className={styles.cellStatus}>
                 <DeviceStatusBadge
                     isConfigEnabled={isConfigEnabled}
-                    isOnline={isOnline}
                     isConnected={isConnected}
+                    isOnline={isOnline}
                 />
             </td>
 
             <td className={styles.cellActions}>
                 <KebabMenu
-                    ariaLabel={`Действия для устройства ${device.name || deviceId}`}
                     items={menuItems}
+                    ariaLabel={`Действия для устройства ${device.name || deviceId}`}
                 />
             </td>
         </tr>

@@ -14,8 +14,8 @@ export interface ApiErrorResponse {
  * Извлекает читаемый текст ошибки из ApiErrorResponse, Error или произвольного объекта.
  * Приоритет отдается полю detail (FastAPI) и error.
  */
-export function getApiErrorMessage(error: unknown): string {
-    if (!error) return 'Неизвестная ошибка';
+export function getApiErrorMessage(error: unknown, fallbackMessage = 'Неизвестная ошибка'): string {
+    if (!error) return fallbackMessage;
     if (typeof error === 'object' && error !== null) {
         const apiErr = error as Partial<ApiErrorResponse>;
         if (apiErr.data && typeof apiErr.data === 'object') {
@@ -163,8 +163,7 @@ export class ApiClient {
  * Базовый URL API из .env (VITE_API_BASE_URL), с дефолтным '/api' для браузера
  * и fallback для среды тестирования Node.js.
  */
-const envUrl =
-    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL)
+const envUrl = typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL;
 
 export const API_BASE_URL: string =
     (envUrl ? envUrl.replace(/\/+$/, '') : '') ||

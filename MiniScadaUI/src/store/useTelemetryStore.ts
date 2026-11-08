@@ -46,10 +46,16 @@ export const useTelemetryStore = create<ITelemetryStoreState>((set, get) => ({
         // TODO: add zod/typebox validation
         set((state) => {
             const timestamp = snapshot.timestamp ?? state.lastPollTimestamp;
-            let nextChannels = state.channels;
+            let nextChannels: Record<string, IChannelTelemetry> = state.channels as Record<
+                string,
+                IChannelTelemetry
+            >;
             let channelsChanged = false;
 
-            let nextDevices = state.devices;
+            let nextDevices: Record<string, IDeviceRuntimeInfo> = state.devices as Record<
+                string,
+                IDeviceRuntimeInfo
+            >;
             let devicesChanged = false;
 
             let hasChanges = false;

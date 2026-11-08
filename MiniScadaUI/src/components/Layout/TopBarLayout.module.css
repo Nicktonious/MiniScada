@@ -1,0 +1,39 @@
+.header {
+    width: 100%;
+    border-bottom: 1px solid var(--border, #e5e4e7);
+    background-color: var(--bg, #ffffff);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    backdrop-filter: blur(8px);
+}
+
+.inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-sizing: border-box;
+}
+
+.leftActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.rightActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+@media (max-width: 640px) {
+    .inner {
+        padding: 0 16px;
+    }
+}

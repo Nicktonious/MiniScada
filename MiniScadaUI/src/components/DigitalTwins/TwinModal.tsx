@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import type { IDeviceConfig } from '../../types';
 import type { IDigitalTwin } from '../../types/digitalTwin';
-import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
 import { ModalDialog } from '../ui';
 import TwinDetails from './TwinDetails';
 import TwinEditor from './TwinEditor';
@@ -9,7 +9,7 @@ export interface TwinModalProps {
     readonly twin: IDigitalTwin | null;
     readonly initialMode: 'view' | 'edit' | 'create';
     readonly existingTwinIds: readonly string[];
-    readonly devices: readonly IDeviceConfigCompat[];
+    readonly devices: readonly IDeviceConfig[];
     readonly onClose: () => void;
     readonly onSaveTwin: (
         originalTwinId: string,
@@ -18,7 +18,20 @@ export interface TwinModalProps {
     readonly onExportTwin: (twin: IDigitalTwin) => void;
 }
 
-export default function TwinModal({
+interface TwinModalContentProps {
+    readonly twin: IDigitalTwin;
+    readonly initialMode: 'view' | 'edit' | 'create';
+    readonly existingTwinIds: readonly string[];
+    readonly devices: readonly IDeviceConfig[];
+    readonly onClose: () => void;
+    readonly onSaveTwin: (
+        originalTwinId: string,
+        updatedTwin: IDigitalTwin,
+    ) => Promise<void> | void;
+    readonly onExportTwin: (twin: IDigitalTwin) => void;
+}
+
+function TwinModalContent({
     twin,
     initialMode,
     existingTwinIds,
@@ -26,12 +39,8 @@ export default function TwinModal({
     onClose,
     onSaveTwin,
     onExportTwin,
-}: TwinModalProps) {
+}: TwinModalContentProps) {
     const [mode, setMode] = useState<'view' | 'edit' | 'create'>(initialMode);
-
-    useEffect(() => {
-        setMode(initialMode);
-    }, [initialMode, twin?.twin_id]);
 
     const handleSave = async (originalTwinId: string, updatedTwin: IDigitalTwin) => {
         await onSaveTwin(originalTwinId, updatedTwin);
@@ -51,34 +60,58 @@ export default function TwinModal({
 
     return (
         <ModalDialog
-            isOpen={Boolean(twin)}
+            isOpen={true}
             title={modalTitle}
             onClose={onClose}
         >
-            {twin &&
-                (mode === 'view' ? (
-                    <TwinDetails
-                        twin={twin}
-                        devices={devices}
-                        onSwitchToEdit={() => setMode('edit')}
-                        onExportTwin={onExportTwin}
-                    />
-                ) : (
-                    <TwinEditor
-                        initialTwin={twin}
-                        isCreateMode={mode === 'create'}
-                        existingTwinIds={existingTwinIds}
-                        devices={devices}
-                        onSave={handleSave}
-                        onCancel={() => {
-                            if (mode === 'create') {
-                                onClose();
-                            } else {
-                                setMode('view');
-                            }
-                        }}
-                    />
-                ))}
+            {mode === 'view' ? (
+                <TwinDetails
+                    twin={twin}
+                    devices={devices}
+                    onSwitchToEdit={() => setMode('edit')}
+                    onExportTwin={onExportTwin}
+                />
+            ) : (
+                <TwinEditor
+                    initialTwin={twin}
+                    isCreateMode={mode === 'create'}
+                    existingTwinIds={existingTwinIds}
+                    devices={devices}
+                    onSave={handleSave}
+                    onCancel={() => {
+                        if (mode === 'create') {
+                            onClose();
+                        } else {
+                            setMode('view');
+                        }
+                    }}
+                />
+            )}
         </ModalDialog>
+    );
+}
+
+export default function TwinModal({
+    twin,
+    initialMode,
+    existingTwinIds,
+    devices,
+    onClose,
+    onSaveTwin,
+    onExportTwin,
+}: TwinModalProps) {
+    if (!twin) return null;
+
+    return (
+        <TwinModalContent
+            key={`${twin.twin_id}:${initialMode}`}
+            twin={twin}
+            initialMode={initialMode}
+            existingTwinIds={existingTwinIds}
+            devices={devices}
+            onClose={onClose}
+            onSaveTwin={onSaveTwin}
+            onExportTwin={onExportTwin}
+        />
     );
 }

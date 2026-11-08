@@ -1,12 +1,12 @@
 import { memo, useMemo } from 'react';
+import type { IDeviceConfig } from '../../types';
 import type { IDigitalTwin } from '../../types/digitalTwin';
-import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
 import TwinCard from './TwinCard';
 import styles from './TwinGrid.module.css';
 
 export interface TwinGridProps {
     readonly twins: readonly IDigitalTwin[];
-    readonly devices: readonly IDeviceConfigCompat[];
+    readonly devices: readonly IDeviceConfig[];
     readonly onOpenDetails: (twin: IDigitalTwin) => void;
     readonly onOpenEdit: (twin: IDigitalTwin) => void;
     readonly onExportTwin: (twin: IDigitalTwin) => void;
@@ -18,7 +18,7 @@ export interface TwinGridProps {
  */
 function TwinGrid({ twins, devices, ...handlers }: TwinGridProps) {
     const devicesMap = useMemo(
-        () => new Map<string, IDeviceConfigCompat>(devices.map((d) => [d.device_id, d])),
+        () => new Map<string, IDeviceConfig>(devices.map((d) => [d.device_id, d])),
         [devices],
     );
 

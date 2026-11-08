@@ -59,7 +59,6 @@ export function ModalDialog({ isOpen, title, onClose, children }: IModalDialogPr
     return (
         <dialog
             ref={dialogRef}
-            // @ts-expect-error -- HTML атрибут closedby из современного стандарта HTML Dialog
             closedby="any"
             aria-labelledby={titleId}
             className={styles.dialog}

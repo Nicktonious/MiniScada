@@ -65,7 +65,7 @@ class BusCollector:
             slave_id = dev.config.slave_id
 
             if conn_type == "tcp" and conn.tcp:
-                host = conn.tcp.host or "0.0.0.0"
+                host = conn.tcp.host or "127.0.0.1"
                 port = conn.tcp.port or 502
                 bus_id = f"tcp://{host}:{port}"
 

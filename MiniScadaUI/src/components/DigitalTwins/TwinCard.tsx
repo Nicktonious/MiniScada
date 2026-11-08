@@ -1,6 +1,7 @@
 import { useTwinStatus, type ITwinTelemetrySummary } from '../../hooks/useTwinStatus';
+import type { IDeviceConfig } from '../../types';
 import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
-import type { IDeviceConfigCompat } from '../../utils/deviceAdapter';
+import { getTwinBindingDisplayName } from '../../utils/channelUtils';
 import { pluralizeRu } from '../../utils/pluralize';
 import { KebabMenu, StatusBadge, type IKebabMenuItem, type StatusBadgeVariant } from '../ui';
 import { TwinChannelValue } from './TwinChannelValue';
@@ -26,7 +27,7 @@ function resolveTwinStatusBadge(summary: ITwinTelemetrySummary): {
 
 export interface TwinCardProps {
     readonly twin: IDigitalTwin;
-    readonly devicesMap: ReadonlyMap<string, IDeviceConfigCompat>;
+    readonly devicesMap: ReadonlyMap<string, IDeviceConfig>;
     readonly onOpenDetails: (twin: IDigitalTwin) => void;
     readonly onOpenEdit: (twin: IDigitalTwin) => void;
     readonly onExportTwin: (twin: IDigitalTwin) => void;
@@ -101,14 +102,12 @@ export default function TwinCard({
                         const channelConfig = deviceConfig?.channels?.find(
                             (c) => c.channel_id === binding.channel_id,
                         );
-                        const label =
-                            binding.label ||
-                            channelConfig?.alias ||
-                            channelConfig?.name ||
-                            binding.role;
+                        const label = getTwinBindingDisplayName(binding, channelConfig);
+                        const itemKey = `${binding.device_id}:${binding.channel_id}:${binding.role}`;
+
                         return (
                             <li
-                                key={binding.role}
+                                key={itemKey}
                                 className={styles.value}
                             >
                                 <span className={styles.valueLabel}>{label}</span>

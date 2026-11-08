@@ -1,0 +1,45 @@
+.filterBar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 18px;
+    background-color: var(--social-bg, rgba(244, 243, 236, 0.5));
+    border: 1px solid var(--border, #e5e4e7);
+    border-radius: 12px;
+    text-align: left;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.searchField {
+    min-width: 220px;
+}
+
+.footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 4px;
+}
+
+.footerLeft {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.footerRight {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
