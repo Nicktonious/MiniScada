@@ -11,6 +11,7 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Union
 
 from pydantic import ValidationError
 
+from MiniScadaBack.config import AppConfig
 from MiniScadaBack.config_manager.models import (
     AICoefficientDTO,
     AICoefficientsDTO,
@@ -21,7 +22,6 @@ from MiniScadaBack.config_manager.models import (
 )
 from MiniScadaBack.config_manager.repository import (
     BaseConfigRepository,
-    DatabaseConfigRepository,
     JsonFileConfigRepository,
 )
 
@@ -53,7 +53,9 @@ class ConfigManager:
         elif self.config_path is not None:
             self.repository = JsonFileConfigRepository(self.config_path)
         else:
-            self.repository = DatabaseConfigRepository(":memory:")
+            cfg = AppConfig()
+            self.config_path = cfg.CONFIG_PATH
+            self.repository = JsonFileConfigRepository(self.config_path)
 
         self._devices: List[DeviceDTO] = []
         self._disabled_ids: Set[str] = set()

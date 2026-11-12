@@ -7,6 +7,10 @@ import type { DigitalChannelType, AnalogChannelType } from './config';
 
 export type TelemetryQuality = 'GOOD' | 'BAD' | 'COMM_FAILURE';
 
+export const TELEMETRY_QUALITY_GOOD = 'GOOD';
+export const TELEMETRY_QUALITY_BAD = 'BAD';
+export const TELEMETRY_QUALITY_COMM_FAILURE = 'COMM_FAILURE';
+
 export type DeviceConnectionStatus =
     'connected' | 'disconnected' | 'connecting' | 'error' | 'ONLINE' | 'OFFLINE' | 'COMM_ERROR';
 

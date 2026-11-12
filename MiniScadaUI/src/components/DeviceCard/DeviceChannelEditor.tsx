@@ -28,7 +28,6 @@ export function DeviceChannelEditor({
         errorMessage,
         setErrorMessage,
         updateChannelDraft,
-        handleChannelTypeChange,
         handleAddChannel,
         handleDeleteChannel,
         handleSave,
@@ -75,7 +74,6 @@ export function DeviceChannelEditor({
                             index={idx}
                             isSaving={isSaving}
                             onUpdate={updateChannelDraft}
-                            onTypeChange={handleChannelTypeChange}
                             onDelete={handleDeleteChannel}
                         />
                     ))}

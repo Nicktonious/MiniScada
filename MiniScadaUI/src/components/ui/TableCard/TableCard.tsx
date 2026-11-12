@@ -1,4 +1,5 @@
 import { memo, type ReactNode } from 'react';
+import { cn } from '../../../utils/cn';
 import styles from './TableCard.module.css';
 
 export interface ITableCardProps {
@@ -8,14 +9,15 @@ export interface ITableCardProps {
     readonly groupCountLabel?: string;
     /** Элемент `<table>` */
     readonly children: ReactNode;
+    readonly className?: string;
 }
 
 /**
  * Карточка-обертка таблицы данных с горизонтальным скроллом и опциональной шапкой группировки.
  */
-export function TableCard({ groupTitle, groupCountLabel, children }: ITableCardProps) {
+export function TableCard({ groupTitle, groupCountLabel, children, className }: ITableCardProps) {
     return (
-        <div className={styles.tableCard}>
+        <div className={cn(styles.tableCard, className)}>
             {groupTitle && (
                 <div className={styles.groupBanner}>
                     <span className={styles.groupBannerTitle}>{groupTitle}</span>

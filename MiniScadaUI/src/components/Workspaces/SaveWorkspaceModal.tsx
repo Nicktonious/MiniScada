@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useDashboardStore } from '../../store/useDashboardStore';
 import { useDeviceConfigStore } from '../../store/useDeviceConfigStore';
 import { useTwinConfigStore } from '../../store/useTwinConfigStore';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -24,6 +25,7 @@ function SaveWorkspaceForm({ initialMode, onClose }: SaveWorkspaceFormProps) {
 
     const devices = useDeviceConfigStore((state) => state.devices);
     const twins = useTwinConfigStore((state) => state.twins);
+    const charts = useDashboardStore((state) => state.charts);
 
     const hasActiveWorkspace = Boolean(activeWorkspace);
     const [mode, setMode] = useState<'update' | 'create_new'>(
@@ -127,6 +129,12 @@ function SaveWorkspaceForm({ initialMode, onClose }: SaveWorkspaceFormProps) {
                 <strong>{devices.length} устройств</strong>
                 <span>·</span>
                 <strong>{twins.length} цифровых двойников</strong>
+                {charts.length > 0 && (
+                    <>
+                        <span>·</span>
+                        <strong>{charts.length} графиков мониторинга</strong>
+                    </>
+                )}
             </div>
 
             <div className={styles.actions}>

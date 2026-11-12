@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { APP_TABS, type AppTabId } from './constants/navigation';
 import { AppShellLayout } from './components/layout';
 import Sidebar from './components/Sidebar/Sidebar';
 import NavBar from './components/NavBar/NavBar';
@@ -10,8 +11,8 @@ import { initTelemetryService } from './services/TelemetryHandler';
 import { useWorkspaceStore } from './store/useWorkspaceStore';
 import './App.css';
 
-export default function App() {
-    const [activeTab, setActiveTab] = useState('devices');
+export function App() {
+    const [activeTab, setActiveTab] = useState<AppTabId>(APP_TABS.DEVICES);
 
     // Инициализация слоя SSE, загрузка активного рабочего пространства и списка конфигураций
     useEffect(() => {
@@ -34,13 +35,15 @@ export default function App() {
             }
             topBar={<NavBar />}
         >
-            {activeTab === 'devices' && <DeviceOverview />}
+            {activeTab === APP_TABS.DEVICES && <DeviceOverview />}
 
-            {activeTab === 'channels' && <ChannelsOverview />}
+            {activeTab === APP_TABS.CHANNELS && <ChannelsOverview />}
 
-            {activeTab === 'twins' && <DigitalTwinsOverview />}
+            {activeTab === APP_TABS.TWINS && <DigitalTwinsOverview />}
 
-            {activeTab === 'monitoring' && <MonitoringView />}
+            {activeTab === APP_TABS.MONITORING && <MonitoringView />}
         </AppShellLayout>
     );
 }
+
+export default App;

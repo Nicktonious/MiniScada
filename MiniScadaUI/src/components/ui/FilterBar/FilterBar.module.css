@@ -13,7 +13,7 @@
 
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: minmax(240px, 1.5fr) repeat(auto-fill, minmax(180px, 220px));
     gap: 12px;
     align-items: flex-end;
 }

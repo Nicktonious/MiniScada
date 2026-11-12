@@ -2,7 +2,14 @@
  * Конфигурация навигационных вкладок приложения.
  */
 
-export type AppTabId = 'devices' | 'channels' | 'twins' | 'monitoring';
+export const APP_TABS = {
+    DEVICES: 'devices',
+    CHANNELS: 'channels',
+    TWINS: 'twins',
+    MONITORING: 'monitoring',
+} as const;
+
+export type AppTabId = (typeof APP_TABS)[keyof typeof APP_TABS];
 
 export interface INavTab {
     readonly id: AppTabId;
@@ -10,8 +17,8 @@ export interface INavTab {
 }
 
 export const DEFAULT_NAV_TABS: readonly INavTab[] = [
-    { id: 'devices', label: 'Устройства' },
-    { id: 'channels', label: 'Каналы' },
-    { id: 'twins', label: 'Цифровые двойники' },
-    { id: 'monitoring', label: 'Мониторинг' },
+    { id: APP_TABS.DEVICES, label: 'Устройства' },
+    { id: APP_TABS.CHANNELS, label: 'Каналы' },
+    { id: APP_TABS.TWINS, label: 'Цифровые двойники' },
+    { id: APP_TABS.MONITORING, label: 'Мониторинг' },
 ];

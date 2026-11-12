@@ -1,0 +1,62 @@
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 14px;
+}
+
+.table thead tr {
+    border-bottom: 1px solid var(--border, #e5e4e7);
+    background-color: var(--social-bg, rgba(244, 243, 236, 0.5));
+}
+
+.table th {
+    padding: 12px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text, #6b6375);
+    white-space: nowrap;
+}
+
+.thSortable {
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.15s ease;
+}
+
+.thSortable:hover {
+    color: var(--text-h, #111827);
+}
+
+.sortIndicator {
+    margin-left: 4px;
+    font-size: 10px;
+    color: var(--accent, #aa3bff);
+}
+
+.thActions {
+    width: 48px;
+    text-align: right;
+}
+
+.row {
+    border-bottom: 1px solid var(--border, #e5e4e7);
+    transition:
+        background-color 0.15s ease,
+        opacity 0.15s ease;
+}
+
+.row:last-child {
+    border-bottom: none;
+}
+
+.row:hover {
+    background-color: var(--social-bg, rgba(244, 243, 236, 0.35));
+}
+
+.row td {
+    padding: 14px 16px;
+    vertical-align: middle;
+}

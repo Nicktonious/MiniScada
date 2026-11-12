@@ -14,20 +14,28 @@ import {
     type SortingState,
 } from '@tanstack/react-table';
 import { useDevices } from '../store/useDeviceConfigStore';
+import { FILTER_ALL } from '../constants/filters';
 import {
     isDeviceOnlineState,
     useIsConnected,
     useTelemetryStore,
 } from '../store/useTelemetryStore';
-import type { ChannelType, IChannel, IDeviceConfig } from '../types';
+import {
+    CHANNEL_TYPE_LABELS,
+    type ChannelType,
+    type IChannel,
+    type IDeviceConfig,
+    TELEMETRY_QUALITY_COMM_FAILURE,
+} from '../types';
 import { getChannelAddress, getChannelDisplayName } from '../utils/channelUtils';
 import { isDeviceConfigEnabled } from '../utils/deviceAdapter';
 import { AnalogChannelIndicator, DigitalChannelIndicator } from '../components/ChannelIndicators';
+import { getDeviceStatusBadge } from '../components/DeviceStatusBadge/DeviceStatusBadge';
 import { ChannelTypeBadge, StatusBadge } from '../components/ui';
 import styles from '../components/ChannelsOverview/ChannelsOverview.module.css';
 
 export type GroupByMode = 'none' | 'source' | 'type' | 'status';
-export type ChannelStatusFilter = 'all' | 'online' | 'offline' | 'disabled';
+export type ChannelStatusFilter = typeof FILTER_ALL | 'online' | 'offline' | 'disabled';
 
 export interface IFlattenedChannelItem {
     readonly key: string;
@@ -38,11 +46,7 @@ export interface IFlattenedChannelItem {
     readonly statusCategoryLabel: string;
 }
 
-const TYPE_NAMES: Record<ChannelType, string> = {
-    DI: 'Дискретные входы (DI)',
-    DO: 'Дискретные выходы (DO)',
-    AI: 'Аналоговые входы (AI)',
-};
+const TYPE_NAMES = CHANNEL_TYPE_LABELS;
 
 /**
  * Пользовательская функция глобального поиска по каналу и источнику.
@@ -91,9 +95,9 @@ export function useChannelsTable() {
 
     // Локальный стейт фильтрации и группировки
     const [searchQuery, setSearchQuery] = useState<string>('');
-    const [sourceFilter, setSourceFilter] = useState<string>('ALL');
-    const [typeFilter, setTypeFilter] = useState<'ALL' | ChannelType>('ALL');
-    const [statusFilter, setStatusFilter] = useState<ChannelStatusFilter>('all');
+    const [sourceFilter, setSourceFilter] = useState<string>(FILTER_ALL);
+    const [typeFilter, setTypeFilter] = useState<string>(FILTER_ALL);
+    const [statusFilter, setStatusFilter] = useState<ChannelStatusFilter>(FILTER_ALL);
     const [groupBy, setGroupBy] = useState<GroupByMode>('none');
     const [sorting, setSorting] = useState<SortingState>([]);
     const [expanded, setExpanded] = useState<ExpandedState>(true);
@@ -111,15 +115,11 @@ export function useChannelsTable() {
             for (const ch of channels) {
                 if (!ch || !ch.channel_id) continue;
                 const chRuntime = channelsRuntime[ch.channel_id];
-                const chCommOk = chRuntime?.quality !== 'COMM_FAILURE';
+                const chCommOk = chRuntime?.quality !== TELEMETRY_QUALITY_COMM_FAILURE;
                 const isConfigEnabled = devEnabled && !ch.hidden;
                 const isOnline = isConfigEnabled && devOnline && chCommOk;
-
-                const statusCategoryLabel = !isConfigEnabled
-                    ? 'Отключен'
-                    : isOnline
-                      ? 'Online'
-                      : 'Offline';
+                const statusBadge = getDeviceStatusBadge(isConfigEnabled, isOnline);
+                const statusCategoryLabel = statusBadge.label;
 
                 items.push({
                     key: `${dev.device_id}::${ch.channel_id}`,
@@ -275,13 +275,13 @@ export function useChannelsTable() {
     // Преобразование внешнего стейта фильтров в columnFilters
     const columnFilters: ColumnFiltersState = useMemo(() => {
         const filters: ColumnFiltersState = [];
-        if (sourceFilter !== 'ALL') {
+        if (sourceFilter !== FILTER_ALL) {
             filters.push({ id: 'source', value: sourceFilter });
         }
-        if (typeFilter !== 'ALL') {
+        if (typeFilter !== FILTER_ALL) {
             filters.push({ id: 'type', value: typeFilter });
         }
-        if (statusFilter !== 'all') {
+        if (statusFilter !== FILTER_ALL) {
             filters.push({ id: 'status', value: statusFilter });
         }
         return filters;
@@ -325,18 +325,18 @@ export function useChannelsTable() {
 
     const handleResetFilters = () => {
         setSearchQuery('');
-        setSourceFilter('ALL');
-        setTypeFilter('ALL');
-        setStatusFilter('all');
+        setSourceFilter(FILTER_ALL);
+        setTypeFilter(FILTER_ALL);
+        setStatusFilter(FILTER_ALL);
         setGroupBy('none');
         setSorting([]);
     };
 
     const hasActiveFilters =
         searchQuery.trim() !== '' ||
-        sourceFilter !== 'ALL' ||
-        typeFilter !== 'ALL' ||
-        statusFilter !== 'all' ||
+        sourceFilter !== FILTER_ALL ||
+        typeFilter !== FILTER_ALL ||
+        statusFilter !== FILTER_ALL ||
         groupBy !== 'none' ||
         sorting.length > 0;
 

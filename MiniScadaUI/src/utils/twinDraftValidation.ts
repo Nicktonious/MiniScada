@@ -1,4 +1,9 @@
-import type { IDigitalTwin, ITwinChannelBinding, ITwinRelation } from '../types/digitalTwin';
+import {
+    DEFAULT_TWIN_TYPE,
+    type IDigitalTwin,
+    type ITwinChannelBinding,
+    type ITwinRelation,
+} from '../types/digitalTwin';
 import type { IKeyValueDraftItem } from '../components/ui';
 
 export interface ChannelBindingDraft {
@@ -124,7 +129,7 @@ export function validateAndBuildTwinDto(input: TwinDraftValidationInput): TwinVa
         schema_version: '1.0',
         twin_id: cleanedTwinId,
         name: cleanedName,
-        type: input.type.trim() || 'equipment',
+        type: input.type.trim() || DEFAULT_TWIN_TYPE,
         ...(input.description.trim() ? { description: input.description.trim() } : {}),
         properties,
         channels,

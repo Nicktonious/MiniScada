@@ -6,6 +6,7 @@ export {
 export { ModalDialog, type IModalDialogProps } from './ModalDialog/ModalDialog';
 export { PageHeader, type IPageHeaderProps, type IPageStatItem } from './PageHeader/PageHeader';
 export { TableCard, type ITableCardProps } from './TableCard/TableCard';
+export { DataTable, type DataTableProps } from './DataTable/DataTable';
 export {
     StatusBadge,
     type IStatusBadgeProps,

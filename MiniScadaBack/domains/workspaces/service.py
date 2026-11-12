@@ -83,7 +83,7 @@ class WorkspaceService:
         Создает новое рабочее пространство после предварительной семантической валидации.
         Если is_active=True, синхронизирует рантайм поллера.
         """
-        self.validate_workspace_contents(data.devices, data.twins)
+        self.validate_workspace_contents(data.devices, data.twins, data.dashboard)
         try:
             created = await self.repository.create_workspace(data)
         except IntegrityError as e:
@@ -111,7 +111,8 @@ class WorkspaceService:
         # При обновлении наборов устройств/двойников проводим валидацию
         devices_to_check = data.devices if data.devices is not None else existing.devices
         twins_to_check = data.twins if data.twins is not None else existing.twins
-        self.validate_workspace_contents(devices_to_check, twins_to_check)
+        dashboard_to_check = data.dashboard if data.dashboard is not None else existing.dashboard
+        self.validate_workspace_contents(devices_to_check, twins_to_check, dashboard_to_check)
 
         try:
             updated = await self.repository.update_workspace(workspace_id, data)
@@ -367,6 +368,7 @@ class WorkspaceService:
         self,
         devices_raw: Sequence[Any],
         twins_raw: Sequence[Any],
+        dashboard_raw: Optional[Any] = None,
     ) -> Tuple[List[DeviceConfig], List[DigitalTwinConfig]]:
         """
         Комплексная семантическая валидация:
@@ -374,7 +376,8 @@ class WorkspaceService:
         - уникальность пары (host, port, slave_id) для исключения конфликтов Modbus TCP адресации;
         - уникальность twin_id;
         - ссылочная целостность связей (relations) между двойниками;
-        - ссылочная целостность привязок параметров (bindings) к реальным каналам устройств.
+        - ссылочная целостность привязок параметров (bindings) к реальным каналам устройств;
+        - проверка привязок виджетов дашборда мониторинга к каналам устройств.
         """
         parsed_devices: List[DeviceConfig] = []
         device_ids: Set[str] = set()
@@ -439,6 +442,24 @@ class WorkspaceService:
                         f"Двойник '{twin.twin_id}': привязка параметра '{binding.role}' ссылается "
                         f"на несуществующий канал '{binding.channel_id}' в устройстве '{binding.device_id}'"
                     )
+
+        # Проверка виджетов дашборда мониторинга (при наличии)
+        if dashboard_raw is not None and isinstance(dashboard_raw, dict):
+            charts = dashboard_raw.get("charts")
+            if isinstance(charts, list):
+                for idx, chart in enumerate(charts):
+                    if not isinstance(chart, dict):
+                        continue
+                    dev_id = chart.get("device_id")
+                    ch_id = chart.get("channel_id")
+                    if dev_id and dev_id in channels_by_device and ch_id:
+                        if ch_id not in channels_by_device[dev_id]:
+                            logger.warning(
+                                "Виджет дашборда #%d ссылается на отсутствующий канал '%s' в устройстве '%s'",
+                                idx + 1,
+                                ch_id,
+                                dev_id,
+                            )
 
         return parsed_devices, parsed_twins
 

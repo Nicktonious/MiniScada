@@ -1,6 +1,11 @@
 import { useCallback, useState } from 'react';
 import type { IDeviceConfig } from '../types';
-import type { IDigitalTwin } from '../types/digitalTwin';
+import {
+    DEFAULT_RELATION_TYPE,
+    DEFAULT_TWIN_GROUP,
+    DEFAULT_TWIN_TYPE,
+    type IDigitalTwin,
+} from '../types/digitalTwin';
 import type { IKeyValueDraftItem } from '../components/ui';
 import {
     validateAndBuildTwinDto,
@@ -30,7 +35,7 @@ export function useTwinDraftEditor({
 }: UseTwinDraftEditorOptions) {
     const [twinId, setTwinId] = useState(initialTwin.twin_id);
     const [name, setName] = useState(initialTwin.name);
-    const [type, setType] = useState<string>(initialTwin.type || 'equipment');
+    const [type, setType] = useState<string>(initialTwin.type || DEFAULT_TWIN_TYPE);
     const [description, setDescription] = useState(initialTwin.description || '');
 
     const [propertyDrafts, setPropertyDrafts] = useState<IKeyValueDraftItem[]>(() =>
@@ -90,7 +95,7 @@ export function useTwinDraftEditor({
                 device_id: firstDev?.device_id || '',
                 channel_id: firstCh?.channel_id || '',
                 label: defaultLabel,
-                metaDrafts: [{ id: createUid('meta'), key: 'group', value: 'Основная' }],
+                metaDrafts: [{ id: createUid('meta'), key: 'group', value: DEFAULT_TWIN_GROUP }],
             },
         ]);
     }, [devices, channelDrafts.length]);
@@ -200,7 +205,7 @@ export function useTwinDraftEditor({
             ...prev,
             {
                 id: createUid('rel'),
-                relation_type: 'feeds_into',
+                relation_type: DEFAULT_RELATION_TYPE,
                 target_twin_id: otherTwinId,
             },
         ]);

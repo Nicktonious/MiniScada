@@ -9,10 +9,7 @@ import unittest
 
 from MiniScadaBack.config_manager.loader import ConfigManager
 from MiniScadaBack.config_manager.models import DeviceDTO
-from MiniScadaBack.config_manager.repository import (
-    DatabaseConfigRepository,
-    JsonFileConfigRepository,
-)
+from MiniScadaBack.config_manager.repository import JsonFileConfigRepository
 
 
 class TestConfigManager(unittest.TestCase):
@@ -241,34 +238,6 @@ class TestConfigManager(unittest.TestCase):
             self.assertEqual(added_reloaded.type, "AI")
             self.assertEqual(added_reloaded.address, 20)
             self.assertEqual(added_reloaded.unit, "m3/h")
-
-        # 2. Тестируем DatabaseConfigRepository (SQL)
-        db_repo = DatabaseConfigRepository(":memory:")
-        mgr_db = ConfigManager(repository=db_repo)
-        raw_example = json.loads(self.single_config.read_text(encoding="utf-8"))
-        mgr_db.import_configs(raw_example, replace=True, save_to_disk=True)
-
-        mgr_db.update_device(
-            "io_module_combo_01",
-            {
-                "channels": [
-                    {
-                        "channel_id": "di_pump_run_status",
-                        "alias": "Статус насоса №1",
-                        "address": 7,
-                        "hidden": True,
-                    }
-                ]
-            },
-            persist=True,
-        )
-
-        # Перезагружаем из БД
-        mgr_db.reload()
-        di_db = [c for c in mgr_db.devices[0].channels if c.channel_id == "di_pump_run_status"][0]
-        self.assertEqual(di_db.alias, "Статус насоса №1")
-        self.assertEqual(di_db.address, 7)
-        self.assertTrue(di_db.hidden)
 
 
 if __name__ == "__main__":

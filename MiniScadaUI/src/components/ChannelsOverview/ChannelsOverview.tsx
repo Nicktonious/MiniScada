@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { flexRender, type Row } from '@tanstack/react-table';
+import { FILTER_ALL } from '../../constants/filters';
 import {
     formatGroupTitle,
     useChannelsTable,
@@ -7,10 +8,10 @@ import {
     type GroupByMode,
     type IFlattenedChannelItem,
 } from '../../hooks/useChannelsTable';
-import type { ChannelType } from '../../types';
+import { CHANNEL_TYPE_LABELS, type ChannelType } from '../../types';
 import { cn } from '../../utils/cn';
 import { OverviewPageLayout } from '../layout';
-import { EmptyState, FilterBar, PageHeader, TableCard } from '../ui';
+import { EmptyState, FilterBar, PageHeader, DataTable } from '../ui';
 import styles from './ChannelsOverview.module.css';
 
 export interface IChannelsOverviewProps {
@@ -131,7 +132,7 @@ export function ChannelsOverview({ className }: IChannelsOverviewProps = {}) {
                             value: sourceFilter,
                             onChange: (val) => setSourceFilter(val),
                             options: [
-                                { value: 'ALL', label: `Все источники (${safeDevices.length})` },
+                                { value: FILTER_ALL, label: `Все источники (${safeDevices.length})` },
                                 ...safeDevices.map((dev) => ({
                                     value: dev.device_id,
                                     label: `${dev.name || dev.device_id} (${dev.device_id})`,
@@ -142,12 +143,13 @@ export function ChannelsOverview({ className }: IChannelsOverviewProps = {}) {
                             id: 'type',
                             label: 'Тип канала',
                             value: typeFilter,
-                            onChange: (val) => setTypeFilter(val as 'ALL' | ChannelType),
+                            onChange: (val) => setTypeFilter(val as typeof FILTER_ALL | ChannelType),
                             options: [
-                                { value: 'ALL', label: 'Все типы (DI / DO / AI)' },
-                                { value: 'DI', label: 'DI (Дискретный вход)' },
-                                { value: 'DO', label: 'DO (Дискретный выход)' },
-                                { value: 'AI', label: 'AI (Аналоговый вход)' },
+                                { value: FILTER_ALL, label: 'Все типы (DI / DO / AI)' },
+                                ...Object.entries(CHANNEL_TYPE_LABELS).map(([value, label]) => ({
+                                    value,
+                                    label,
+                                })),
                             ],
                         },
                         {
@@ -156,7 +158,7 @@ export function ChannelsOverview({ className }: IChannelsOverviewProps = {}) {
                             value: statusFilter,
                             onChange: (val) => setStatusFilter(val as ChannelStatusFilter),
                             options: [
-                                { value: 'all', label: 'Все статусы' },
+                                { value: FILTER_ALL, label: 'Все статусы' },
                                 { value: 'online', label: 'Только Online' },
                                 { value: 'offline', label: 'Только Offline (ошибка связи)' },
                                 { value: 'disabled', label: 'Отключенные / Скрытые' },
@@ -182,72 +184,23 @@ export function ChannelsOverview({ className }: IChannelsOverviewProps = {}) {
             }
         >
             {tableRows.length > 0 ? (
-                <TableCard>
-                    <table
-                        className={styles.table}
-                        aria-label="Таблица каналов ввода-вывода"
-                    >
-                        <thead>
-                            {table.getHeaderGroups().map((headerGroup) => (
-                                <tr key={headerGroup.id}>
-                                    {headerGroup.headers.map((header) => {
-                                        const canSort = header.column.getCanSort();
-                                        const isSorted = header.column.getIsSorted();
-
-                                        return (
-                                            <th
-                                                key={header.id}
-                                                scope="col"
-                                                className={cn(canSort && styles.thSortable)}
-                                                onClick={
-                                                    canSort
-                                                        ? header.column.getToggleSortingHandler()
-                                                        : undefined
-                                                }
-                                                title={
-                                                    canSort
-                                                        ? 'Нажмите для сортировки по этой колонке'
-                                                        : undefined
-                                                }
-                                            >
-                                                {header.isPlaceholder
-                                                    ? null
-                                                    : flexRender(
-                                                          header.column.columnDef.header,
-                                                          header.getContext(),
-                                                      )}
-                                                {isSorted && (
-                                                    <span
-                                                        className={styles.sortIndicator}
-                                                        aria-hidden="true"
-                                                    >
-                                                        {isSorted === 'asc' ? '▲' : '▼'}
-                                                    </span>
-                                                )}
-                                            </th>
-                                        );
-                                    })}
-                                </tr>
-                            ))}
-                        </thead>
-                        <tbody>
-                            {tableRows.map((row) =>
-                                row.getIsGrouped() ? (
-                                    <ChannelGroupHeaderRow
-                                        key={row.id}
-                                        row={row}
-                                        colSpan={columns.length}
-                                    />
-                                ) : (
-                                    <ChannelDataRow
-                                        key={row.id}
-                                        row={row}
-                                    />
-                                ),
-                            )}
-                        </tbody>
-                    </table>
-                </TableCard>
+                <DataTable
+                    table={table}
+                    ariaLabel="Таблица каналов ввода-вывода"
+                    renderGroupHeader={(row) => (
+                        <ChannelGroupHeaderRow
+                            key={row.id}
+                            row={row}
+                            colSpan={columns.length}
+                        />
+                    )}
+                    renderRow={(row) => (
+                        <ChannelDataRow
+                            key={row.id}
+                            row={row}
+                        />
+                    )}
+                />
             ) : (
                 <EmptyState
                     title="Каналы не найдены"

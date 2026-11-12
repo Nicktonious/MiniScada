@@ -1,14 +1,17 @@
-import type {
-    IChannel,
-    IDigitalChannel,
-    IAnalogChannel,
-    IDeviceConfig,
-    ChannelType,
-    RegisterTable,
-    DigitalRegisterTable,
-    AnalogRegisterTable,
+import {
+    isAnalogChannel,
+    MODBUS_ADDRESS_MAX,
+    MODBUS_ADDRESS_MIN,
+    REGISTER_TABLES_BY_CHANNEL_TYPE,
+    type IChannel,
+    type IDigitalChannel,
+    type IAnalogChannel,
+    type IDeviceConfig,
+    type ChannelType,
+    type RegisterTable,
+    type DigitalRegisterTable,
+    type AnalogRegisterTable,
 } from '../types/index.ts';
-import { isAnalogChannel } from '../types/index.ts';
 import {
     getChannelModbusMeta,
     getDefaultTableForChannelType,
@@ -105,8 +108,11 @@ export function createEmptyChannelDraft(
     };
 }
 
-function clampRegisterAddress(val: number, fallback = 0): number {
-    return Math.max(0, Math.min(65535, Number.isFinite(val) ? Math.trunc(val) : fallback));
+function clampRegisterAddress(val: number, fallback = MODBUS_ADDRESS_MIN): number {
+    return Math.max(
+        MODBUS_ADDRESS_MIN,
+        Math.min(MODBUS_ADDRESS_MAX, Number.isFinite(val) ? Math.trunc(val) : fallback),
+    );
 }
 
 /**
@@ -137,12 +143,10 @@ export function applyChannelEditsToDevice(
         const safeAddress = clampRegisterAddress(draft.address, 0);
 
         if (draft.type === 'DI' || draft.type === 'DO') {
-            const digitalTable: DigitalRegisterTable =
-                draft.table === 'discrete_inputs' || draft.table === 'coils'
-                    ? draft.table
-                    : draft.type === 'DI'
-                      ? 'discrete_inputs'
-                      : 'coils';
+            const validDigitalTables = REGISTER_TABLES_BY_CHANNEL_TYPE[draft.type] as readonly DigitalRegisterTable[];
+            const digitalTable: DigitalRegisterTable = validDigitalTables.includes(draft.table as DigitalRegisterTable)
+                ? (draft.table as DigitalRegisterTable)
+                : validDigitalTables[0];
 
             const digitalChannel: IDigitalChannel = {
                 ...(prevChannel && prevChannel.type === draft.type ? prevChannel : {}),
@@ -163,10 +167,10 @@ export function applyChannelEditsToDevice(
             return digitalChannel;
         }
 
-        const analogTable: AnalogRegisterTable =
-            draft.table === 'input_registers' || draft.table === 'holding_registers'
-                ? draft.table
-                : 'input_registers';
+        const validAnalogTables = REGISTER_TABLES_BY_CHANNEL_TYPE.AI as readonly AnalogRegisterTable[];
+        const analogTable: AnalogRegisterTable = validAnalogTables.includes(draft.table as AnalogRegisterTable)
+            ? (draft.table as AnalogRegisterTable)
+            : validAnalogTables[0];
 
         const prevAnalog = prevChannel && isAnalogChannel(prevChannel) ? prevChannel : undefined;
         const minVal = Number.isFinite(draft.min_val) ? draft.min_val : 0;

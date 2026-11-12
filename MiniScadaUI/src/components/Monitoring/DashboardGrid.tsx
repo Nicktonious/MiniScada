@@ -13,7 +13,7 @@ export interface IDashboardGridProps {
     readonly onOpenAddModal: () => void;
 }
 
-export const DashboardGrid = memo(function DashboardGrid({
+export function DashboardGrid({
     charts,
     mode,
     historyWindowMinutes,
@@ -27,7 +27,7 @@ export const DashboardGrid = memo(function DashboardGrid({
                     title="Графики сигналов не настроены"
                     description="Добавьте аналоговые (AI) или дискретные (DI) сигналы с подключенных Modbus устройств для потокового наблюдения в реальном времени или ретроспективного анализа истории телеметрии."
                 >
-                    <div style={{ marginTop: '12px' }}>
+                    <div className={styles.emptyActionWrapper}>
                         <Button
                             variant="primary"
                             onClick={onOpenAddModal}
@@ -53,4 +53,6 @@ export const DashboardGrid = memo(function DashboardGrid({
             ))}
         </div>
     );
-});
+}
+
+export default memo(DashboardGrid);

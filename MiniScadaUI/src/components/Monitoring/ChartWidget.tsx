@@ -1,6 +1,8 @@
 import { memo } from 'react';
 import { useDevices } from '../../store/useDeviceConfigStore.ts';
 import type { DashboardMode, IChartConfig } from '../../types/monitoring.ts';
+import { formatTelemetryValue, formatTimestamp } from '../../utils/telemetryFormatter.ts';
+import { Button } from '../ui/Button/Button.tsx';
 import { ChannelTypeBadge } from '../ui/StatusBadge/ChannelTypeBadge.tsx';
 import { ChartComponent } from './ChartComponent.tsx';
 import { useChartData } from './useChartData.ts';
@@ -13,7 +15,7 @@ export interface IChartWidgetProps {
     readonly onRemove: (chartId: string) => void;
 }
 
-export const ChartWidget = memo(function ChartWidget({
+export function ChartWidget({
     chart,
     mode,
     historyWindowMinutes,
@@ -26,21 +28,21 @@ export const ChartWidget = memo(function ChartWidget({
         historyWindowMinutes,
     );
 
-    // Поиск читаемого имени устройства
+    // Поиск наименования связанного устройства
     const matchedDevice = devices.find((d) => d.device_id === chart.device_id);
     const deviceLabel = matchedDevice?.name || chart.device_id;
     const title = chart.custom_title || chart.channel_id;
 
-    // Форматирование текущего значения в бейдже
-    let latestDisplay = '—';
-    if (latestPoint !== null && latestPoint !== undefined && latestPoint.value !== null) {
-        if (chart.channel_type === 'DI') {
-            latestDisplay = latestPoint.value === 1 ? 'ВКЛ' : 'ОТКЛ';
-        } else {
-            const formatted = latestPoint.value.toFixed(2);
-            latestDisplay = chart.unit ? `${formatted} ${chart.unit}` : formatted;
-        }
-    }
+    // Унифицированное форматирование текущего значения через чистый утилитный хелпер
+    const latestDisplay = formatTelemetryValue(
+        latestPoint?.value,
+        chart.channel_type,
+        chart.unit,
+    );
+
+    const tooltipTimestamp = latestPoint?.timestamp
+        ? formatTimestamp(latestPoint.timestamp)
+        : 'нет данных';
 
     return (
         <div className={styles.widgetCard}>
@@ -64,7 +66,7 @@ export const ChartWidget = memo(function ChartWidget({
                 <div className={styles.widgetActionsGroup}>
                     <div
                         className={styles.latestValueBadge}
-                        title={`Последнее значение (${latestPoint?.timestamp ? new Date(latestPoint.timestamp).toLocaleTimeString() : 'нет данных'})`}
+                        title={`Последнее значение (${tooltipTimestamp})`}
                     >
                         <span className={styles.latestValueLabel}>Текущее:</span>
                         <span
@@ -78,9 +80,10 @@ export const ChartWidget = memo(function ChartWidget({
                         </span>
                     </div>
 
-                    <button
-                        type="button"
-                        className={styles.removeButton}
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className={styles.removeWidgetBtn}
                         onClick={() => onRemove(chart.id)}
                         title="Удалить график с дашборда"
                         aria-label="Удалить график"
@@ -111,7 +114,7 @@ export const ChartWidget = memo(function ChartWidget({
                                 y2="17"
                             />
                         </svg>
-                    </button>
+                    </Button>
                 </div>
             </div>
 
@@ -126,4 +129,6 @@ export const ChartWidget = memo(function ChartWidget({
             </div>
         </div>
     );
-});
+}
+
+export default memo(ChartWidget);

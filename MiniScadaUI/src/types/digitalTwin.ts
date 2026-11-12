@@ -38,6 +38,10 @@ export interface IDigitalTwin {
     readonly relations: readonly ITwinRelation[];
 }
 
+export const DEFAULT_TWIN_TYPE: TwinNodeType = 'equipment';
+export const DEFAULT_RELATION_TYPE = 'feeds_into';
+export const DEFAULT_TWIN_GROUP = 'Основная';
+
 export const TWIN_TYPE_LABELS: Record<string, string> = {
     equipment: 'Оборудование / Агрегат',
     tank: 'Резервуар / Контур',

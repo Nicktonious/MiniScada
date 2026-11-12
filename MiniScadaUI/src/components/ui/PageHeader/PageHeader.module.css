@@ -29,6 +29,14 @@
     color: var(--text, #6b6375);
 }
 
+.headerRight {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
 .statsBar {
     display: flex;
     align-items: center;
@@ -52,4 +60,11 @@
 .statValue {
     font-weight: 600;
     color: var(--accent, #aa3bff);
+}
+
+.actionsBar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
 }

@@ -46,12 +46,12 @@ export function useChartData(
         // Нормализация значения: value для AI, 0/1 для DI
         let numVal = 0;
         if (chart.channel_type === 'DI') {
-            const raw = liveTelemetry.value ?? liveTelemetry.raw_value;
-            numVal = raw === true || raw === 1 || String(raw) === '1' ? 1 : 0;
+            numVal = liveTelemetry.value === true || liveTelemetry.value === 1 ? 1 : 0;
         } else {
-            const rawEng = liveTelemetry.value ?? liveTelemetry.raw_value;
-            const parsed = typeof rawEng === 'number' ? rawEng : Number(rawEng ?? 0);
-            numVal = Number.isNaN(parsed) ? 0 : parsed;
+            numVal =
+                typeof liveTelemetry.value === 'number' && !Number.isNaN(liveTelemetry.value)
+                    ? liveTelemetry.value
+                    : 0;
         }
 
         const newPoint: ITelemetryPoint = {

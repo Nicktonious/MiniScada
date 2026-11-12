@@ -1,12 +1,18 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { FILTER_ALL } from '../../constants/filters';
 import { useDevicesSummary } from '../../hooks/useDevicesSummary';
-import { useDevices } from '../../store/useDeviceConfigStore';
-import { isDeviceConfigEnabled } from '../../utils/deviceAdapter';
-import DeviceConfigPanel from '../DeviceConfigPanel/DeviceConfigPanel';
+import { useJsonImportToolbar } from '../../hooks/useJsonImportToolbar';
+import { useDeviceConfigStore, useDevices } from '../../store/useDeviceConfigStore';
+import type { IDeviceConfig } from '../../types';
+import {
+    extractConnectionInfo,
+    isDeviceConfigEnabled,
+    parseUploadedDeviceConfigs,
+} from '../../utils/deviceAdapter';
 import DeviceModal, { type DeviceModalMode } from '../DeviceModal/DeviceModal';
 import DeviceTable from '../DeviceTable/DeviceTable';
 import { OverviewPageLayout } from '../layout';
-import { EmptyState, PageHeader } from '../ui';
+import { AlertBanner, Checkbox, EmptyState, FilterBar, JsonFileUploadButton, PageHeader } from '../ui';
 
 interface IDeviceModalState {
     readonly deviceId: string;
@@ -17,20 +23,63 @@ export interface DeviceOverviewProps {
     readonly className?: string;
 }
 
+type DeviceStatusFilter = typeof FILTER_ALL | 'ACTIVE' | 'DISABLED';
+
 /**
  * Вкладка «Устройства» (DeviceOverview).
  */
 export function DeviceOverview({ className }: DeviceOverviewProps = {}) {
     const devices = useDevices();
-    const [hideDisabled, setHideDisabled] = useState(false);
+    const importConfigs = useDeviceConfigStore((state) => state.importConfigs);
     const [activeModal, setActiveModal] = useState<IDeviceModalState | null>(null);
+
+    const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState<DeviceStatusFilter>(FILTER_ALL);
 
     const { totalDevices, enabledDevicesCount, onlineDevicesCount, totalChannels } =
         useDevicesSummary(devices);
 
-    const visibleDevices = hideDisabled
-        ? devices.filter((dev) => isDeviceConfigEnabled(dev))
-        : devices;
+    const {
+        replaceModeId,
+        replaceOnImport,
+        setReplaceOnImport,
+        isImporting,
+        feedback,
+        clearFeedback,
+        handleFilesSelected,
+    } = useJsonImportToolbar<IDeviceConfig>({
+        parseFn: parseUploadedDeviceConfigs,
+        onSave: async (items, replace) => {
+            await importConfigs(items, replace);
+        },
+        entityName: 'конфигураций устройств',
+    });
+
+    const hasActiveFilters = searchQuery.trim().length > 0 || statusFilter !== FILTER_ALL;
+
+    const handleResetFilters = useCallback(() => {
+        setSearchQuery('');
+        setStatusFilter(FILTER_ALL);
+    }, []);
+
+    const visibleDevices = useMemo(() => {
+        const query = searchQuery.trim().toLowerCase();
+        return devices.filter((dev) => {
+            const isEnabled = isDeviceConfigEnabled(dev);
+            if (statusFilter === 'ACTIVE' && !isEnabled) return false;
+            if (statusFilter === 'DISABLED' && isEnabled) return false;
+
+            if (!query) return true;
+
+            const nameMatch = (dev.name ?? '').toLowerCase().includes(query);
+            const idMatch = (dev.device_id ?? '').toLowerCase().includes(query);
+            const conn = extractConnectionInfo(dev);
+            const endpointMatch = conn.endpoint.toLowerCase().includes(query);
+            const slaveMatch = String(conn.slaveId).includes(query);
+
+            return nameMatch || idMatch || endpointMatch || slaveMatch;
+        });
+    }, [devices, searchQuery, statusFilter]);
 
     const handleOpenDetails = useCallback((deviceId: string) => {
         setActiveModal({ deviceId, mode: 'details' });
@@ -47,6 +96,36 @@ export function DeviceOverview({ className }: DeviceOverviewProps = {}) {
     const handleToggleModalMode = useCallback((editing: boolean) => {
         setActiveModal((prev) => (prev ? { ...prev, mode: editing ? 'edit' : 'details' } : null));
     }, []);
+
+    const headerActions = (
+        <>
+            <JsonFileUploadButton
+                variant="primary"
+                disabled={isImporting}
+                onBeforeOpen={clearFeedback}
+                onFilesSelected={handleFilesSelected}
+            >
+                Импорт JSON…
+            </JsonFileUploadButton>
+
+            <Checkbox
+                id={replaceModeId}
+                label="Заменять при импорте"
+                checked={replaceOnImport}
+                onChange={(e) => setReplaceOnImport(e.target.checked)}
+                disabled={isImporting}
+            />
+        </>
+    );
+
+    const banner = feedback ? (
+        <AlertBanner
+            variant={feedback.type}
+            onDismiss={clearFeedback}
+        >
+            {feedback.message}
+        </AlertBanner>
+    ) : null;
 
     return (
         <OverviewPageLayout
@@ -69,12 +148,33 @@ export function DeviceOverview({ className }: DeviceOverviewProps = {}) {
                             value: totalChannels,
                         },
                     ]}
+                    actions={headerActions}
                 />
             }
-            toolbar={
-                <DeviceConfigPanel
-                    hideDisabled={hideDisabled}
-                    onHideDisabledChange={setHideDisabled}
+            banner={banner}
+            filterBar={
+                <FilterBar
+                    search={{
+                        value: searchQuery,
+                        onChange: setSearchQuery,
+                        placeholder: 'Поиск по имени, ID, хосту или Unit ID…',
+                        label: 'Поиск по устройствам',
+                    }}
+                    filters={[
+                        {
+                            id: 'status',
+                            label: 'Статус',
+                            value: statusFilter,
+                            onChange: (val) => setStatusFilter(val as DeviceStatusFilter),
+                            options: [
+                                { value: FILTER_ALL, label: 'Все устройства' },
+                                { value: 'ACTIVE', label: 'Только активные' },
+                                { value: 'DISABLED', label: 'Только выключенные' },
+                            ],
+                        },
+                    ]}
+                    hasActiveFilters={hasActiveFilters}
+                    onReset={handleResetFilters}
                 />
             }
             modals={
@@ -95,14 +195,14 @@ export function DeviceOverview({ className }: DeviceOverviewProps = {}) {
             ) : (
                 <EmptyState
                     title={
-                        devices.length > 0 && hideDisabled
-                            ? 'Все конфигурации устройств сейчас выключены'
+                        devices.length > 0 && hasActiveFilters
+                            ? 'Нет устройств, соответствующих заданным фильтрам'
                             : 'Нет подключенных устройств'
                     }
                     description={
-                        devices.length > 0 && hideDisabled
-                            ? 'Включите нужные конфигурации в панели выше или снимите галочку «Скрывать выключенные устройства».'
-                            : 'Импортируйте JSON-конфигурацию устройства с помощью кнопки «Импорт / Открыть JSON…» выше.'
+                        devices.length > 0 && hasActiveFilters
+                            ? 'Попробуйте изменить параметры поиска или сбросить фильтры.'
+                            : 'Загрузите JSON-конфигурацию с помощью кнопки «Импорт JSON…» выше.'
                     }
                 />
             )}

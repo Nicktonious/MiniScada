@@ -9,7 +9,7 @@ import datetime
 import uuid
 from typing import Any, Dict, List, Literal, Optional
 
-from sqlalchemy import Column, Index
+from sqlalchemy import CheckConstraint, Column, Index
 from sqlmodel import Field, SQLModel
 
 from MiniScadaBack.database.session import JSON_VARIANT
@@ -109,6 +109,7 @@ class ScadaConfig(SQLModel, table=True):
 
     __table_args__ = (
         Index("idx_scada_configs_workspace_kind", "workspace_id", "kind"),
+        CheckConstraint("kind IN ('device', 'twin', 'dashboard')", name="check_scada_configs_kind"),
     )
 
 

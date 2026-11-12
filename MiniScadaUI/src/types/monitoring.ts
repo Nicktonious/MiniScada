@@ -66,7 +66,7 @@ export interface IBackendHistoryPointDTO {
 }
 
 /**
- * DTO ответа API истории телеметрии.
+ * DTO ответа API истории телеметрии (GET /api/telemetry/history).
  */
 export interface IBackendHistoryResponseDTO {
     readonly count: number;

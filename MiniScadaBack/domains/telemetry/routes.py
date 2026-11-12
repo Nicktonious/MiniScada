@@ -14,7 +14,7 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 
-from MiniScadaBack.api.sse import format_sse
+from MiniScadaBack.events.sse import format_sse
 from MiniScadaBack.dependencies import (
     get_event_bus,
     get_poller,
@@ -42,7 +42,9 @@ async def get_telemetry_history(
     device_id: Optional[str] = Query(default=None, description="Идентификатор Modbus устройства"),
     channel_id: Optional[str] = Query(default=None, description="Идентификатор канала"),
     from_time: Optional[str] = Query(default=None, alias="from", description="Начало периода (ISO 8601)"),
+    from_alt: Optional[str] = Query(default=None, alias="from_time", description="Начало периода (ISO 8601, альтернативный ключ)"),
     to_time: Optional[str] = Query(default=None, alias="to", description="Окончание периода (ISO 8601)"),
+    to_alt: Optional[str] = Query(default=None, alias="to_time", description="Окончание периода (ISO 8601, альтернативный ключ)"),
     limit: int = Query(default=1000, ge=1, le=10000, description="Максимальное количество точек"),
     downsample_limit: Optional[int] = Query(
         default=None,
@@ -53,11 +55,13 @@ async def get_telemetry_history(
     service: TelemetryQueryService = Depends(get_telemetry_query_service),
 ) -> TelemetryHistoryResponse:
     """Выполняет фильтрованную выборку исторических точек телеметрии."""
+    effective_from = from_time or from_alt
+    effective_to = to_time or to_alt
     filters = TelemetryFilter(
         device_id=device_id,
         channel_id=channel_id,
-        from_time=from_time,
-        to_time=to_time,
+        from_time=effective_from,
+        to_time=effective_to,
         limit=limit,
     )
     return await service.query_history(filters=filters, downsample_limit=downsample_limit)
@@ -73,15 +77,17 @@ async def get_channel_statistics(
     device_id: str = Query(..., description="Идентификатор устройства"),
     channel_id: str = Query(..., description="Идентификатор канала"),
     from_time: Optional[str] = Query(default=None, alias="from", description="Начало периода (ISO 8601)"),
+    from_alt: Optional[str] = Query(default=None, alias="from_time", description="Начало периода (ISO 8601, альтернативный ключ)"),
     to_time: Optional[str] = Query(default=None, alias="to", description="Окончание периода (ISO 8601)"),
+    to_alt: Optional[str] = Query(default=None, alias="to_time", description="Окончание периода (ISO 8601, альтернативный ключ)"),
     service: TelemetryQueryService = Depends(get_telemetry_query_service),
 ) -> Dict[str, Any]:
     """Возвращает агрегированную описательную статистику канала."""
     return await service.get_channel_statistics(
         device_id=device_id,
         channel_id=channel_id,
-        from_time=from_time,
-        to_time=to_time,
+        from_time=from_time or from_alt,
+        to_time=to_time or to_alt,
     )
 
 

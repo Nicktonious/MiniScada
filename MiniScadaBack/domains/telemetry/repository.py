@@ -89,7 +89,7 @@ class TelemetryHistoryRepository:
 
         if filters.from_time:
             from_dt = (
-                datetime.datetime.fromisoformat(filters.from_time.replace("Z", "+00:00"))
+                datetime.datetime.fromisoformat(filters.from_time.replace("Z", "+00:00").replace(" ", "+"))
                 if isinstance(filters.from_time, str)
                 else filters.from_time
             )
@@ -97,7 +97,7 @@ class TelemetryHistoryRepository:
 
         if filters.to_time:
             to_dt = (
-                datetime.datetime.fromisoformat(filters.to_time.replace("Z", "+00:00"))
+                datetime.datetime.fromisoformat(filters.to_time.replace("Z", "+00:00").replace(" ", "+"))
                 if isinstance(filters.to_time, str)
                 else filters.to_time
             )

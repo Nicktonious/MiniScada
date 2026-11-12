@@ -1,8 +1,8 @@
-import type { IDeviceConfig } from '../../../types';
-import { FormSectionLayout } from '../../layout';
-import { Button, FormField, Input, KeyValueListEditor, Select } from '../../ui';
-import type { ChannelBindingDraft } from '../../../hooks/useTwinDraftEditor';
-import styles from '../TwinModal.module.css';
+import type { IDeviceConfig } from '../../types';
+import { FormSectionLayout } from '../layout';
+import { Button, FormField, Input, KeyValueListEditor, Select } from '../ui';
+import type { ChannelBindingDraft } from '../../hooks/useTwinDraftEditor';
+import styles from './TwinModal.module.css';
 
 interface ChannelBindingDraftCardProps {
     readonly chDraft: ChannelBindingDraft;
@@ -68,27 +68,32 @@ function ChannelBindingDraftCard({
                 <FormField label="Канал источника (channel_id)">
                     <Select
                         value={chDraft.channel_id}
+                        disabled={!chDraft.device_id}
                         onChange={(e) =>
                             onChannelChange(chDraft.id, chDraft.device_id, e.target.value)
                         }
                         options={[
-                            { value: '', label: '— Выберите канал —' },
+                            {
+                                value: '',
+                                label: chDraft.device_id
+                                    ? '— Выберите канал —'
+                                    : 'Сначала выберите устройство',
+                            },
                             ...deviceChannels.map((c) => ({
                                 value: c.channel_id,
-                                label: `[${c.type}] ${c.alias || c.name} (${c.channel_id})`,
+                                label: `${c.alias || c.name || c.channel_id} [${c.type || 'DI'}]`,
                             })),
                         ]}
                     />
                 </FormField>
 
-                <FormField label="Роль / ключ в двойнике (role)">
+                <FormField label="Логическая роль (role) *">
                     <Input
                         type="text"
                         value={chDraft.role}
-                        onChange={(e) =>
-                            onUpdateBindingField(chDraft.id, 'role', e.target.value)
-                        }
-                        placeholder="discharge_pressure"
+                        onChange={(e) => onUpdateBindingField(chDraft.id, 'role', e.target.value)}
+                        placeholder="например, temperature_sensor"
+                        required
                     />
                 </FormField>
 
@@ -96,10 +101,8 @@ function ChannelBindingDraftCard({
                     <Input
                         type="text"
                         value={chDraft.label}
-                        onChange={(e) =>
-                            onUpdateBindingField(chDraft.id, 'label', e.target.value)
-                        }
-                        placeholder="Давление на выкиде насоса"
+                        onChange={(e) => onUpdateBindingField(chDraft.id, 'label', e.target.value)}
+                        placeholder="например, Датчик Т1 на входе"
                     />
                 </FormField>
             </div>
@@ -107,35 +110,28 @@ function ChannelBindingDraftCard({
             <div className={styles.channelMetaEditor}>
                 <div className={styles.channelMetaHeader}>
                     <span className={styles.fieldLabel}>
-                        Метаданные канала (группа, уставки, теги):
+                        Метаданные канала ({chDraft.metaDrafts.length})
                     </span>
                     <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => onAddChannelMeta(chDraft.id)}
                     >
-                        + Мета-тег канала
+                        + Метаданные
                     </Button>
                 </div>
 
                 {chDraft.metaDrafts.length > 0 && (
                     <KeyValueListEditor
                         items={chDraft.metaDrafts}
+                        keyPlaceholder="Ключ (например, phase, unit)"
+                        valuePlaceholder="Значение (например, L1, kW)"
+                        removeTitle="Удалить параметр"
                         compact
-                        keyPlaceholder="Ключ (напр. group)"
-                        valuePlaceholder="Значение (напр. Гидравлика)"
-                        removeTitle="Удалить мета-тег"
-                        onChange={(metaId, field, nextVal) =>
-                            onUpdateChannelMeta(
-                                chDraft.id,
-                                metaId,
-                                field,
-                                nextVal,
-                            )
+                        onChange={(metaId, field, val) =>
+                            onUpdateChannelMeta(chDraft.id, metaId, field, val)
                         }
-                        onRemove={(metaId) =>
-                            onRemoveChannelMeta(chDraft.id, metaId)
-                        }
+                        onRemove={(metaId) => onRemoveChannelMeta(chDraft.id, metaId)}
                     />
                 )}
             </div>

@@ -18,6 +18,7 @@ from MiniScadaBack.config import AppConfig
 from MiniScadaBack.database.session import async_session_factory, init_db
 from MiniScadaBack.dependencies import get_event_bus, set_runtime_poller
 from MiniScadaBack.domains.devices.routes import router as devices_router
+from MiniScadaBack.domains.telemetry.recorder import TelemetryHistoryRecorder
 from MiniScadaBack.domains.telemetry.routes import router as telemetry_router
 from MiniScadaBack.domains.twins.routes import router as twins_router
 from MiniScadaBack.domains.workspaces.repository import WorkspaceRepository
@@ -70,6 +71,22 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     )
     set_runtime_poller(poller)
 
+    # Инициализация и запуск фонового сохранения истории телеметрии (Observer)
+    recorder: TelemetryHistoryRecorder | None = None
+    if cfg.ENABLE_HISTORY_RECORDER:
+        recorder = TelemetryHistoryRecorder(
+            session_factory=session_factory,
+            event_bus=bus,
+            batch_size=cfg.HISTORY_BATCH_SIZE,
+            flush_interval_seconds=cfg.HISTORY_FLUSH_INTERVAL_SECONDS,
+        )
+        await recorder.start()
+        logger.info(
+            "TelemetryHistoryRecorder запущен (batch_size=%d, interval=%.1fс)",
+            cfg.HISTORY_BATCH_SIZE,
+            cfg.HISTORY_FLUSH_INTERVAL_SECONDS,
+        )
+
     if cfg.START_POLLER:
         poller.start()
         logger.info(
@@ -87,6 +104,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             poller.stop(timeout=2.0)
         set_runtime_poller(None)
         logger.info("ModbusPoller остановлен, рантайм освобожден")
+
+        if recorder is not None and recorder.is_running:
+            logger.info("Остановка TelemetryHistoryRecorder...")
+            await recorder.stop()
+            logger.info("TelemetryHistoryRecorder остановлен, данные сброшены в БД")
 
 
 def create_fastapi_app() -> FastAPI:

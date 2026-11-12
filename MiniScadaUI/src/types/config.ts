@@ -22,6 +22,27 @@ export type DigitalChannelType = 'DI' | 'DO';
 export type AnalogChannelType = 'AI';
 export type ChannelType = DigitalChannelType | AnalogChannelType;
 
+export const CHANNEL_TYPE_LABELS: Readonly<Record<ChannelType, string>> = {
+    DI: 'DI (Дискретный вход)',
+    DO: 'DO (Дискретный выход)',
+    AI: 'AI (Аналоговый вход)',
+};
+
+export const CHANNEL_TYPE_SHORT_LABELS: Readonly<Record<ChannelType, string>> = {
+    DI: 'DI (Вход)',
+    DO: 'DO (Выход)',
+    AI: 'AI (Аналог.)',
+};
+
+export const MODBUS_ADDRESS_MIN = 0;
+export const MODBUS_ADDRESS_MAX = 65535;
+
+export const REGISTER_TABLES_BY_CHANNEL_TYPE: Readonly<Record<ChannelType, readonly RegisterTable[]>> = {
+    AI: ['input_registers', 'holding_registers'],
+    DI: ['discrete_inputs', 'coils'],
+    DO: ['coils', 'discrete_inputs'],
+};
+
 export type SimulationPattern =
     'constant' | 'sine' | 'random_walk' | 'linear_ramp' | 'toggle' | 'pulse';
 

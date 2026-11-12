@@ -28,7 +28,6 @@ function resolveTwinStatusBadge(summary: ITwinTelemetrySummary): {
 export interface TwinCardProps {
     readonly twin: IDigitalTwin;
     readonly devicesMap: ReadonlyMap<string, IDeviceConfig>;
-    readonly onOpenDetails: (twin: IDigitalTwin) => void;
     readonly onOpenEdit: (twin: IDigitalTwin) => void;
     readonly onExportTwin: (twin: IDigitalTwin) => void;
     readonly onDeleteTwin: (twin: IDigitalTwin) => void;
@@ -41,7 +40,6 @@ export interface TwinCardProps {
 export default function TwinCard({
     twin,
     devicesMap,
-    onOpenDetails,
     onOpenEdit,
     onExportTwin,
     onDeleteTwin,
@@ -50,7 +48,6 @@ export default function TwinCard({
     const statusBadge = resolveTwinStatusBadge(statusSummary);
 
     const menuItems: IKebabMenuItem[] = [
-        { label: 'Подробнее', onClick: () => onOpenDetails(twin) },
         { label: 'Редактировать', onClick: () => onOpenEdit(twin) },
         { label: 'Экспорт JSON', onClick: () => onExportTwin(twin) },
         {
@@ -68,7 +65,7 @@ export default function TwinCard({
     return (
         <article
             className={styles.card}
-            onClick={() => onOpenDetails(twin)}
+            onClick={() => onOpenEdit(twin)}
         >
             <header className={styles.header}>
                 <h3 className={styles.title}>
@@ -77,7 +74,7 @@ export default function TwinCard({
                         className={styles.titleButton}
                         onClick={(e) => {
                             e.stopPropagation();
-                            onOpenDetails(twin);
+                            onOpenEdit(twin);
                         }}
                     >
                         {twin.name}

@@ -3,7 +3,7 @@ import type { IBackendHistoryResponseDTO, ITelemetryPoint } from '../types/monit
 
 /**
  * Запрашивает ретроспективный срез истории телеметрии канала с бэкенда
- * и нормализует его в плоский список точек ITelemetryPoint.
+ * и нормализует его в плоский список точек ITelemetryPoint в хронологическом порядке (ASC).
  *
  * @param deviceId Идентификатор устройства Modbus
  * @param channelId Идентификатор опрашиваемого канала
@@ -23,11 +23,14 @@ export async function fetchChannelHistory(
     const toTime = new Date();
     const fromTime = new Date(toTime.getTime() - windowMinutes * 60 * 1000);
 
+    const toIso = toTime.toISOString();
+    const fromIso = fromTime.toISOString();
+
     const params = new URLSearchParams({
         device_id: deviceId,
         channel_id: channelId,
-        from_time: fromTime.toISOString(),
-        to_time: toTime.toISOString(),
+        from: fromIso,
+        to: toIso,
         limit: String(limit),
     });
 
@@ -37,19 +40,23 @@ export async function fetchChannelHistory(
     const rawPoints = Array.isArray(data?.points) ? data.points : [];
 
     // Преобразование DTO бэкенда в абстрактный ITelemetryPoint строго по контракту eng_value
-    return rawPoints.map((p) => {
-        let val: number | null = null;
-        if (typeof p.eng_value === 'number') {
-            val = Number.isNaN(p.eng_value) ? null : p.eng_value;
-        } else if (p.eng_value !== null && p.eng_value !== undefined) {
-            const parsed = Number(p.eng_value);
-            val = Number.isNaN(parsed) ? null : parsed;
-        }
+    const points = rawPoints.map((p) => {
+        const rawTs = p.recorded_at;
+        const normalizedTs =
+            rawTs && !rawTs.endsWith('Z') && !rawTs.includes('+') ? `${rawTs}Z` : rawTs;
+
+        const val =
+            typeof p.eng_value === 'number' && !Number.isNaN(p.eng_value) ? p.eng_value : null;
 
         return {
-            timestamp: p.recorded_at,
+            timestamp: normalizedTs,
             value: val,
             quality: p.quality ?? 'GOOD',
         };
     });
+
+    // Сортируем точки строго по возрастанию временной метки (ASC) для корректного отображения в ECharts
+    return points.sort(
+        (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
+    );
 }

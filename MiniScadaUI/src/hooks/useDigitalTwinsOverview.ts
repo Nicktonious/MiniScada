@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FILTER_ALL } from '../constants/filters';
 import { useDevices } from '../store/useDeviceConfigStore';
 import { useTwinConfigStore } from '../store/useTwinConfigStore';
 import type { IDeviceConfig } from '../types';
@@ -16,10 +17,10 @@ export function useDigitalTwinsOverview() {
     const deleteTwinStore = useTwinConfigStore((state) => state.deleteTwin);
 
     const [searchQuery, setSearchQuery] = useState('');
-    const [typeFilter, setTypeFilter] = useState<string>('ALL');
+    const [typeFilter, setTypeFilter] = useState<string>(FILTER_ALL);
 
     const [modalTwinId, setModalTwinId] = useState<string | null>(null);
-    const [modalMode, setModalMode] = useState<'view' | 'edit' | 'create'>('view');
+    const [modalMode, setModalMode] = useState<'edit' | 'create' | null>(null);
     const [draftNewTwin, setDraftNewTwin] = useState<IDigitalTwin | null>(null);
 
     useEffect(() => {
@@ -33,22 +34,28 @@ export function useDigitalTwinsOverview() {
         [importTwins],
     );
 
+    const closeModal = useCallback(() => {
+        setModalTwinId(null);
+        setDraftNewTwin(null);
+        setModalMode(null);
+    }, []);
+
     const handleSaveTwin = useCallback(
         async (originalTwinId: string, updatedTwin: IDigitalTwin) => {
             await upsertTwin(originalTwinId, updatedTwin);
-            setModalTwinId(updatedTwin.twin_id);
+            closeModal();
         },
-        [upsertTwin],
+        [closeModal, upsertTwin],
     );
 
     const handleDeleteTwin = useCallback(
         async (twin: IDigitalTwin) => {
             await deleteTwinStore(twin.twin_id);
             if (modalTwinId === twin.twin_id) {
-                setModalTwinId(null);
+                closeModal();
             }
         },
-        [deleteTwinStore, modalTwinId],
+        [closeModal, deleteTwinStore, modalTwinId],
     );
 
     const handleCreateNewTwin = useCallback(() => {
@@ -66,27 +73,16 @@ export function useDigitalTwinsOverview() {
         downloadJsonFile(twin, `${twin.twin_id}.twin.json`);
     }, []);
 
-    const openViewModal = useCallback((twin: IDigitalTwin) => {
-        setDraftNewTwin(null);
-        setModalTwinId(twin.twin_id);
-        setModalMode('view');
-    }, []);
-
     const openEditModal = useCallback((twin: IDigitalTwin) => {
         setDraftNewTwin(null);
         setModalTwinId(twin.twin_id);
         setModalMode('edit');
     }, []);
 
-    const closeModal = useCallback(() => {
-        setModalTwinId(null);
-        setDraftNewTwin(null);
-    }, []);
-
     const filteredTwins = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return twins.filter((twin) => {
-            if (typeFilter !== 'ALL' && twin.type !== typeFilter) {
+            if (typeFilter !== FILTER_ALL && twin.type !== typeFilter) {
                 return false;
             }
             if (!q) return true;
@@ -118,11 +114,11 @@ export function useDigitalTwinsOverview() {
 
     const existingTwinIds = useMemo(() => twins.map((t) => t.twin_id), [twins]);
 
-    const hasActiveFilters = searchQuery.trim() !== '' || typeFilter !== 'ALL';
+    const hasActiveFilters = searchQuery.trim() !== '' || typeFilter !== FILTER_ALL;
 
     const handleResetFilters = useCallback(() => {
         setSearchQuery('');
-        setTypeFilter('ALL');
+        setTypeFilter(FILTER_ALL);
     }, []);
 
     return {
@@ -145,7 +141,6 @@ export function useDigitalTwinsOverview() {
         handleCreateNewTwin,
         handleExportAllTwins,
         handleExportSingleTwin,
-        openViewModal,
         openEditModal,
         closeModal,
     };

@@ -7,7 +7,6 @@ import styles from './TwinGrid.module.css';
 export interface TwinGridProps {
     readonly twins: readonly IDigitalTwin[];
     readonly devices: readonly IDeviceConfig[];
-    readonly onOpenDetails: (twin: IDigitalTwin) => void;
     readonly onOpenEdit: (twin: IDigitalTwin) => void;
     readonly onExportTwin: (twin: IDigitalTwin) => void;
     readonly onDeleteTwin: (twin: IDigitalTwin) => void;

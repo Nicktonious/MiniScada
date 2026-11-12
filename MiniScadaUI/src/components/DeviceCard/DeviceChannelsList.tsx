@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import type { IChannel } from '../../types';
+import { CHANNEL_TYPE_LABELS, type IChannel } from '../../types';
 import { AnalogChannelIndicator, DigitalChannelIndicator } from '../ChannelIndicators';
 import { EmptyState } from '../ui';
 import styles from './DeviceCard.module.css';
@@ -45,18 +45,18 @@ export function DeviceChannelsList({ channels }: IDeviceChannelsListProps) {
     return (
         <div className={styles.channelsSection}>
             <DigitalChannelGroup
-                title="Дискретные входы (DI)"
+                title={CHANNEL_TYPE_LABELS.DI}
                 channels={diChannels}
             />
 
             <DigitalChannelGroup
-                title="Дискретные выходы (DO)"
+                title={CHANNEL_TYPE_LABELS.DO}
                 channels={doChannels}
             />
 
             {aiChannels.length > 0 && (
                 <div className={styles.group}>
-                    <span className={styles.groupTitle}>Аналоговые входы (AI)</span>
+                    <span className={styles.groupTitle}>{CHANNEL_TYPE_LABELS.AI}</span>
                     <div className={styles.aiList}>
                         {aiChannels.map((channel) => (
                             <AnalogChannelIndicator

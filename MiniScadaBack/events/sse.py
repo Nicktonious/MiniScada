@@ -1,5 +1,6 @@
 """
 Модуль трансляции данных через Server-Sent Events (SSE).
+Форматирование сообщений протокола SSE и генерация потоков событий.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ def format_sse(
     """
     Форматирует полезную нагрузку в стандартизированный поток SSE:
     data: {json_payload}\\n\\n
-    
+
     :param data: Данные (словарь, список или строка).
     :param event: Опциональное имя события SSE (event: name).
     :param event_id: Опциональный идентификатор события (id: 123).
@@ -53,11 +54,11 @@ def sse_event_stream(
 ) -> Generator[str, None, None]:
     """
     Потоковый генератор Server-Sent Events.
-    
+
     Подписывается на шину событий EventBus, изолирует поток через queue.Queue
     для предотвращения блокировки опроса медленными клиентами, транслирует срез
     телеметрии клиенту и корректно отписывается при разрыве соединения (GeneratorExit).
-    
+
     :param event_bus: Экземпляр шины событий.
     :param heartbeat_interval: Интервал отправки keep-alive комментариев (сек).
     :param send_latest: Отправлять ли сразу последний известный срез при подключении.
@@ -99,4 +100,3 @@ def sse_event_stream(
     finally:
         # Обязательное освобождение ресурсов и отписка от шины
         event_bus.unsubscribe_telemetry(on_telemetry)
-        logger.info("SSE клиент успешно отписан от EventBus, ресурсы освобождены")

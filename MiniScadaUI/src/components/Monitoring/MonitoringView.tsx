@@ -1,11 +1,11 @@
 import { useState, useCallback } from 'react';
 import { useDashboardStore } from '../../store/useDashboardStore.ts';
 import type { DashboardMode, IChartConfig } from '../../types/monitoring.ts';
+import { OverviewPageLayout } from '../Layout/OverviewPageLayout.tsx';
 import { PageHeader } from '../ui/PageHeader/PageHeader.tsx';
 import { AddChartModal } from './AddChartModal.tsx';
 import { DashboardGrid } from './DashboardGrid.tsx';
 import { DashboardHeader } from './DashboardHeader.tsx';
-import styles from './Monitoring.module.css';
 
 export function MonitoringView() {
     const mode = useDashboardStore((state) => state.mode);
@@ -55,31 +55,42 @@ export function MonitoringView() {
     );
 
     return (
-        <div className={styles.monitoringContainer}>
-            <PageHeader
-                title="Мониторинг сигналов"
-                subtitle="Потоковая визуализация параметров технологического процесса в реальном времени и ретроспективный анализ данных телеметрии."
-                stats={[
-                    { label: 'Виджетов на панели', value: charts.length },
-                    {
-                        label: 'Текущий режим',
-                        value: mode === 'realtime' ? 'Realtime (Live)' : 'История (БД)',
-                    },
-                    {
-                        label: 'Глубина среза',
-                        value: `${historyWindowMinutes} мин`,
-                    },
-                ]}
-            />
-
-            <DashboardHeader
-                mode={mode}
-                historyWindowMinutes={historyWindowMinutes}
-                onModeChange={handleModeChange}
-                onHistoryWindowChange={handleHistoryWindowChange}
-                onOpenAddModal={handleOpenAddModal}
-            />
-
+        <OverviewPageLayout
+            header={
+                <PageHeader
+                    title="Мониторинг сигналов"
+                    subtitle="Потоковая визуализация параметров технологического процесса в реальном времени и ретроспективный анализ данных телеметрии."
+                    stats={[
+                        { label: 'Виджетов на панели', value: charts.length },
+                        {
+                            label: 'Текущий режим',
+                            value: mode === 'realtime' ? 'Realtime (Live)' : 'История (БД)',
+                        },
+                        {
+                            label: 'Глубина среза',
+                            value: `${historyWindowMinutes} мин`,
+                        },
+                    ]}
+                />
+            }
+            filterBar={
+                <DashboardHeader
+                    mode={mode}
+                    historyWindowMinutes={historyWindowMinutes}
+                    onModeChange={handleModeChange}
+                    onHistoryWindowChange={handleHistoryWindowChange}
+                    onOpenAddModal={handleOpenAddModal}
+                />
+            }
+            modals={
+                <AddChartModal
+                    isOpen={isAddModalOpen}
+                    onClose={handleCloseAddModal}
+                    onAdd={handleAddChart}
+                    existingCharts={charts}
+                />
+            }
+        >
             <DashboardGrid
                 charts={charts}
                 mode={mode}
@@ -87,14 +98,7 @@ export function MonitoringView() {
                 onRemoveChart={handleRemoveChart}
                 onOpenAddModal={handleOpenAddModal}
             />
-
-            <AddChartModal
-                isOpen={isAddModalOpen}
-                onClose={handleCloseAddModal}
-                onAdd={handleAddChart}
-                existingCharts={charts}
-            />
-        </div>
+        </OverviewPageLayout>
     );
 }
 

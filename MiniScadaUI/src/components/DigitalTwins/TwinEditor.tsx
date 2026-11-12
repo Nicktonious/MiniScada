@@ -15,12 +15,17 @@ import {
     type IKeyValueDraftItem,
 } from '../ui';
 import { FormSectionLayout } from '../layout';
-import { TwinChannelsSection } from './editor/TwinChannelsSection';
+import { TwinChannelsSection } from './TwinChannelsSection';
 import {
     useTwinDraftEditor,
     type RelationDraft,
 } from '../../hooks/useTwinDraftEditor';
 import styles from './TwinModal.module.css';
+
+const RELATION_TYPE_OPTIONS = Object.entries(TWIN_RELATION_LABELS).map(([k, label]) => ({
+    value: k,
+    label,
+}));
 
 interface TwinGeneralSectionProps {
     readonly twinId: string;
@@ -189,10 +194,7 @@ function TwinRelationsSection({
                                 onChange={(e) =>
                                     onUpdateRelation(rel.id, 'relation_type', e.target.value)
                                 }
-                                options={Object.entries(TWIN_RELATION_LABELS).map(([k, label]) => ({
-                                    value: k,
-                                    label,
-                                }))}
+                                options={RELATION_TYPE_OPTIONS}
                             />
                             <Input
                                 type="text"

@@ -40,7 +40,7 @@ class TelemetryQueryService:
         records = await self.repository.query_history(filters)
 
         # Преобразование ORM-записей в DTO чтения
-        items: List[TelemetryPointRead] = [
+        points: List[TelemetryPointRead] = [
             TelemetryPointRead(
                 id=r.id or 0,
                 recorded_at=r.recorded_at,
@@ -56,12 +56,12 @@ class TelemetryQueryService:
         ]
 
         # Опциональное прореживание (Decimation / Downsampling) для UI-графиков
-        if downsample_limit and len(items) > downsample_limit:
-            items = self._decimate_points(items, target_count=downsample_limit)
+        if downsample_limit and len(points) > downsample_limit:
+            points = self._decimate_points(points, target_count=downsample_limit)
 
         return TelemetryHistoryResponse(
-            total=len(items),
-            items=items,
+            count=len(points),
+            points=points,
         )
 
     async def get_channel_statistics(

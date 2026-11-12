@@ -8,6 +8,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, Dict, List, Optional, Union
 
+from pydantic import computed_field
 from sqlalchemy import BigInteger, Column, DateTime, Index, Integer, TypeDecorator
 from sqlalchemy.dialects.postgresql import TIMESTAMP
 from sqlmodel import Field, SQLModel
@@ -204,5 +205,5 @@ class TelemetryFilter(SQLModel):
 
 class TelemetryHistoryResponse(SQLModel):
     """Ответ API с историческими точками телеметрии."""
-    total: int = Field(..., description="Количество возвращенных точек")
-    items: List[TelemetryPointRead] = Field(default_factory=list, description="Список точек телеметрии")
+    count: int = Field(..., description="Количество возвращенных точек")
+    points: List[TelemetryPointRead] = Field(default_factory=list, description="Список точек телеметрии")

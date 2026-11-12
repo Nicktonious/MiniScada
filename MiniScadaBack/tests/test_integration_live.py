@@ -10,11 +10,13 @@ import pathlib
 import time
 import unittest
 
-from MiniScadaBack.api.sse import sse_event_stream
-from MiniScadaBack.app import create_app
+from fastapi.testclient import TestClient
+
 from MiniScadaBack.config import AppConfig
 from MiniScadaBack.config_manager.loader import ConfigManager
+from MiniScadaBack.dependencies import get_event_bus, set_runtime_poller
 from MiniScadaBack.events.bus import EventBus
+from MiniScadaBack.fastapi_app import create_fastapi_app
 from MiniScadaBack.poller.poller import ModbusPoller
 from ModbusSlaveEmu import ModbusSlaveManager
 
@@ -102,15 +104,11 @@ class TestEndToEndLive(unittest.TestCase):
         self.assertEqual(pump_dev["status"], "ONLINE")
         self.assertIn("di_pump1_ready", pump_dev["channels"])
 
-        # 4. Проверка Flask приложения и эндпоинтов
-        app = create_app(
-            config=AppConfig(),
-            start_poller=False,
-            event_bus=bus,
-            config_manager=cfg_mgr,
-            poller=poller,
-        )
-        client = app.test_client()
+        # 4. Проверка FastAPI приложения и эндпоинтов
+        fastapi_app = create_fastapi_app()
+        fastapi_app.dependency_overrides[get_event_bus] = lambda: bus
+        set_runtime_poller(poller)
+        client = TestClient(fastapi_app)
 
         # Публикуем срез в шину
         bus.publish_telemetry(snapshot)
@@ -118,31 +116,25 @@ class TestEndToEndLive(unittest.TestCase):
         # Тест GET /api/latest
         latest_resp = client.get("/api/latest")
         self.assertEqual(latest_resp.status_code, 200)
-        latest_json = latest_resp.get_json()
+        latest_json = latest_resp.json()
         self.assertIn("devices", latest_json)
         self.assertEqual(latest_json["devices"]["io_module_combo_01"]["status"], "ONLINE")
 
         # Тест GET /api/health
         health_resp = client.get("/api/health")
         self.assertEqual(health_resp.status_code, 200)
-        health_data = health_resp.get_json()
+        health_data = health_resp.json()
         self.assertEqual(health_data["status"], "UP")
         self.assertEqual(health_data["devices_monitored"], 3)
         self.assertTrue(health_data["has_telemetry"])
 
-        # Тест GET /api/devices
-        devices_resp = client.get("/api/devices")
-        self.assertEqual(devices_resp.status_code, 200)
-        self.assertEqual(devices_resp.get_json()["count"], 3)
-
         # 5. Тест потока SSE
-        sse_resp = client.get("/api/events")
-        self.assertEqual(sse_resp.status_code, 200)
-        first_sse_chunk = next(sse_resp.response)
-        text = first_sse_chunk.decode("utf-8") if isinstance(first_sse_chunk, bytes) else first_sse_chunk
-        self.assertIn("data: ", text)
-        self.assertIn("io_module_combo_01", text)
-        self.assertIn("ONLINE", text)
+        with client.stream("GET", "/api/events") as sse_stream:
+            self.assertEqual(sse_stream.status_code, 200)
+            chunk = next(sse_stream.iter_text())
+            self.assertIn("data: ", chunk)
+            self.assertIn("io_module_combo_01", chunk)
+            self.assertIn("ONLINE", chunk)
 
 
 if __name__ == "__main__":

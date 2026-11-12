@@ -1,6 +1,8 @@
 import { memo, useMemo, useRef, useEffect } from 'react';
 import ReactEChartsComponent from 'echarts-for-react';
+import { useTheme } from '../../hooks/useTheme.ts';
 import type { DashboardMode, IChartConfig, ITelemetryPoint } from '../../types/monitoring.ts';
+import { formatTimestamp } from '../../utils/telemetryFormatter.ts';
 import styles from './Monitoring.module.css';
 
 // Обработка ESM/CJS импорта в Vite
@@ -16,25 +18,15 @@ export interface IChartComponentProps {
     readonly error: string | null;
 }
 
-function formatTimestamp(isoString: string): string {
-    const d = new Date(isoString);
-    if (Number.isNaN(d.getTime())) {
-        return isoString;
-    }
-    return d.toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-    });
-}
-
-export const ChartComponent = memo(function ChartComponent({
+export function ChartComponent({
     chart,
     mode,
     points,
     isLoading,
     error,
 }: IChartComponentProps) {
+    const { theme } = useTheme();
+    const isDark = theme === 'dark';
     const echartsRef = useRef<any>(null);
 
     // Очистка экземпляра ECharts при демонтировании карточки
@@ -62,6 +54,15 @@ export const ChartComponent = memo(function ChartComponent({
         const lineColor = isDigital ? '#10b981' : '#3b82f6';
         const areaColorStop = isDigital ? 'rgba(16, 185, 129, 0.2)' : 'rgba(59, 130, 246, 0.2)';
 
+        // Тематические цвета для осей, сетки и тултипа
+        const splitLineColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)';
+        const axisLineColor = isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)';
+        const labelColor = isDark ? '#9ca3af' : '#6b6375';
+        const tooltipBg = isDark ? 'rgba(24, 24, 27, 0.95)' : 'rgba(255, 255, 255, 0.95)';
+        const tooltipBorder = isDark ? '#3f3f46' : '#e5e4e7';
+        const tooltipTitleColor = isDark ? '#a1a1aa' : '#6b6375';
+        const tooltipValueColor = isDark ? '#fafafa' : '#08060d';
+
         return {
             backgroundColor: 'transparent',
             animation: !isRealtime,
@@ -73,9 +74,9 @@ export const ChartComponent = memo(function ChartComponent({
             },
             tooltip: {
                 trigger: 'axis',
-                backgroundColor: 'rgba(24, 24, 27, 0.9)',
-                borderColor: '#3f3f46',
-                textStyle: { color: '#f4f4f5', fontSize: 12 },
+                backgroundColor: tooltipBg,
+                borderColor: tooltipBorder,
+                textStyle: { color: tooltipValueColor, fontSize: 12 },
                 formatter: (params: Array<{ value: [string, number]; seriesName?: string }>) => {
                     if (!params || params.length === 0) return '';
                     const item = params[0];
@@ -89,10 +90,10 @@ export const ChartComponent = memo(function ChartComponent({
                     }
 
                     return `
-                        <div style="font-size:11px;color:#a1a1aa;margin-bottom:4px;">${timeStr}</div>
+                        <div style="font-size:11px;color:${tooltipTitleColor};margin-bottom:4px;">${timeStr}</div>
                         <div style="display:flex;align-items:center;gap:6px;">
                             <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${lineColor}"></span>
-                            <span style="font-weight:600;color:#fafafa;">${displayVal}</span>
+                            <span style="font-weight:600;color:${tooltipValueColor};">${displayVal}</span>
                         </div>
                     `;
                 },
@@ -101,15 +102,15 @@ export const ChartComponent = memo(function ChartComponent({
                 type: 'time',
                 splitLine: {
                     show: true,
-                    lineStyle: { color: 'rgba(255, 255, 255, 0.06)' },
+                    lineStyle: { color: splitLineColor },
                 },
                 axisLabel: {
-                    color: '#71717a',
+                    color: labelColor,
                     fontSize: 10,
                     formatter: '{HH}:{mm}:{ss}',
                 },
                 axisLine: {
-                    lineStyle: { color: 'rgba(255, 255, 255, 0.12)' },
+                    lineStyle: { color: axisLineColor },
                 },
             },
             yAxis: isDigital
@@ -120,11 +121,11 @@ export const ChartComponent = memo(function ChartComponent({
                       interval: 1,
                       splitLine: {
                           show: true,
-                          lineStyle: { color: 'rgba(255, 255, 255, 0.06)' },
+                          lineStyle: { color: splitLineColor },
                       },
                       axisLine: { show: false },
                       axisLabel: {
-                          color: '#71717a',
+                          color: labelColor,
                           fontSize: 10,
                           formatter: (val: number) => (val === 1 ? '1 (ON)' : '0 (OFF)'),
                       },
@@ -134,13 +135,13 @@ export const ChartComponent = memo(function ChartComponent({
                       scale: true,
                       splitLine: {
                           show: true,
-                          lineStyle: { color: 'rgba(255, 255, 255, 0.06)' },
+                          lineStyle: { color: splitLineColor },
                       },
                       axisLine: { show: false },
                       axisLabel: {
-                          color: '#71717a',
+                          color: labelColor,
                           fontSize: 10,
-                          formatter: (val: number) => (chart.unit ? `${val}` : `${val}`),
+                          formatter: (val: number) => `${val}`,
                       },
                   },
             dataZoom:
@@ -151,10 +152,12 @@ export const ChartComponent = memo(function ChartComponent({
                               bottom: 4,
                               height: 18,
                               borderColor: 'transparent',
-                              backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                              backgroundColor: isDark
+                                  ? 'rgba(255, 255, 255, 0.04)'
+                                  : 'rgba(0, 0, 0, 0.04)',
                               fillerColor: 'rgba(59, 130, 246, 0.2)',
                               handleStyle: { color: '#3b82f6' },
-                              textStyle: { color: '#71717a', fontSize: 9 },
+                              textStyle: { color: labelColor, fontSize: 9 },
                           },
                           {
                               type: 'inside',
@@ -190,7 +193,7 @@ export const ChartComponent = memo(function ChartComponent({
                 },
             ],
         };
-    }, [chart, mode, points]);
+    }, [chart, mode, points, isDark]);
 
     if (error) {
         return (
@@ -213,7 +216,11 @@ export const ChartComponent = memo(function ChartComponent({
     if (points.length === 0) {
         return (
             <div className={styles.chartEmptyState}>
-                <span>Ожидание данных телеметрии...</span>
+                <span>
+                    {mode === 'history'
+                        ? 'Нет исторических данных за выбранный период'
+                        : 'Ожидание данных телеметрии...'}
+                </span>
             </div>
         );
     }
@@ -229,4 +236,6 @@ export const ChartComponent = memo(function ChartComponent({
             />
         </div>
     );
-});
+}
+
+export default memo(ChartComponent);

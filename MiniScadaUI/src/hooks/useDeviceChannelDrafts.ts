@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { ChannelType, IDeviceConfig } from '../types';
+import type { IDeviceConfig } from '../types';
 import {
     applyChannelEditsToDevice,
     createEmptyChannelDraft,
@@ -21,20 +21,15 @@ export function useDeviceChannelDrafts({ device, onSave }: UseDeviceChannelDraft
     const [errorMessage, setErrorMessage] = useState('');
 
     const updateChannelDraft = useCallback((uid: string, patch: Partial<IChannelEditDraft>) => {
-        setDrafts((prev) => prev.map((item) => (item.uid === uid ? { ...item, ...patch } : item)));
-    }, []);
-
-    const handleChannelTypeChange = useCallback((uid: string, nextType: ChannelType) => {
         setDrafts((prev) =>
-            prev.map((item) =>
-                item.uid === uid
-                    ? {
-                          ...item,
-                          type: nextType,
-                          table: getDefaultTableForChannelType(nextType),
-                      }
-                    : item,
-            ),
+            prev.map((item) => {
+                if (item.uid !== uid) return item;
+                const next = { ...item, ...patch };
+                if (patch.type && patch.type !== item.type && !patch.table) {
+                    next.table = getDefaultTableForChannelType(patch.type);
+                }
+                return next;
+            }),
         );
     }, []);
 
@@ -69,7 +64,6 @@ export function useDeviceChannelDrafts({ device, onSave }: UseDeviceChannelDraft
         errorMessage,
         setErrorMessage,
         updateChannelDraft,
-        handleChannelTypeChange,
         handleAddChannel,
         handleDeleteChannel,
         handleSave,

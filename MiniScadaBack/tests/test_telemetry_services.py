@@ -44,8 +44,8 @@ class TestTelemetryServices(unittest.IsolatedAsyncioTestCase):
     async def test_telemetry_query_service_empty(self) -> None:
         """Тест запроса истории и статистики на пустой базе."""
         res = await self.query_service.query_history(TelemetryFilter(device_id="dev1"))
-        self.assertEqual(res.total, 0)
-        self.assertEqual(len(res.items), 0)
+        self.assertEqual(res.count, 0)
+        self.assertEqual(len(res.points), 0)
 
         stats = await self.query_service.get_channel_statistics("dev1", "ch1")
         self.assertEqual(stats["count"], 0)
@@ -92,20 +92,20 @@ class TestTelemetryServices(unittest.IsolatedAsyncioTestCase):
         res = await self.query_service.query_history(
             TelemetryFilter(device_id="dev1", channel_id="temp", limit=200)
         )
-        self.assertEqual(res.total, 100)
-        self.assertEqual(res.items[0].eng_value, 198.0)
-        self.assertEqual(res.items[-1].eng_value, 0.0)
+        self.assertEqual(res.count, 100)
+        self.assertEqual(res.points[0].eng_value, 198.0)
+        self.assertEqual(res.points[-1].eng_value, 0.0)
 
         # Тест прореживания (downsample_limit = 10)
         res_downsampled = await self.query_service.query_history(
             TelemetryFilter(device_id="dev1", channel_id="temp", limit=200),
             downsample_limit=10,
         )
-        self.assertEqual(res_downsampled.total, 10)
-        self.assertEqual(len(res_downsampled.items), 10)
+        self.assertEqual(res_downsampled.count, 10)
+        self.assertEqual(len(res_downsampled.points), 10)
         # Граничные отсчеты должны сохраняться
-        self.assertEqual(res_downsampled.items[0].eng_value, 198.0)
-        self.assertEqual(res_downsampled.items[-1].eng_value, 0.0)
+        self.assertEqual(res_downsampled.points[0].eng_value, 198.0)
+        self.assertEqual(res_downsampled.points[-1].eng_value, 0.0)
 
         # Тест статистики
         stats = await self.query_service.get_channel_statistics("dev1", "temp")
@@ -164,8 +164,8 @@ class TestTelemetryServices(unittest.IsolatedAsyncioTestCase):
             repo = TelemetryHistoryRepository(session)
             qs = TelemetryQueryService(repo)
             res = await qs.query_history(TelemetryFilter(device_id="sensor_node_1"))
-            self.assertEqual(res.total, 2)
-            temp_point = next((p for p in res.items if p.channel_id == "temperature"), None)
+            self.assertEqual(res.count, 2)
+            temp_point = next((p for p in res.points if p.channel_id == "temperature"), None)
             self.assertIsNotNone(temp_point)
             self.assertEqual(temp_point.eng_value, 25.0)
             self.assertEqual(temp_point.unit, "°C")
@@ -219,7 +219,7 @@ class TestTelemetryServices(unittest.IsolatedAsyncioTestCase):
             repo = TelemetryHistoryRepository(session)
             qs = TelemetryQueryService(repo)
             res = await qs.query_history(TelemetryFilter(device_id="dev_loop"))
-            self.assertEqual(res.total, 3)
+            self.assertEqual(res.count, 3)
 
 
 if __name__ == "__main__":

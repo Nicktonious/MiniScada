@@ -1,8 +1,9 @@
-import { TWIN_TYPE_LABELS } from '../../types/digitalTwin';
+import { FILTER_ALL } from '../../constants/filters';
 import { useDigitalTwinsOverview } from '../../hooks/useDigitalTwinsOverview';
+import { useJsonImportToolbar } from '../../hooks/useJsonImportToolbar';
+import { parseDigitalTwinsJsonPayload, TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
 import { OverviewPageLayout } from '../layout';
-import { EmptyState, FilterBar, PageHeader } from '../ui';
-import TwinConfigPanel from './TwinConfigPanel';
+import { AlertBanner, Button, Checkbox, EmptyState, FilterBar, JsonFileUploadButton, PageHeader } from '../ui';
 import TwinGrid from './TwinGrid';
 import TwinModal from './TwinModal';
 
@@ -31,10 +32,72 @@ export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = 
         handleCreateNewTwin,
         handleExportAllTwins,
         handleExportSingleTwin,
-        openViewModal,
         openEditModal,
         closeModal,
     } = useDigitalTwinsOverview();
+
+    const {
+        replaceModeId,
+        replaceOnImport,
+        setReplaceOnImport,
+        isImporting,
+        feedback,
+        clearFeedback,
+        handleFilesSelected,
+    } = useJsonImportToolbar<IDigitalTwin>({
+        parseFn: parseDigitalTwinsJsonPayload,
+        onSave: async (items, replace) => {
+            await handleImportTwins(items, replace);
+        },
+        entityName: 'цифровых двойников',
+    });
+
+    const headerActions = (
+        <>
+            <Button
+                variant="primary"
+                onClick={handleCreateNewTwin}
+            >
+                + Создать двойник
+            </Button>
+
+            <JsonFileUploadButton
+                variant="ghost"
+                title="Импортировать JSON-файлы цифровых двойников"
+                disabled={isImporting}
+                onBeforeOpen={clearFeedback}
+                onFilesSelected={handleFilesSelected}
+            >
+                Импорт JSON…
+            </JsonFileUploadButton>
+
+            <Button
+                variant="secondary"
+                onClick={handleExportAllTwins}
+                disabled={twins.length === 0 || isImporting}
+                title="Скачать текущие конфигурации всех двойников в JSON-файл"
+            >
+                Скачать JSON
+            </Button>
+
+            <Checkbox
+                id={replaceModeId}
+                label="Заменять при импорте"
+                checked={replaceOnImport}
+                onChange={(e) => setReplaceOnImport(e.target.checked)}
+                disabled={isImporting}
+            />
+        </>
+    );
+
+    const banner = feedback ? (
+        <AlertBanner
+            variant={feedback.type}
+            onDismiss={clearFeedback}
+        >
+            {feedback.message}
+        </AlertBanner>
+    ) : null;
 
     return (
         <OverviewPageLayout
@@ -47,16 +110,10 @@ export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = 
                         { label: 'Двойников', value: twins.length },
                         { label: 'Сгруппировано каналов', value: totalBoundChannels },
                     ]}
+                    actions={headerActions}
                 />
             }
-            toolbar={
-                <TwinConfigPanel
-                    twinsCount={twins.length}
-                    onImportTwins={handleImportTwins}
-                    onExportAllTwins={handleExportAllTwins}
-                    onCreateNewTwin={handleCreateNewTwin}
-                />
-            }
+            banner={banner}
             filterBar={
                 <FilterBar
                     search={{
@@ -72,7 +129,7 @@ export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = 
                             value: typeFilter,
                             onChange: setTypeFilter,
                             options: [
-                                { value: 'ALL', label: 'Все типы узлов' },
+                                { value: FILTER_ALL, label: 'Все типы узлов' },
                                 ...Object.entries(TWIN_TYPE_LABELS).map(([key, label]) => ({
                                     value: key,
                                     label,
@@ -87,12 +144,11 @@ export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = 
             modals={
                 <TwinModal
                     twin={activeModalTwin}
-                    initialMode={modalMode}
+                    isCreateMode={modalMode === 'create'}
                     existingTwinIds={existingTwinIds}
                     devices={devices}
                     onClose={closeModal}
                     onSaveTwin={handleSaveTwin}
-                    onExportTwin={handleExportSingleTwin}
                 />
             }
         >
@@ -105,7 +161,6 @@ export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = 
                 <TwinGrid
                     twins={filteredTwins}
                     devices={devices}
-                    onOpenDetails={openViewModal}
                     onOpenEdit={openEditModal}
                     onExportTwin={handleExportSingleTwin}
                     onDeleteTwin={handleDeleteTwin}

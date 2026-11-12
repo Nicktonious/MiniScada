@@ -1,6 +1,10 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import type { DashboardMode } from '../../types/monitoring.ts';
 import { Button } from '../ui/Button/Button.tsx';
+import {
+    SegmentedControl,
+    type ISegmentedOption,
+} from '../ui/SegmentedControl/SegmentedControl.tsx';
 import styles from './Monitoring.module.css';
 
 export interface IDashboardHeaderProps {
@@ -11,67 +15,66 @@ export interface IDashboardHeaderProps {
     readonly onOpenAddModal: () => void;
 }
 
-const HISTORY_WINDOW_OPTIONS: readonly { readonly value: number; readonly label: string }[] = [
-    { value: 15, label: '15 мин' },
-    { value: 30, label: '30 мин' },
-    { value: 60, label: '1 час' },
-    { value: 180, label: '3 часа' },
+const MODE_OPTIONS: readonly ISegmentedOption<DashboardMode>[] = [
+    {
+        id: 'realtime',
+        label: (
+            <span className={styles.segmentedLiveLabel}>
+                <span
+                    className={styles.pulseLiveDot}
+                    aria-hidden="true"
+                />
+                <span>Реальное время</span>
+            </span>
+        ),
+    },
+    {
+        id: 'history',
+        label: 'История',
+    },
 ];
 
-export const DashboardHeader = memo(function DashboardHeader({
+const HISTORY_WINDOW_OPTIONS: readonly ISegmentedOption<string>[] = [
+    { id: '15', label: '15 мин' },
+    { id: '30', label: '30 мин' },
+    { id: '60', label: '1 час' },
+    { id: '180', label: '3 часа' },
+];
+
+export function DashboardHeader({
     mode,
     historyWindowMinutes,
     onModeChange,
     onHistoryWindowChange,
     onOpenAddModal,
 }: IDashboardHeaderProps) {
+    const currentWindowStr = useMemo(() => String(historyWindowMinutes), [historyWindowMinutes]);
+
     return (
         <div className={styles.dashboardHeader}>
             <div className={styles.headerControlsLeft}>
-                {/* Переключатель режимов: Real-time vs History */}
-                <div
-                    className={styles.modeSegmentedControl}
-                    role="group"
-                    aria-label="Режим отображения"
-                >
-                    <button
-                        type="button"
-                        className={`${styles.modeButton} ${mode === 'realtime' ? styles.modeButtonActive : ''}`}
-                        onClick={() => onModeChange('realtime')}
-                    >
-                        <span
-                            className={styles.pulseLiveDot}
-                            aria-hidden="true"
-                        />
-                        Реальное время
-                    </button>
-                    <button
-                        type="button"
-                        className={`${styles.modeButton} ${mode === 'history' ? styles.modeButtonActive : ''}`}
-                        onClick={() => onModeChange('history')}
-                    >
-                        История
-                    </button>
-                </div>
+                {/* Унифицированный переключатель режимов через общий SegmentedControl */}
+                <SegmentedControl<DashboardMode>
+                    options={MODE_OPTIONS}
+                    value={mode}
+                    onChange={onModeChange}
+                    ariaLabel="Режим отображения дашборда"
+                />
 
-                {/* Селектор глубины истории (только в режиме History) */}
+                {/* Селектор глубины истории через общий SegmentedControl (только в режиме History) */}
                 {mode === 'history' && (
                     <div
-                        className={styles.historyWindowSelector}
+                        className={styles.historyWindowContainer}
                         role="group"
                         aria-label="Глубина истории"
                     >
                         <span className={styles.historyWindowLabel}>Окно:</span>
-                        {HISTORY_WINDOW_OPTIONS.map((opt) => (
-                            <button
-                                key={opt.value}
-                                type="button"
-                                className={`${styles.windowPill} ${historyWindowMinutes === opt.value ? styles.windowPillActive : ''}`}
-                                onClick={() => onHistoryWindowChange(opt.value)}
-                            >
-                                {opt.label}
-                            </button>
-                        ))}
+                        <SegmentedControl<string>
+                            options={HISTORY_WINDOW_OPTIONS}
+                            value={currentWindowStr}
+                            onChange={(val) => onHistoryWindowChange(Number(val))}
+                            ariaLabel="Выбор временного окна ретроспективного анализа"
+                        />
                     </div>
                 )}
             </div>
@@ -111,4 +114,6 @@ export const DashboardHeader = memo(function DashboardHeader({
             </div>
         </div>
     );
-});
+}
+
+export default memo(DashboardHeader);

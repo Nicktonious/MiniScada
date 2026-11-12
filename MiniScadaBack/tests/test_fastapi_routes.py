@@ -284,8 +284,9 @@ class TestFastAPIRoutes(unittest.TestCase):
         )
         self.assertEqual(res_hist.status_code, 200)
         hist_data = res_hist.json()
-        self.assertEqual(hist_data["total"], 0)
-        self.assertIsInstance(hist_data["items"], list)
+        self.assertEqual(hist_data["count"], 0)
+        self.assertEqual(hist_data["points"], [])
+        self.assertIsInstance(hist_data["points"], list)
 
         # GET /api/telemetry/statistics
         res_stats = self.client.get(
