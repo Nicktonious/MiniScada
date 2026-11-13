@@ -1,46 +1,107 @@
 /**
- * Типы данных и функции нормализации для сущности «Цифровой двойник» (Digital Twin).
+ * Спецификация цифрового двойника по стандарту Azure Digital Twins Definition Language (DTDL) v2.0.
+ * Строгий контракт без дублирующих полей:
+ * - Telemetry (read-only поток временных рядов Modbus AI/DI);
+ * - Properties (разделение на Desired уставки и Reported факт/паспорт);
+ * - Components (модульная иерархическая композиция узлов из интерфейсов);
+ * - Relationships (топологический граф связей между двойниками).
  */
 
 export type TwinNodeType = 'equipment' | 'tank' | 'warehouse' | 'conveyor' | 'custom';
 
-export interface ITwinChannelBinding {
-    /** Логическая роль / ключ параметра в рамках двойника (например, discharge_pressure) */
-    readonly role: string;
-    /** Идентификатор физического устройства-источника */
+export type DTDLSchemaType =
+    | 'double'
+    | 'float'
+    | 'integer'
+    | 'long'
+    | 'boolean'
+    | 'string'
+    | 'dateTime';
+
+export type PropertyScalarValue = string | number | boolean;
+
+export interface IChannelBinding {
     readonly device_id: string;
-    /** Идентификатор канала в источнике */
     readonly channel_id: string;
-    /** Пользовательское наименование параметра в контексте двойника */
+}
+
+/**
+ * Поток телеметрии цифрового двойника по спецификации DTDL (read-only).
+ */
+export interface IDTDLTelemetry {
+    readonly name: string;
     readonly label?: string;
-    /** Произвольные метаданные, навешенные на канал внутри двойника (группа, уставки, теги) */
-    readonly meta?: Record<string, string>;
+    readonly schema: DTDLSchemaType;
+    readonly unit?: string;
+    readonly binding: IChannelBinding;
 }
 
-export interface ITwinRelation {
-    /** Тип связи (feeds_into, is_part_of, consumes_from, depends_on) */
-    readonly relation_type: string;
-    /** ID целевого цифрового двойника */
+/**
+ * Желаемое состояние / уставка параметра (SCADA Setpoint).
+ */
+export interface IPropertyDesired {
+    readonly value: PropertyScalarValue;
+    readonly schema?: DTDLSchemaType;
+    readonly unit?: string;
+}
+
+/**
+ * Фактически подтвержденное состояние из регистров Modbus или паспорта агрегата.
+ */
+export interface IPropertyReported {
+    readonly value?: PropertyScalarValue;
+    readonly schema?: DTDLSchemaType;
+    readonly unit?: string;
+    readonly binding?: IChannelBinding;
+    readonly last_sync?: string;
+}
+
+/**
+ * Свойства цифрового двойника: строгое разделение на Desired и Reported.
+ */
+export interface ITwinProperties {
+    readonly desired: Record<string, IPropertyDesired>;
+    readonly reported: Record<string, IPropertyReported>;
+}
+
+/**
+ * Компонент сложного двойника (вложенный узел, собираемый из интерфейса).
+ */
+export interface ITwinComponent {
+    readonly name: string;
+    readonly component_model: string;
+    readonly description?: string;
+    readonly telemetry: readonly IDTDLTelemetry[];
+    readonly properties: ITwinProperties;
+}
+
+/**
+ * Топологическая связь между двойниками (DTDL Relationship).
+ */
+export interface ITwinRelationship {
+    readonly name: string;
     readonly target_twin_id: string;
+    readonly properties?: Record<string, unknown>;
 }
 
+/**
+ * Спецификация цифрового двойника в стандарте Azure DTDL v2.0.
+ */
 export interface IDigitalTwin {
-    readonly schema_version?: string;
+    readonly schema_version: '2.0' | string;
     readonly twin_id: string;
     readonly name: string;
+    readonly dtdl_model_id: string;
     readonly type: TwinNodeType | string;
     readonly description?: string;
-    /** Паспортные / статические метаданные двойника (Key-Value) */
-    readonly properties: Record<string, string | number | boolean>;
-    /** Сгруппированные каналы с метаданными */
-    readonly channels: readonly ITwinChannelBinding[];
-    /** Связи с другими цифровыми двойниками */
-    readonly relations: readonly ITwinRelation[];
+    readonly telemetry: readonly IDTDLTelemetry[];
+    readonly properties: ITwinProperties;
+    readonly components: Record<string, ITwinComponent>;
+    readonly relationships: readonly ITwinRelationship[];
 }
 
 export const DEFAULT_TWIN_TYPE: TwinNodeType = 'equipment';
 export const DEFAULT_RELATION_TYPE = 'feeds_into';
-export const DEFAULT_TWIN_GROUP = 'Основная';
 
 export const TWIN_TYPE_LABELS: Record<string, string> = {
     equipment: 'Оборудование / Агрегат',
@@ -57,167 +118,146 @@ export const TWIN_RELATION_LABELS: Record<string, string> = {
     depends_on: 'Зависит от (depends_on)',
 };
 
+export interface IResolvedTwinBinding {
+    readonly path: string;
+    readonly role: string;
+    readonly label?: string;
+    readonly schema?: DTDLSchemaType;
+    readonly unit?: string;
+    readonly binding: IChannelBinding;
+    readonly kind: 'telemetry' | 'property' | 'component_telemetry' | 'component_property';
+}
+
 /**
- * Нормализует сырой JSON-объект цифрового двойника к строгому интерфейсу IDigitalTwin.
- * Поддерживает как массив `channels`, так и словарь `telemetry`.
+ * Извлекает все физические привязки к Modbus-каналам из двойника:
+ * - Корневая телеметрия (twin.telemetry);
+ * - Reported свойства с привязкой (twin.properties.reported);
+ * - Телеметрия и свойства вложенных компонентов (twin.components).
  */
-export function normalizeDigitalTwinConfig(raw: unknown): IDigitalTwin | null {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-        return null;
-    }
+export function extractAllTwinBindings(twin: IDigitalTwin): IResolvedTwinBinding[] {
+    const list: IResolvedTwinBinding[] = [];
 
-    const obj = raw as Record<string, unknown>;
-    const twinId = typeof obj.twin_id === 'string' ? obj.twin_id.trim() : '';
-    const name = typeof obj.name === 'string' ? obj.name.trim() : '';
-
-    if (!twinId || !name) {
-        return null;
-    }
-
-    const type =
-        typeof obj.type === 'string' && obj.type.trim().length > 0 ? obj.type.trim() : 'equipment';
-
-    const description =
-        typeof obj.description === 'string' && obj.description.trim().length > 0
-            ? obj.description.trim()
-            : undefined;
-
-    const properties: Record<string, string | number | boolean> = {};
-    if (obj.properties && typeof obj.properties === 'object' && !Array.isArray(obj.properties)) {
-        for (const [k, v] of Object.entries(obj.properties as Record<string, unknown>)) {
-            if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
-                properties[k] = v;
-            } else if (v !== null && v !== undefined) {
-                properties[k] = String(v);
-            }
-        }
-    }
-
-    const channels: ITwinChannelBinding[] = [];
-
-    if (Array.isArray(obj.channels)) {
-        obj.channels.forEach((item, idx) => {
-            if (!item || typeof item !== 'object') return;
-            const ch = item as Record<string, unknown>;
-            const deviceId = typeof ch.device_id === 'string' ? ch.device_id.trim() : '';
-            const channelId = typeof ch.channel_id === 'string' ? ch.channel_id.trim() : '';
-            if (!deviceId || !channelId) return;
-
-            const role =
-                typeof ch.role === 'string' && ch.role.trim().length > 0
-                    ? ch.role.trim()
-                    : channelId || `param_${idx + 1}`;
-            const label =
-                typeof ch.label === 'string' && ch.label.trim().length > 0
-                    ? ch.label.trim()
-                    : undefined;
-
-            const meta: Record<string, string> = {};
-            if (ch.meta && typeof ch.meta === 'object' && !Array.isArray(ch.meta)) {
-                for (const [mk, mv] of Object.entries(ch.meta as Record<string, unknown>)) {
-                    if (mv !== null && mv !== undefined && String(mv).trim() !== '') {
-                        meta[mk] = String(mv);
-                    }
-                }
-            }
-
-            channels.push({
-                role,
-                device_id: deviceId,
-                channel_id: channelId,
-                ...(label ? { label } : {}),
-                ...(Object.keys(meta).length > 0 ? { meta } : {}),
-            });
-        });
-    } else if (
-        obj.telemetry &&
-        typeof obj.telemetry === 'object' &&
-        !Array.isArray(obj.telemetry)
-    ) {
-        for (const [roleKey, bindingRaw] of Object.entries(
-            obj.telemetry as Record<string, unknown>,
-        )) {
-            if (!bindingRaw || typeof bindingRaw !== 'object') continue;
-            const b = bindingRaw as Record<string, unknown>;
-            const deviceId = typeof b.device_id === 'string' ? b.device_id.trim() : '';
-            const channelId = typeof b.channel_id === 'string' ? b.channel_id.trim() : '';
-            if (!deviceId || !channelId) continue;
-
-            const label =
-                typeof b.label === 'string' && b.label.trim().length > 0
-                    ? b.label.trim()
-                    : undefined;
-
-            const meta: Record<string, string> = {};
-            if (b.meta && typeof b.meta === 'object' && !Array.isArray(b.meta)) {
-                for (const [mk, mv] of Object.entries(b.meta as Record<string, unknown>)) {
-                    if (mv !== null && mv !== undefined && String(mv).trim() !== '') {
-                        meta[mk] = String(mv);
-                    }
-                }
-            }
-
-            channels.push({
-                role: roleKey,
-                device_id: deviceId,
-                channel_id: channelId,
-                ...(label ? { label } : {}),
-                ...(Object.keys(meta).length > 0 ? { meta } : {}),
+    // 1. Корневая телеметрия
+    for (const t of twin.telemetry || []) {
+        if (t?.binding?.device_id && t?.binding?.channel_id) {
+            list.push({
+                path: `telemetry.${t.name}`,
+                role: t.name,
+                label: t.label,
+                schema: t.schema,
+                unit: t.unit,
+                binding: t.binding,
+                kind: 'telemetry',
             });
         }
     }
 
-    const relations: ITwinRelation[] = [];
-    if (Array.isArray(obj.relations)) {
-        for (const relItem of obj.relations) {
-            if (!relItem || typeof relItem !== 'object') continue;
-            const r = relItem as Record<string, unknown>;
-            const relType = typeof r.relation_type === 'string' ? r.relation_type.trim() : '';
-            const targetId = typeof r.target_twin_id === 'string' ? r.target_twin_id.trim() : '';
-            if (relType && targetId && targetId !== twinId) {
-                relations.push({
-                    relation_type: relType,
-                    target_twin_id: targetId,
+    // 2. Reported свойства с привязкой к Modbus
+    if (twin.properties?.reported) {
+        for (const [propName, prop] of Object.entries(twin.properties.reported)) {
+            if (prop?.binding?.device_id && prop?.binding?.channel_id) {
+                list.push({
+                    path: `properties.reported.${propName}`,
+                    role: propName,
+                    label: propName,
+                    schema: prop.schema,
+                    unit: prop.unit,
+                    binding: prop.binding,
+                    kind: 'property',
                 });
             }
         }
     }
 
-    return {
-        schema_version: typeof obj.schema_version === 'string' ? obj.schema_version : '1.0',
-        twin_id: twinId,
-        name,
-        type,
-        ...(description ? { description } : {}),
-        properties,
-        channels,
-        relations,
-    };
+    // 3. Компоненты
+    if (twin.components) {
+        for (const [compKey, comp] of Object.entries(twin.components)) {
+            for (const t of comp.telemetry || []) {
+                if (t?.binding?.device_id && t?.binding?.channel_id) {
+                    list.push({
+                        path: `components.${compKey}.telemetry.${t.name}`,
+                        role: `${compKey}.${t.name}`,
+                        label: t.label ? `${comp.name}: ${t.label}` : `${comp.name}: ${t.name}`,
+                        schema: t.schema,
+                        unit: t.unit,
+                        binding: t.binding,
+                        kind: 'component_telemetry',
+                    });
+                }
+            }
+            if (comp.properties?.reported) {
+                for (const [propName, prop] of Object.entries(comp.properties.reported)) {
+                    if (prop?.binding?.device_id && prop?.binding?.channel_id) {
+                        list.push({
+                            path: `components.${compKey}.properties.reported.${propName}`,
+                            role: `${compKey}.${propName}`,
+                            label: `${comp.name}: ${propName}`,
+                            schema: prop.schema,
+                            unit: prop.unit,
+                            binding: prop.binding,
+                            kind: 'component_property',
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    return list;
 }
 
 /**
- * Разбирает произвольный JSON (одиночный двойник, массив двойников или `{ twins: [...] }`).
+ * Извлекает массив цифровых двойников из импортируемого JSON (массив или { twins: [...] }).
  */
 export function parseDigitalTwinsJsonPayload(raw: unknown): IDigitalTwin[] {
-    const candidates: unknown[] = [];
-
     if (Array.isArray(raw)) {
-        candidates.push(...raw);
-    } else if (raw && typeof raw === 'object') {
+        return raw.filter(
+            (item): item is IDigitalTwin =>
+                Boolean(item && typeof item === 'object' && 'twin_id' in item),
+        );
+    }
+    if (raw && typeof raw === 'object') {
         const obj = raw as Record<string, unknown>;
         if (Array.isArray(obj.twins)) {
-            candidates.push(...obj.twins);
-        } else {
-            candidates.push(obj);
+            return obj.twins.filter(
+                (item): item is IDigitalTwin =>
+                    Boolean(item && typeof item === 'object' && 'twin_id' in item),
+            );
+        }
+        if ('twin_id' in obj) {
+            return [obj as unknown as IDigitalTwin];
         }
     }
+    return [];
+}
 
-    const result: IDigitalTwin[] = [];
-    for (const item of candidates) {
-        const normalized = normalizeDigitalTwinConfig(item);
-        if (normalized) {
-            result.push(normalized);
-        }
-    }
-    return result;
+/**
+ * Узел топологического графа цифровых двойников.
+ */
+export interface ITwinGraphNode {
+    readonly id: string;
+    readonly label: string;
+    readonly type: string;
+    readonly dtdl_model_id: string;
+    readonly telemetry_count: number;
+    readonly components_count: number;
+}
+
+/**
+ * Направленное ребро топологического графа связей цифровых двойников.
+ */
+export interface ITwinGraphEdge {
+    readonly source: string;
+    readonly target: string;
+    readonly name: string;
+    readonly relation_type: string;
+    readonly properties?: Record<string, unknown>;
+}
+
+/**
+ * Данные топологического графа, возвращаемые бэкендом (GET /api/twins/graph).
+ */
+export interface ITwinsGraphData {
+    readonly nodes: readonly ITwinGraphNode[];
+    readonly edges: readonly ITwinGraphEdge[];
 }

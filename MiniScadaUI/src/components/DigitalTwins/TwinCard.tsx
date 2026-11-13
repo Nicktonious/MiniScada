@@ -1,13 +1,12 @@
 import { useTwinStatus, type ITwinTelemetrySummary } from '../../hooks/useTwinStatus';
 import type { IDeviceConfig } from '../../types';
 import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
-import { getTwinBindingDisplayName } from '../../utils/channelUtils';
 import { pluralizeRu } from '../../utils/pluralize';
 import { KebabMenu, StatusBadge, type IKebabMenuItem, type StatusBadgeVariant } from '../ui';
 import { TwinChannelValue } from './TwinChannelValue';
 import styles from './TwinCard.module.css';
 
-const PREVIEW_CHANNELS_LIMIT = 3;
+const PREVIEW_TELEMETRY_LIMIT = 3;
 
 function resolveTwinStatusBadge(summary: ITwinTelemetrySummary): {
     variant: StatusBadgeVariant;
@@ -34,10 +33,9 @@ export interface TwinCardProps {
 }
 
 /**
- * Компактная карточка цифрового двойника для сетки: название, тип, живые значения
- * первых каналов, агрегированный статус и действия в меню.
+ * Карточка цифрового двойника DTDL: заголовок, DTMI, живые значения телеметрии и статус.
  */
-export default function TwinCard({
+export function TwinCard({
     twin,
     devicesMap,
     onOpenEdit,
@@ -58,9 +56,18 @@ export default function TwinCard({
         },
     ];
 
-    const channelsCount = twin.channels.length;
-    const relationsCount = twin.relations.length;
-    const preview = twin.channels.slice(0, PREVIEW_CHANNELS_LIMIT);
+    // Потоки DTDL телеметрии датчиков
+    const telemetryItems = (twin.telemetry || []).map((t) => ({
+        name: t.name,
+        label: t.label || t.name,
+        device_id: t.binding.device_id,
+        channel_id: t.binding.channel_id,
+        unit: t.unit,
+    }));
+
+    const preview = telemetryItems.slice(0, PREVIEW_TELEMETRY_LIMIT);
+    const telemetryCount = telemetryItems.length;
+    const relationsCount = twin.relationships?.length ?? 0;
 
     return (
         <article
@@ -86,32 +93,41 @@ export default function TwinCard({
                 />
             </header>
 
-            <p className={styles.meta}>
-                {twin.twin_id} · {TWIN_TYPE_LABELS[twin.type] || twin.type}
-            </p>
+            <div className={styles.metaRow}>
+                <span className={styles.meta}>
+                    {twin.twin_id} · {TWIN_TYPE_LABELS[twin.type] || twin.type}
+                </span>
+                {twin.dtdl_model_id && (
+                    <span className={styles.dtmiBadge} title={`DTMI: ${twin.dtdl_model_id}`}>
+                        {twin.dtdl_model_id}
+                    </span>
+                )}
+            </div>
 
             {twin.description && <p className={styles.description}>{twin.description}</p>}
 
             {preview.length > 0 && (
                 <ul className={styles.values}>
-                    {preview.map((binding) => {
-                        const deviceConfig = devicesMap.get(binding.device_id);
+                    {preview.map((item) => {
+                        const deviceConfig = devicesMap.get(item.device_id);
                         const channelConfig = deviceConfig?.channels?.find(
-                            (c) => c.channel_id === binding.channel_id,
+                            (c) => c.channel_id === item.channel_id,
                         );
-                        const label = getTwinBindingDisplayName(binding, channelConfig);
-                        const itemKey = `${binding.device_id}:${binding.channel_id}:${binding.role}`;
+                        const itemKey = `${item.device_id}:${item.channel_id}:${item.name}`;
 
                         return (
                             <li
                                 key={itemKey}
                                 className={styles.value}
                             >
-                                <span className={styles.valueLabel}>{label}</span>
+                                <span className={styles.valueLabel} title={item.label}>
+                                    {item.label}
+                                    {item.unit && <span className={styles.unit}>({item.unit})</span>}
+                                </span>
                                 <TwinChannelValue
                                     deviceConfig={deviceConfig}
                                     channelConfig={channelConfig}
-                                    label={label}
+                                    label={item.label}
                                 />
                             </li>
                         );
@@ -130,10 +146,12 @@ export default function TwinCard({
                     }
                 />
                 <span className={styles.counts}>
-                    {channelsCount} {pluralizeRu(channelsCount, ['канал', 'канала', 'каналов'])} ·{' '}
+                    {telemetryCount} {pluralizeRu(telemetryCount, ['поток', 'потока', 'потоков'])} телеметрии ·{' '}
                     {relationsCount} {pluralizeRu(relationsCount, ['связь', 'связи', 'связей'])}
                 </span>
             </footer>
         </article>
     );
 }
+
+export default TwinCard;

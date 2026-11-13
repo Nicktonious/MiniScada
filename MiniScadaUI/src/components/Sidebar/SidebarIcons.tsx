@@ -100,5 +100,30 @@ export function TabIcon({ tabId }: { readonly tabId: AppTabId }): ReactNode {
                     <path d="m19 9-5 5-4-4-3 3" />
                 </svg>
             );
+        case 'grafana':
+            return (
+                <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                >
+                    <rect
+                        x="3"
+                        y="3"
+                        width="18"
+                        height="18"
+                        rx="2"
+                    />
+                    <path d="M7 17v-4" />
+                    <path d="M12 17V7" />
+                    <path d="M17 17v-7" />
+                </svg>
+            );
     }
 }

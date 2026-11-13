@@ -31,25 +31,29 @@ interface TwinGeneralSectionProps {
     readonly twinId: string;
     readonly name: string;
     readonly type: string;
+    readonly dtdlModelId: string;
     readonly description: string;
     readonly onTwinIdChange: (value: string) => void;
     readonly onNameChange: (value: string) => void;
     readonly onTypeChange: (value: string) => void;
+    readonly onDtdlModelIdChange: (value: string) => void;
     readonly onDescriptionChange: (value: string) => void;
 }
 
-function TwinGeneralSection({
+export function TwinGeneralSection({
     twinId,
     name,
     type,
+    dtdlModelId,
     description,
     onTwinIdChange,
     onNameChange,
     onTypeChange,
+    onDtdlModelIdChange,
     onDescriptionChange,
 }: TwinGeneralSectionProps) {
     return (
-        <FormSectionLayout title="1. Паспорт цифрового двойника">
+        <FormSectionLayout title="1. Паспорт цифрового двойника (DTDL v2.0)">
             <div className={styles.formGrid}>
                 <FormField label="ID двойника (twin_id) *">
                     <Input
@@ -82,6 +86,16 @@ function TwinGeneralSection({
                     />
                 </FormField>
 
+                <FormField label="DTMI идентификатор модели (DTDL) *">
+                    <Input
+                        type="text"
+                        value={dtdlModelId}
+                        onChange={(e) => onDtdlModelIdChange(e.target.value)}
+                        placeholder="dtmi:miniscada:models:equipment;2"
+                        required
+                    />
+                </FormField>
+
                 <FormField
                     label="Описание"
                     fullWidth
@@ -90,7 +104,7 @@ function TwinGeneralSection({
                         type="text"
                         value={description}
                         onChange={(e) => onDescriptionChange(e.target.value)}
-                        placeholder="Назначение сложного устройства или технологического узла"
+                        placeholder="Назначение агрегата или технологического узла"
                     />
                 </FormField>
             </div>
@@ -105,7 +119,7 @@ interface TwinPropertiesSectionProps {
     readonly onRemoveProperty: (id: string) => void;
 }
 
-function TwinPropertiesSection({
+export function TwinPropertiesSection({
     propertyDrafts,
     onAddProperty,
     onUpdateProperty,
@@ -113,7 +127,7 @@ function TwinPropertiesSection({
 }: TwinPropertiesSectionProps) {
     return (
         <FormSectionLayout
-            title={`2. Метаинформация и паспортные свойства (${propertyDrafts.length})`}
+            title={`3. Паспортные свойства (${propertyDrafts.length})`}
             actionSlot={
                 <Button
                     variant="ghost"
@@ -125,14 +139,14 @@ function TwinPropertiesSection({
             }
             hint={
                 propertyDrafts.length === 0 &&
-                'Нет статических свойств (например, max_pressure_bar, location).'
+                'Статические свойства не заданы (например, location, max_pressure_bar).'
             }
         >
             {propertyDrafts.length > 0 && (
                 <KeyValueListEditor
                     items={propertyDrafts}
-                    keyPlaceholder="Ключ (например, max_pressure_bar)"
-                    valuePlaceholder="Значение (например, 16.0)"
+                    keyPlaceholder="Ключ (например, location)"
+                    valuePlaceholder="Значение (например, Цех №1)"
                     removeTitle="Удалить свойство"
                     onChange={onUpdateProperty}
                     onRemove={onRemoveProperty}
@@ -155,7 +169,7 @@ interface TwinRelationsSectionProps {
     readonly onRemoveRelation: (id: string) => void;
 }
 
-function TwinRelationsSection({
+export function TwinRelationsSection({
     relationDrafts,
     existingTwinIds,
     currentTwinId,
@@ -167,7 +181,7 @@ function TwinRelationsSection({
 
     return (
         <FormSectionLayout
-            title={`4. Связи с другими двойниками (${relationDrafts.length})`}
+            title={`4. Связи в графе топологии (${relationDrafts.length})`}
             actionSlot={
                 <Button
                     variant="ghost"
@@ -297,18 +311,13 @@ export function TwinEditor({
                 twinId={state.twinId}
                 name={state.name}
                 type={state.type}
+                dtdlModelId={state.dtdlModelId}
                 description={state.description}
                 onTwinIdChange={actions.setTwinId}
                 onNameChange={actions.setName}
                 onTypeChange={actions.setType}
+                onDtdlModelIdChange={actions.setDtdlModelId}
                 onDescriptionChange={actions.setDescription}
-            />
-
-            <TwinPropertiesSection
-                propertyDrafts={state.propertyDrafts}
-                onAddProperty={actions.handleAddProperty}
-                onUpdateProperty={actions.handleUpdateProperty}
-                onRemoveProperty={actions.handleRemoveProperty}
             />
 
             <TwinChannelsSection
@@ -319,9 +328,13 @@ export function TwinEditor({
                 onDeviceChange={actions.handleDeviceChangeForBinding}
                 onChannelChange={actions.handleChannelChangeForBinding}
                 onUpdateBindingField={actions.handleUpdateBindingField}
-                onAddChannelMeta={actions.handleAddChannelMeta}
-                onUpdateChannelMeta={actions.handleUpdateChannelMeta}
-                onRemoveChannelMeta={actions.handleRemoveChannelMeta}
+            />
+
+            <TwinPropertiesSection
+                propertyDrafts={state.propertyDrafts}
+                onAddProperty={actions.handleAddProperty}
+                onUpdateProperty={actions.handleUpdateProperty}
+                onRemoveProperty={actions.handleRemoveProperty}
             />
 
             <TwinRelationsSection

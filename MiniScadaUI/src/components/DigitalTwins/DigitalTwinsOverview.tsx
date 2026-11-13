@@ -1,17 +1,38 @@
+import { useState } from 'react';
 import { FILTER_ALL } from '../../constants/filters';
 import { useDigitalTwinsOverview } from '../../hooks/useDigitalTwinsOverview';
 import { useJsonImportToolbar } from '../../hooks/useJsonImportToolbar';
 import { parseDigitalTwinsJsonPayload, TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
 import { OverviewPageLayout } from '../layout';
-import { AlertBanner, Button, Checkbox, EmptyState, FilterBar, JsonFileUploadButton, PageHeader } from '../ui';
+import {
+    AlertBanner,
+    Button,
+    Checkbox,
+    EmptyState,
+    FilterBar,
+    JsonFileUploadButton,
+    PageHeader,
+    SegmentedControl,
+    type ISegmentedOption,
+} from '../ui';
 import TwinGrid from './TwinGrid';
 import TwinModal from './TwinModal';
+import TwinsGraphView from './TwinsGraphView';
 
 export interface DigitalTwinsOverviewProps {
     readonly className?: string;
 }
 
+type TwinViewMode = 'grid' | 'graph';
+
+const VIEW_MODE_OPTIONS: readonly ISegmentedOption<TwinViewMode>[] = [
+    { id: 'grid', label: '▦ Карточки' },
+    { id: 'graph', label: '☊ Топология графа' },
+];
+
 export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = {}) {
+    const [viewMode, setViewMode] = useState<TwinViewMode>('grid');
+
     const {
         devices,
         twins,
@@ -139,6 +160,14 @@ export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = 
                     ]}
                     hasActiveFilters={hasActiveFilters}
                     onReset={handleResetFilters}
+                    extraControls={
+                        <SegmentedControl<TwinViewMode>
+                            options={VIEW_MODE_OPTIONS}
+                            value={viewMode}
+                            onChange={setViewMode}
+                            ariaLabel="Режим отображения цифровых двойников"
+                        />
+                    }
                 />
             }
             modals={
@@ -152,7 +181,14 @@ export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = 
                 />
             }
         >
-            {filteredTwins.length === 0 ? (
+            {viewMode === 'graph' ? (
+                <TwinsGraphView
+                    twins={filteredTwins}
+                    searchQuery={searchQuery}
+                    typeFilter={typeFilter}
+                    onOpenEdit={openEditModal}
+                />
+            ) : filteredTwins.length === 0 ? (
                 <EmptyState
                     title="Цифровые двойники не найдены"
                     description="Создайте новый двойник или импортируйте JSON-конфигурацию."

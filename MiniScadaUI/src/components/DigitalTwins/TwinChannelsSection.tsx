@@ -1,8 +1,18 @@
 import type { IDeviceConfig } from '../../types';
 import { FormSectionLayout } from '../layout';
-import { Button, FormField, Input, KeyValueListEditor, Select } from '../ui';
+import { Button, FormField, Input, Select } from '../ui';
 import type { ChannelBindingDraft } from '../../hooks/useTwinDraftEditor';
 import styles from './TwinModal.module.css';
+
+const DTDL_SCHEMA_OPTIONS = [
+    { value: 'double', label: 'double (число с плавающей точкой)' },
+    { value: 'float', label: 'float' },
+    { value: 'integer', label: 'integer (целое число)' },
+    { value: 'boolean', label: 'boolean (дискретный флаг)' },
+    { value: 'string', label: 'string (строка)' },
+    { value: 'long', label: 'long' },
+    { value: 'dateTime', label: 'dateTime' },
+];
 
 interface ChannelBindingDraftCardProps {
     readonly chDraft: ChannelBindingDraft;
@@ -11,15 +21,11 @@ interface ChannelBindingDraftCardProps {
     readonly onRemoveChannelBinding: (id: string) => void;
     readonly onDeviceChange: (draftId: string, deviceId: string) => void;
     readonly onChannelChange: (draftId: string, deviceId: string, channelId: string) => void;
-    readonly onUpdateBindingField: (draftId: string, field: 'role' | 'label', val: string) => void;
-    readonly onAddChannelMeta: (draftId: string) => void;
-    readonly onUpdateChannelMeta: (
+    readonly onUpdateBindingField: (
         draftId: string,
-        metaId: string,
-        field: 'key' | 'value',
+        field: 'name' | 'label' | 'schema' | 'unit',
         val: string,
     ) => void;
-    readonly onRemoveChannelMeta: (draftId: string, metaId: string) => void;
 }
 
 function ChannelBindingDraftCard({
@@ -30,9 +36,6 @@ function ChannelBindingDraftCard({
     onDeviceChange,
     onChannelChange,
     onUpdateBindingField,
-    onAddChannelMeta,
-    onUpdateChannelMeta,
-    onRemoveChannelMeta,
 }: ChannelBindingDraftCardProps) {
     const selectedDevice = devices.find((d) => d.device_id === chDraft.device_id);
     const deviceChannels = selectedDevice?.channels || [];
@@ -40,18 +43,18 @@ function ChannelBindingDraftCard({
     return (
         <div className={styles.channelDraftBox}>
             <div className={styles.channelDraftTop}>
-                <span className={styles.channelDraftIndex}>Канал #{index + 1}</span>
+                <span className={styles.channelDraftIndex}>Поток телеметрии #{index + 1}</span>
                 <Button
                     variant="danger"
                     size="sm"
                     onClick={() => onRemoveChannelBinding(chDraft.id)}
                 >
-                    Удалить из двойника
+                    Удалить поток
                 </Button>
             </div>
 
             <div className={styles.channelDraftGrid}>
-                <FormField label="Источник (device_id)">
+                <FormField label="Устройство Modbus (device_id) *">
                     <Select
                         value={chDraft.device_id}
                         onChange={(e) => onDeviceChange(chDraft.id, e.target.value)}
@@ -65,7 +68,7 @@ function ChannelBindingDraftCard({
                     />
                 </FormField>
 
-                <FormField label="Канал источника (channel_id)">
+                <FormField label="Канал источника (channel_id) *">
                     <Select
                         value={chDraft.channel_id}
                         disabled={!chDraft.device_id}
@@ -81,18 +84,18 @@ function ChannelBindingDraftCard({
                             },
                             ...deviceChannels.map((c) => ({
                                 value: c.channel_id,
-                                label: `${c.alias || c.name || c.channel_id} [${c.type || 'DI'}]`,
+                                label: `${c.alias || c.name || c.channel_id} [${c.type || 'AI'}]`,
                             })),
                         ]}
                     />
                 </FormField>
 
-                <FormField label="Логическая роль (role) *">
+                <FormField label="Имя потока (name) *">
                     <Input
                         type="text"
-                        value={chDraft.role}
-                        onChange={(e) => onUpdateBindingField(chDraft.id, 'role', e.target.value)}
-                        placeholder="например, temperature_sensor"
+                        value={chDraft.name}
+                        onChange={(e) => onUpdateBindingField(chDraft.id, 'name', e.target.value)}
+                        placeholder="например, discharge_pressure"
                         required
                     />
                 </FormField>
@@ -102,38 +105,26 @@ function ChannelBindingDraftCard({
                         type="text"
                         value={chDraft.label}
                         onChange={(e) => onUpdateBindingField(chDraft.id, 'label', e.target.value)}
-                        placeholder="например, Датчик Т1 на входе"
+                        placeholder="например, Давление в магистрали"
                     />
                 </FormField>
-            </div>
 
-            <div className={styles.channelMetaEditor}>
-                <div className={styles.channelMetaHeader}>
-                    <span className={styles.fieldLabel}>
-                        Метаданные канала ({chDraft.metaDrafts.length})
-                    </span>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => onAddChannelMeta(chDraft.id)}
-                    >
-                        + Метаданные
-                    </Button>
-                </div>
-
-                {chDraft.metaDrafts.length > 0 && (
-                    <KeyValueListEditor
-                        items={chDraft.metaDrafts}
-                        keyPlaceholder="Ключ (например, phase, unit)"
-                        valuePlaceholder="Значение (например, L1, kW)"
-                        removeTitle="Удалить параметр"
-                        compact
-                        onChange={(metaId, field, val) =>
-                            onUpdateChannelMeta(chDraft.id, metaId, field, val)
-                        }
-                        onRemove={(metaId) => onRemoveChannelMeta(chDraft.id, metaId)}
+                <FormField label="Схема DTDL (schema)">
+                    <Select
+                        value={chDraft.schema || 'double'}
+                        onChange={(e) => onUpdateBindingField(chDraft.id, 'schema', e.target.value)}
+                        options={DTDL_SCHEMA_OPTIONS}
                     />
-                )}
+                </FormField>
+
+                <FormField label="Единица измерения (unit)">
+                    <Input
+                        type="text"
+                        value={chDraft.unit || ''}
+                        onChange={(e) => onUpdateBindingField(chDraft.id, 'unit', e.target.value)}
+                        placeholder="например, bar, degC, rpm"
+                    />
+                </FormField>
             </div>
         </div>
     );
@@ -146,15 +137,11 @@ export interface TwinChannelsSectionProps {
     readonly onRemoveChannelBinding: (id: string) => void;
     readonly onDeviceChange: (draftId: string, deviceId: string) => void;
     readonly onChannelChange: (draftId: string, deviceId: string, channelId: string) => void;
-    readonly onUpdateBindingField: (draftId: string, field: 'role' | 'label', val: string) => void;
-    readonly onAddChannelMeta: (draftId: string) => void;
-    readonly onUpdateChannelMeta: (
+    readonly onUpdateBindingField: (
         draftId: string,
-        metaId: string,
-        field: 'key' | 'value',
+        field: 'name' | 'label' | 'schema' | 'unit',
         val: string,
     ) => void;
-    readonly onRemoveChannelMeta: (draftId: string, metaId: string) => void;
 }
 
 export function TwinChannelsSection({
@@ -165,42 +152,36 @@ export function TwinChannelsSection({
     onDeviceChange,
     onChannelChange,
     onUpdateBindingField,
-    onAddChannelMeta,
-    onUpdateChannelMeta,
-    onRemoveChannelMeta,
 }: TwinChannelsSectionProps) {
     return (
         <FormSectionLayout
-            title={`3. Сгруппированные каналы и метаданные каналов (${channelDrafts.length})`}
+            title={`2. Потоки телеметрии DTDL (Telemetry: ${channelDrafts.length})`}
             actionSlot={
                 <Button
                     variant="ghost"
                     size="sm"
                     onClick={onAddChannelBinding}
                 >
-                    + Привязать канал
+                    + Добавить поток телеметрии
                 </Button>
             }
             hint={
                 channelDrafts.length === 0 &&
-                'Нажмите «+ Привязать канал», чтобы выбрать существующие каналы из любых источников Modbus и задать для них роль и метаинформацию.'
+                'Потоки телеметрии датчиков не настроены. Добавьте привязку к каналам Modbus.'
             }
         >
             {channelDrafts.length > 0 && (
                 <div className={styles.channelDraftsContainer}>
-                    {channelDrafts.map((chDraft, index) => (
+                    {channelDrafts.map((ch, index) => (
                         <ChannelBindingDraftCard
-                            key={chDraft.id}
-                            chDraft={chDraft}
+                            key={ch.id}
+                            chDraft={ch}
                             index={index}
                             devices={devices}
                             onRemoveChannelBinding={onRemoveChannelBinding}
                             onDeviceChange={onDeviceChange}
                             onChannelChange={onChannelChange}
                             onUpdateBindingField={onUpdateBindingField}
-                            onAddChannelMeta={onAddChannelMeta}
-                            onUpdateChannelMeta={onUpdateChannelMeta}
-                            onRemoveChannelMeta={onRemoveChannelMeta}
                         />
                     ))}
                 </div>
@@ -208,5 +189,3 @@ export function TwinChannelsSection({
         </FormSectionLayout>
     );
 }
-
-export default TwinChannelsSection;

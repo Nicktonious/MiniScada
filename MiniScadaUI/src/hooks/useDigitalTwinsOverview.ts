@@ -89,21 +89,22 @@ export function useDigitalTwinsOverview() {
             const matchesBasic =
                 twin.name.toLowerCase().includes(q) ||
                 twin.twin_id.toLowerCase().includes(q) ||
+                (twin.dtdl_model_id && twin.dtdl_model_id.toLowerCase().includes(q)) ||
                 (twin.description && twin.description.toLowerCase().includes(q));
             if (matchesBasic) return true;
 
-            return twin.channels.some(
-                (ch) =>
-                    ch.role.toLowerCase().includes(q) ||
-                    ch.device_id.toLowerCase().includes(q) ||
-                    ch.channel_id.toLowerCase().includes(q) ||
-                    (ch.label && ch.label.toLowerCase().includes(q)),
+            return (twin.telemetry || []).some(
+                (t) =>
+                    t.name.toLowerCase().includes(q) ||
+                    t.binding.device_id.toLowerCase().includes(q) ||
+                    t.binding.channel_id.toLowerCase().includes(q) ||
+                    (t.label && t.label.toLowerCase().includes(q)),
             );
         });
     }, [twins, searchQuery, typeFilter]);
 
     const totalBoundChannels = useMemo(
-        () => twins.reduce((acc, t) => acc + t.channels.length, 0),
+        () => twins.reduce((acc, t) => acc + (t.telemetry?.length ?? 0), 0),
         [twins],
     );
 

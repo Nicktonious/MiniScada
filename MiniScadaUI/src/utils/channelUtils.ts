@@ -1,5 +1,5 @@
 import type { IChannel } from '../types/config';
-import type { ITwinChannelBinding } from '../types/digitalTwin';
+import type { IDTDLTelemetry } from '../types/digitalTwin';
 import { getChannelModbusMeta } from './deviceAdapter';
 
 /**
@@ -20,14 +20,17 @@ export function getChannelDisplayName(channel?: IChannel | null, fallbackId?: st
 }
 
 /**
- * Возвращает отображаемое имя привязанного параметра цифрового двойника.
- * Приоритет: binding.label -> channelConfig.alias -> channelConfig.name -> binding.role.
+ * Возвращает отображаемое имя потока телеметрии цифрового двойника.
+ * Приоритет: telemetry.label -> channelConfig.alias -> channelConfig.name -> telemetry.name.
  */
 export function getTwinBindingDisplayName(
-    binding: ITwinChannelBinding,
+    telemetry: IDTDLTelemetry,
     channelConfig?: IChannel | null,
 ): string {
     return (
-        binding.label?.trim() || channelConfig?.alias?.trim() || channelConfig?.name || binding.role
+        telemetry.label?.trim() ||
+        channelConfig?.alias?.trim() ||
+        channelConfig?.name ||
+        telemetry.name
     );
 }

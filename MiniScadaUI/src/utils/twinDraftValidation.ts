@@ -1,19 +1,24 @@
 import {
     DEFAULT_TWIN_TYPE,
+    type DTDLSchemaType,
     type IDigitalTwin,
-    type ITwinChannelBinding,
-    type ITwinRelation,
+    type IDTDLTelemetry,
 } from '../types/digitalTwin';
 import type { IKeyValueDraftItem } from '../components/ui';
 
-export interface ChannelBindingDraft {
+export interface TelemetryDraft {
     readonly id: string;
-    role: string;
+    name: string;
+    label: string;
+    schema: DTDLSchemaType;
+    unit: string;
     device_id: string;
     channel_id: string;
-    label: string;
     metaDrafts: IKeyValueDraftItem[];
 }
+
+/** Совместимость с предыдущим именем интерфейса */
+export type ChannelBindingDraft = TelemetryDraft;
 
 export interface RelationDraft {
     readonly id: string;
@@ -25,12 +30,14 @@ export interface TwinDraftValidationInput {
     readonly twinId: string;
     readonly name: string;
     readonly type: string;
+    readonly dtdlModelId?: string;
     readonly description: string;
     readonly propertyDrafts: readonly IKeyValueDraftItem[];
-    readonly channelDrafts: readonly ChannelBindingDraft[];
+    readonly channelDrafts: readonly TelemetryDraft[];
     readonly relationDrafts: readonly RelationDraft[];
     readonly isCreateMode: boolean;
     readonly existingTwinIds: readonly string[];
+    readonly existingComponents?: Record<string, any>;
 }
 
 export interface TwinValidationResult {
@@ -38,16 +45,25 @@ export interface TwinValidationResult {
     readonly twin: IDigitalTwin | null;
 }
 
+const DTMI_REGEX = /^dtmi:[a-zA-Z0-9_:-]+;[0-9]+$/;
+
 /**
- * Валидирует состояние черновика цифрового двойника и формирует канонический DTO IDigitalTwin.
+ * Валидирует черновик цифрового двойника и формирует канонический DTDL v2.0 DTO.
  */
 export function validateAndBuildTwinDto(input: TwinDraftValidationInput): TwinValidationResult {
     const cleanedTwinId = input.twinId.trim();
     const cleanedName = input.name.trim();
+    const cleanedType = input.type.trim() || DEFAULT_TWIN_TYPE;
 
     if (!cleanedTwinId) {
         return {
             error: 'Укажите уникальный идентификатор двойника (twin_id).',
+            twin: null,
+        };
+    }
+    if (!/^[a-zA-Z0-9_-]+$/.test(cleanedTwinId)) {
+        return {
+            error: 'Идентификатор twin_id может содержать только латинские буквы, цифры, дефис и подчеркивание.',
             twin: null,
         };
     }
@@ -68,30 +84,59 @@ export function validateAndBuildTwinDto(input: TwinDraftValidationInput): TwinVa
         };
     }
 
-    const properties: Record<string, string> = {};
+    const dtdlModelId = input.dtdlModelId?.trim() || `dtmi:miniscada:models:${cleanedType};2`;
+    if (!DTMI_REGEX.test(dtdlModelId)) {
+        return {
+            error: `Невалидный DTMI идентификатор «${dtdlModelId}». Формат: dtmi:miniscada:models:<тип>;2`,
+            twin: null,
+        };
+    }
+
+    // 1. Паспортные свойства
+    const desiredProps: Record<string, { value: any; schema?: DTDLSchemaType; unit?: string }> = {};
+    const reportedProps: Record<string, { value: any; schema?: DTDLSchemaType; unit?: string }> = {};
+
     for (const p of input.propertyDrafts) {
         const k = p.key.trim();
         const v = p.value.trim();
         if (k) {
-            properties[k] = v;
+            desiredProps[k] = { value: v, schema: 'string' };
+            reportedProps[k] = { value: v, schema: 'string' };
         }
     }
 
-    const channels: ITwinChannelBinding[] = [];
+    // 2. Валидация потоков DTDL телеметрии
+    const telemetry: IDTDLTelemetry[] = [];
+    const flatChannels: ITwinChannelBinding[] = [];
+    const seenNames = new Set<string>();
+
     for (let i = 0; i < input.channelDrafts.length; i += 1) {
         const ch = input.channelDrafts[i];
         const devId = ch.device_id.trim();
         const chId = ch.channel_id.trim();
-        const role = ch.role.trim() || chId || `param_${i + 1}`;
+        const tName = ch.name.trim() || chId || `telemetry_${i + 1}`;
+
         if (!devId || !chId) {
             return {
-                error: `В привязке канала №${i + 1} необходимо выбрать устройство и канал.`,
+                error: `В потоке телеметрии №${i + 1} необходимо выбрать устройство и канал.`,
                 twin: null,
             };
         }
 
+        if (seenNames.has(tName.toLowerCase())) {
+            return {
+                error: `Поток телеметрии с именем «${tName}» дублируется. Имена потоков должны быть уникальными.`,
+                twin: null,
+            };
+        }
+        seenNames.add(tName.toLowerCase());
+
+        const schema = ch.schema || (chId.startsWith('di_') ? 'boolean' : 'double');
+        const unit = ch.unit.trim() || undefined;
+        const label = ch.label.trim() || undefined;
+
         const meta: Record<string, string> = {};
-        for (const m of ch.metaDrafts) {
+        for (const m of ch.metaDrafts || []) {
             const mk = m.key.trim();
             const mv = m.value.trim();
             if (mk && mv) {
@@ -99,16 +144,19 @@ export function validateAndBuildTwinDto(input: TwinDraftValidationInput): TwinVa
             }
         }
 
-        channels.push({
-            role,
-            device_id: devId,
-            channel_id: chId,
-            ...(ch.label.trim() ? { label: ch.label.trim() } : {}),
-            ...(Object.keys(meta).length > 0 ? { meta } : {}),
+        telemetry.push({
+            name: tName,
+            ...(label ? { label } : {}),
+            schema,
+            ...(unit ? { unit } : {}),
+            binding: { device_id: devId, channel_id: chId },
         });
+
     }
 
-    const relations: ITwinRelation[] = [];
+    // 3. Валидация связей (Relationships)
+    const relationships: Array<{ name: string; target_twin_id: string; properties?: Record<string, unknown> }> = [];
+
     for (const rel of input.relationDrafts) {
         const rType = rel.relation_type.trim();
         const targetId = rel.target_twin_id.trim();
@@ -119,21 +167,27 @@ export function validateAndBuildTwinDto(input: TwinDraftValidationInput): TwinVa
                 twin: null,
             };
         }
-        relations.push({
-            relation_type: rType,
+        relationships.push({
+            name: rType,
             target_twin_id: targetId,
+            properties: {},
         });
     }
 
     const updatedTwin: IDigitalTwin = {
-        schema_version: '1.0',
+        schema_version: '2.0',
         twin_id: cleanedTwinId,
         name: cleanedName,
-        type: input.type.trim() || DEFAULT_TWIN_TYPE,
+        dtdl_model_id: dtdlModelId,
+        type: cleanedType,
         ...(input.description.trim() ? { description: input.description.trim() } : {}),
-        properties,
-        channels,
-        relations,
+        telemetry,
+        properties: {
+            desired: desiredProps,
+            reported: reportedProps,
+        },
+        components: input.existingComponents || {},
+        relationships,
     };
 
     return { error: null, twin: updatedTwin };

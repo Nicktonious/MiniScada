@@ -1,66 +1,60 @@
 import { apiClient } from '../api/apiClient.ts';
-import type { IDigitalTwin } from '../types/digitalTwin.ts';
+import type { IDigitalTwin, ITwinsGraphData } from '../types/digitalTwin.ts';
 
-export interface ITwinsApiResponse {
-    readonly count: number;
-    readonly imported_count?: number;
-    readonly twin?: IDigitalTwin;
+export interface ITwinsResponse {
     readonly twins: readonly IDigitalTwin[];
 }
 
 /**
- * Запрашивает список всех цифровых двойников с бэкенда (`GET /api/twins`).
+ * Запрашивает реестр всех цифровых двойников с бэкенда (`GET /api/twins`).
  */
 export async function fetchDigitalTwinsFromApi(): Promise<readonly IDigitalTwin[]> {
-    const data = await apiClient.get<ITwinsApiResponse>('/twins');
-    if (Array.isArray(data?.twins)) {
-        return data.twins;
-    }
-    throw new Error('Невалидный ответ сервера: отсутствует список twins');
+    const data = await apiClient.get<ITwinsResponse>('/twins');
+    return data.twins;
 }
 
 /**
- * Пакетно импортирует/сохраняет цифровые двойники на бэкенде (`POST /api/twins/import`).
+ * Запрашивает топологический граф связей цифровых двойников с бэкенда (`GET /api/twins/graph`).
+ */
+export async function fetchTwinsGraphFromApi(): Promise<ITwinsGraphData> {
+    return await apiClient.get<ITwinsGraphData>('/twins/graph');
+}
+
+/**
+ * Пакетно импортирует цифровые двойники на бэкенде (`POST /api/twins/import`).
+ * Сервер возвращает актуальный реестр двойников после импорта.
  */
 export async function importDigitalTwinsOnBackend(
     twins: readonly IDigitalTwin[],
     replace = false,
 ): Promise<readonly IDigitalTwin[]> {
-    const data = await apiClient.post<ITwinsApiResponse>('/twins/import', {
+    const data = await apiClient.post<ITwinsResponse>('/twins/import', {
         twins,
         replace,
-        persist: true,
     });
-    if (Array.isArray(data?.twins)) {
-        return data.twins;
-    }
-    throw new Error('Невалидный ответ сервера при импорте двойников');
+    return data.twins;
 }
 
 /**
- * Создает или обновляет один цифровой двойник на бэкенде (`PUT /api/twins/<twin_id>`).
+ * Создает или обновляет цифровой двойник на бэкенде (`PUT /api/twins/<twin_id>`).
+ * Сервер возвращает актуальный реестр двойников после сохранения.
  */
 export async function upsertDigitalTwinOnBackend(
     twinId: string,
     twin: IDigitalTwin,
 ): Promise<readonly IDigitalTwin[]> {
-    const data = await apiClient.put<ITwinsApiResponse>(
+    const data = await apiClient.put<ITwinsResponse>(
         `/twins/${encodeURIComponent(twinId)}`,
         twin,
     );
-    if (Array.isArray(data?.twins)) {
-        return data.twins;
-    }
-    throw new Error(`Невалидный ответ сервера при сохранении двойника '${twinId}'`);
+    return data.twins;
 }
 
 /**
  * Удаляет цифровой двойник на бэкенде (`DELETE /api/twins/<twin_id>`).
+ * Сервер возвращает актуальный реестр двойников после удаления.
  */
 export async function deleteDigitalTwinOnBackend(twinId: string): Promise<readonly IDigitalTwin[]> {
-    const data = await apiClient.delete<ITwinsApiResponse>(`/twins/${encodeURIComponent(twinId)}`);
-    if (Array.isArray(data?.twins)) {
-        return data.twins;
-    }
-    throw new Error(`Невалидный ответ сервера при удалении двойника '${twinId}'`);
+    const data = await apiClient.delete<ITwinsResponse>(`/twins/${encodeURIComponent(twinId)}`);
+    return data.twins;
 }
