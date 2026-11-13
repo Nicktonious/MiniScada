@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { IDeviceConfig } from '../types';
+import type { IDeviceConfig } from '../../../types';
 import {
     applyChannelEditsToDevice,
     createEmptyChannelDraft,

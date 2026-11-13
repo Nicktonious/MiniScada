@@ -1,5 +1,5 @@
-import { isDeviceOnlineState, useIsConnected, useTelemetryStore } from '../store/useTelemetryStore';
-import type { IDeviceConfig } from '../types/config';
+import { isDeviceOnlineState, useIsConnected, useTelemetryStore } from '../../../store/useTelemetryStore';
+import type { IDeviceConfig } from '../../../types/config';
 import { isDeviceConfigEnabled } from '../utils/deviceAdapter';
 
 export interface IDevicesSummary {

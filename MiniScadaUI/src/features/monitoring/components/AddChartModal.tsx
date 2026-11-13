@@ -1,41 +1,39 @@
-import { useState, useMemo, useEffect, type FormEvent } from 'react';
-import { useDevices } from '../../store/useDeviceConfigStore.ts';
-import type { ChartChannelType, IChartConfig } from '../../types/monitoring.ts';
-import { getChannelModbusMeta } from '../../utils/deviceAdapter.ts';
-import { AlertBanner } from '../ui/AlertBanner/AlertBanner.tsx';
-import { Button } from '../ui/Button/Button.tsx';
-import { EmptyState } from '../ui/EmptyState/EmptyState.tsx';
-import { FormField } from '../ui/FormField/FormField.tsx';
-import { Input } from '../ui/Input/Input.tsx';
-import { ModalDialog } from '../ui/ModalDialog/ModalDialog.tsx';
-import { Select } from '../ui/Select/Select.tsx';
+import { useState, useMemo, type FormEvent } from 'react';
+import { useDevices } from '../../../store/useDeviceConfigStore.ts';
+import { useDashboardStore } from '../../../store/useDashboardStore.ts';
+import type { ChartChannelType } from '../../../types/monitoring.ts';
+import { getChannelModbusMeta } from '../../devices/utils/deviceAdapter.ts';
+import {
+    AlertBanner,
+    Button,
+    EmptyState,
+    FormField,
+    Input,
+    ModalDialog,
+    Select,
+} from '../../../components/ui';
 import styles from './Monitoring.module.css';
 
 export interface IAddChartModalProps {
     readonly isOpen: boolean;
     readonly onClose: () => void;
-    readonly onAdd: (chart: Omit<IChartConfig, 'id'>) => void;
-    readonly existingCharts: readonly IChartConfig[];
 }
 
-export function AddChartModal({ isOpen, onClose, onAdd, existingCharts }: IAddChartModalProps) {
+export function AddChartModal({ isOpen, onClose }: IAddChartModalProps) {
     const devices = useDevices();
+    const charts = useDashboardStore((state) => state.charts);
+    const addChart = useDashboardStore((state) => state.addChart);
 
     const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
     const [selectedChannelId, setSelectedChannelId] = useState<string>('');
     const [customTitle, setCustomTitle] = useState<string>('');
 
-    // Выбираем первое доступное устройство по умолчанию при открытии
-    useEffect(() => {
-        if (isOpen && devices.length > 0 && !selectedDeviceId) {
-            setSelectedDeviceId(devices[0].device_id);
-        }
-    }, [isOpen, devices, selectedDeviceId]);
-
+    // Вычисляемое активное устройство (Derived State): выбранное или первое доступное
     const activeDevice = useMemo(
-        () => devices.find((d) => d.device_id === selectedDeviceId),
+        () => devices.find((d) => d.device_id === selectedDeviceId) || devices[0],
         [devices, selectedDeviceId],
     );
+    const effectiveDeviceId = activeDevice?.device_id || '';
 
     // Доступные каналы: только аналоговые (AI) и дискретные входы (DI)
     const availableChannels = useMemo(() => {
@@ -45,50 +43,39 @@ export function AddChartModal({ isOpen, onClose, onAdd, existingCharts }: IAddCh
         return activeDevice.channels.filter((ch) => ch.type === 'AI' || ch.type === 'DI');
     }, [activeDevice]);
 
-    // При смене устройства сбрасываем или выбираем первый валидный канал
-    useEffect(() => {
-        if (availableChannels.length > 0) {
-            const currentValid = availableChannels.some((c) => c.channel_id === selectedChannelId);
-            if (!currentValid) {
-                setSelectedChannelId(availableChannels[0].channel_id);
-            }
-        } else {
-            setSelectedChannelId('');
-        }
-    }, [availableChannels, selectedChannelId]);
-
-    const selectedChannel = useMemo(
-        () => availableChannels.find((c) => c.channel_id === selectedChannelId),
+    // Вычисляемый активный канал (Derived State): выбранный или первый из доступных
+    const activeChannel = useMemo(
+        () => availableChannels.find((c) => c.channel_id === selectedChannelId) || availableChannels[0],
         [availableChannels, selectedChannelId],
     );
+    const effectiveChannelId = activeChannel?.channel_id || '';
 
     // Проверка, добавлен ли уже этот сигнал на текущую панель
     const isAlreadyAdded = useMemo(() => {
-        return existingCharts.some(
-            (c) => c.device_id === selectedDeviceId && c.channel_id === selectedChannelId,
+        return charts.some(
+            (c) => c.device_id === effectiveDeviceId && c.channel_id === effectiveChannelId,
         );
-    }, [existingCharts, selectedDeviceId, selectedChannelId]);
+    }, [charts, effectiveDeviceId, effectiveChannelId]);
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
-        if (!selectedDeviceId || !selectedChannel || isAlreadyAdded) {
+        if (!effectiveDeviceId || !activeChannel || isAlreadyAdded) {
             return;
         }
 
-        const channelType = selectedChannel.type as ChartChannelType;
-        // Извлечение единицы измерения через адаптер без перебора альтернативных свойств
-        const { unit } = getChannelModbusMeta(selectedChannel);
+        const channelType = activeChannel.type as ChartChannelType;
+        const { unit } = getChannelModbusMeta(activeChannel);
 
-        onAdd({
-            device_id: selectedDeviceId,
-            channel_id: selectedChannel.channel_id,
+        addChart({
+            device_id: effectiveDeviceId,
+            channel_id: activeChannel.channel_id,
             channel_type: channelType,
-            custom_title: customTitle.trim() || selectedChannel.name || selectedChannel.channel_id,
+            custom_title: customTitle.trim() || activeChannel.name || activeChannel.channel_id,
             unit: unit || undefined,
         });
 
-        // Сброс и закрытие
         setCustomTitle('');
+        setSelectedChannelId('');
         onClose();
     };
 
@@ -115,8 +102,11 @@ export function AddChartModal({ isOpen, onClose, onAdd, existingCharts }: IAddCh
                     >
                         <Select
                             id="select-device"
-                            value={selectedDeviceId}
-                            onChange={(e) => setSelectedDeviceId(e.target.value)}
+                            value={effectiveDeviceId}
+                            onChange={(e) => {
+                                setSelectedDeviceId(e.target.value);
+                                setSelectedChannelId('');
+                            }}
                         >
                             {devices.map((dev) => (
                                 <option
@@ -140,14 +130,14 @@ export function AddChartModal({ isOpen, onClose, onAdd, existingCharts }: IAddCh
                     >
                         <Select
                             id="select-channel"
-                            value={selectedChannelId}
+                            value={effectiveChannelId}
                             disabled={availableChannels.length === 0}
                             onChange={(e) => setSelectedChannelId(e.target.value)}
                         >
                             {availableChannels.map((ch) => {
-                                const alreadyOnBoard = existingCharts.some(
+                                const alreadyOnBoard = charts.some(
                                     (c) =>
-                                        c.device_id === selectedDeviceId &&
+                                        c.device_id === effectiveDeviceId &&
                                         c.channel_id === ch.channel_id,
                                 );
                                 return (
@@ -172,7 +162,7 @@ export function AddChartModal({ isOpen, onClose, onAdd, existingCharts }: IAddCh
                             id="input-custom-title"
                             type="text"
                             placeholder={
-                                selectedChannel?.name || 'Например: Давление в контуре охлаждения'
+                                activeChannel?.name || 'Например: Давление в контуре охлаждения'
                             }
                             value={customTitle}
                             onChange={(e) => setCustomTitle(e.target.value)}
@@ -197,7 +187,7 @@ export function AddChartModal({ isOpen, onClose, onAdd, existingCharts }: IAddCh
                             type="submit"
                             variant="primary"
                             size="md"
-                            disabled={!selectedDeviceId || !selectedChannelId || isAlreadyAdded}
+                            disabled={!effectiveDeviceId || !effectiveChannelId || isAlreadyAdded}
                         >
                             Добавить график
                         </Button>

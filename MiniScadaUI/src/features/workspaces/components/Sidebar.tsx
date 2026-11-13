@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { DEFAULT_NAV_TABS, type AppTabId } from '../../constants/navigation';
-import { cn } from '../../utils/cn';
-import { SidebarLayout } from '../layout';
-import ConnectionStatusBadge from '../NavBar/ConnectionStatusBadge';
+import { DEFAULT_NAV_TABS, type AppTabId } from '../../../constants/navigation';
+import { cn } from '../../../utils/cn';
+import { SidebarLayout } from '../../../components/layout';
+import ConnectionStatusBadge from './ConnectionStatusBadge';
 import { TabIcon } from './SidebarIcons';
 import styles from './Sidebar.module.css';
 

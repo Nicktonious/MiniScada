@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { FILTER_ALL } from '../../constants/filters';
-import { useDigitalTwinsOverview } from '../../hooks/useDigitalTwinsOverview';
-import { useJsonImportToolbar } from '../../hooks/useJsonImportToolbar';
-import { parseDigitalTwinsJsonPayload, TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
-import { OverviewPageLayout } from '../layout';
+import { FILTER_ALL } from '../../../constants/filters';
+import { useDigitalTwinsOverview } from '../hooks/useDigitalTwinsOverview';
+import { useJsonImportToolbar } from '../../../hooks/useJsonImportToolbar';
+import { parseDigitalTwinsJsonPayload, TWIN_TYPE_LABELS, type IDigitalTwin } from '../../../types/digitalTwin';
+import { OverviewPageLayout } from '../../../components/layout';
 import {
     AlertBanner,
     Button,
@@ -14,7 +14,7 @@ import {
     PageHeader,
     SegmentedControl,
     type ISegmentedOption,
-} from '../ui';
+} from '../../../components/ui';
 import TwinGrid from './TwinGrid';
 import TwinModal from './TwinModal';
 import TwinsGraphView from './TwinsGraphView';

@@ -1,8 +1,8 @@
-import type { IDeviceConfig } from '../types';
+import type { IDeviceConfig } from '../../../types';
 import {
     DEFAULT_TWIN_TYPE,
     type IDigitalTwin,
-} from '../types/digitalTwin';
+} from '../../../types/digitalTwin';
 
 /**
  * Фабричная функция для создания черновика нового цифрового двойника по стандарту DTDL v2.0.

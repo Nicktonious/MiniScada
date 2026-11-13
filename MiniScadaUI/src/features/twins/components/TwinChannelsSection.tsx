@@ -1,7 +1,7 @@
-import type { IDeviceConfig } from '../../types';
-import { FormSectionLayout } from '../layout';
-import { Button, FormField, Input, Select } from '../ui';
-import type { ChannelBindingDraft } from '../../hooks/useTwinDraftEditor';
+import type { IDeviceConfig } from '../../../types';
+import { FormSectionLayout } from '../../../components/layout';
+import { Button, FormField, Input, Select } from '../../../components/ui';
+import type { ChannelBindingDraft } from '../hooks/useTwinDraftEditor';
 import styles from './TwinModal.module.css';
 
 const DTDL_SCHEMA_OPTIONS = [

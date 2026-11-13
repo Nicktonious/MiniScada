@@ -1,6 +1,6 @@
-import { useDeviceById } from '../../store/useDeviceConfigStore';
-import DeviceCard from '../DeviceCard/DeviceCard';
-import { ModalDialog } from '../ui';
+import { useDeviceById } from '../../../store/useDeviceConfigStore';
+import DeviceCard from './DeviceCard';
+import { ModalDialog } from '../../../components/ui';
 
 export type DeviceModalMode = 'details' | 'edit';
 

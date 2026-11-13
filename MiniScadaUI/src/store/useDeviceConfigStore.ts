@@ -4,7 +4,7 @@ import {
     importDevicesOnBackend,
     updateDeviceConfigOnBackend,
     updateDevicesStateOnBackend,
-} from '../services/deviceConfigService.ts';
+} from '../features/devices/services/deviceConfigService.ts';
 import { getApiErrorMessage } from '../api/apiClient.ts';
 import type { IDeviceConfig } from '../types/config.ts';
 

@@ -1,5 +1,5 @@
-import type { IDeviceConfig, IChannel, ChannelType, RegisterTable } from '../types/index.ts';
-import { isAnalogChannel } from '../types/index.ts';
+import type { IDeviceConfig, IChannel, ChannelType, RegisterTable } from '../../../types/index.ts';
+import { isAnalogChannel } from '../../../types/index.ts';
 
 export * from './channelEditAdapter.ts';
 

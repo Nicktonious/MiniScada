@@ -4,7 +4,7 @@ import {
     fetchDigitalTwinsFromApi,
     importDigitalTwinsOnBackend,
     upsertDigitalTwinOnBackend,
-} from '../services/digitalTwinService.ts';
+} from '../features/twins/services/digitalTwinService.ts';
 import { getApiErrorMessage } from '../api/apiClient.ts';
 import type {
     IDigitalTwin,

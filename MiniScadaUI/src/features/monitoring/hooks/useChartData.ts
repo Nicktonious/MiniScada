@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchChannelHistory } from '../../services/telemetryHistoryService.ts';
-import { useChannelTelemetry } from '../../store/useTelemetryStore.ts';
-import type { DashboardMode, IChartConfig, ITelemetryPoint } from '../../types/monitoring.ts';
+import { useQuery } from '@tanstack/react-query';
+import { fetchChannelHistory } from '../services/telemetryHistoryService.ts';
+import { useChannelTelemetry } from '../../../store/useTelemetryStore.ts';
+import type { DashboardMode, IChartConfig, ITelemetryPoint } from '../../../types/monitoring.ts';
 
 const MAX_REALTIME_POINTS = 100;
 
@@ -15,17 +16,14 @@ export interface IUseChartDataResult {
 /**
  * Кастомный хук для управления потоком данных графика:
  * - В режиме 'realtime' аккумулирует поступающую SSE-телеметрию в кольцевой буфер до 100 точек.
- * - В режиме 'history' выполняет REST-запрос истории в БД за выбранный интервал.
+ * - В режиме 'history' выполняет кэшированный запрос истории через TanStack Query.
  */
 export function useChartData(
     chart: IChartConfig,
     mode: DashboardMode,
     historyWindowMinutes: number,
 ): IUseChartDataResult {
-    const [historyPoints, setHistoryPoints] = useState<readonly ITelemetryPoint[]>([]);
     const [realtimeBuffer, setRealtimeBuffer] = useState<readonly ITelemetryPoint[]>([]);
-    const [isLoading, setIsLoading] = useState<boolean>(false);
-    const [error, setError] = useState<string | null>(null);
 
     // Подписка на атомарный селектор телеметрии канала из Zustand store
     const liveTelemetry = useChannelTelemetry(chart.channel_id);
@@ -43,16 +41,14 @@ export function useChartData(
         }
         lastTimestampRef.current = ts;
 
-        // Нормализация значения: value для AI, 0/1 для DI
-        let numVal = 0;
-        if (chart.channel_type === 'DI') {
-            numVal = liveTelemetry.value === true || liveTelemetry.value === 1 ? 1 : 0;
-        } else {
-            numVal =
-                typeof liveTelemetry.value === 'number' && !Number.isNaN(liveTelemetry.value)
-                    ? liveTelemetry.value
-                    : 0;
-        }
+        const numVal =
+            chart.channel_type === 'DI'
+                ? liveTelemetry.value === true || liveTelemetry.value === 1
+                    ? 1
+                    : 0
+                : typeof liveTelemetry.value === 'number' && !Number.isNaN(liveTelemetry.value)
+                  ? liveTelemetry.value
+                  : 0;
 
         const newPoint: ITelemetryPoint = {
             timestamp: ts,
@@ -62,42 +58,23 @@ export function useChartData(
 
         setRealtimeBuffer((prev) => {
             const next = [...prev, newPoint];
-            if (next.length > MAX_REALTIME_POINTS) {
-                return next.slice(next.length - MAX_REALTIME_POINTS);
-            }
-            return next;
+            return next.length > MAX_REALTIME_POINTS
+                ? next.slice(next.length - MAX_REALTIME_POINTS)
+                : next;
         });
     }, [liveTelemetry, mode, chart.channel_id, chart.channel_type]);
 
-    // Загрузка истории в режиме History
-    useEffect(() => {
-        if (mode !== 'history') {
-            return;
-        }
-
-        let isCancelled = false;
-        setIsLoading(true);
-        setError(null);
-
-        fetchChannelHistory(chart.device_id, chart.channel_id, historyWindowMinutes)
-            .then((points) => {
-                if (!isCancelled) {
-                    setHistoryPoints(points);
-                    setIsLoading(false);
-                }
-            })
-            .catch((err: unknown) => {
-                if (!isCancelled) {
-                    const message = err instanceof Error ? err.message : 'Ошибка загрузки истории';
-                    setError(message);
-                    setIsLoading(false);
-                }
-            });
-
-        return () => {
-            isCancelled = true;
-        };
-    }, [mode, chart.device_id, chart.channel_id, historyWindowMinutes]);
+    // Декларативная загрузка истории через TanStack Query
+    const {
+        data: historyPoints = [],
+        isLoading,
+        error: queryError,
+    } = useQuery({
+        queryKey: ['channelHistory', chart.device_id, chart.channel_id, historyWindowMinutes],
+        queryFn: () => fetchChannelHistory(chart.device_id, chart.channel_id, historyWindowMinutes),
+        enabled: mode === 'history',
+        staleTime: 30_000,
+    });
 
     const activePoints = mode === 'realtime' ? realtimeBuffer : historyPoints;
     const latestPoint = activePoints.length > 0 ? activePoints[activePoints.length - 1] : null;
@@ -105,7 +82,7 @@ export function useChartData(
     return {
         points: activePoints,
         isLoading: mode === 'history' && isLoading,
-        error,
+        error: queryError instanceof Error ? queryError.message : null,
         latestPoint,
     };
 }

@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
-import { useDeviceChannelDrafts } from '../../hooks/useDeviceChannelDrafts';
-import type { IDeviceConfig } from '../../types';
-import { AlertBanner, Button, EmptyState } from '../ui';
+import { useDeviceChannelDrafts } from '../hooks/useDeviceChannelDrafts';
+import type { IDeviceConfig } from '../../../types';
+import { AlertBanner, Button, EmptyState } from '../../../components/ui';
 import ChannelDraftRow from './ChannelDraftRow';
 import styles from './DeviceChannelEditor.module.css';
 

@@ -1,11 +1,11 @@
 import { memo } from 'react';
-import { useDeviceConfigStore } from '../../store/useDeviceConfigStore';
-import { useIsConnected, useIsDeviceOnline } from '../../store/useTelemetryStore';
-import type { IChannel, IDeviceConfig } from '../../types';
-import { cn } from '../../utils/cn';
-import { extractConnectionInfo, isDeviceConfigEnabled } from '../../utils/deviceAdapter';
-import DeviceStatusBadge from '../DeviceStatusBadge/DeviceStatusBadge';
-import { Button } from '../ui';
+import { useDeviceConfigStore } from '../../../store/useDeviceConfigStore';
+import { useIsConnected, useIsDeviceOnline } from '../../../store/useTelemetryStore';
+import type { IChannel, IDeviceConfig } from '../../../types';
+import { cn } from '../../../utils/cn';
+import { extractConnectionInfo, isDeviceConfigEnabled } from '../utils/deviceAdapter';
+import DeviceStatusBadge from './DeviceStatusBadge';
+import { Button } from '../../../components/ui';
 import DeviceChannelEditor from './DeviceChannelEditor';
 import DeviceChannelsList from './DeviceChannelsList';
 import styles from './DeviceCard.module.css';

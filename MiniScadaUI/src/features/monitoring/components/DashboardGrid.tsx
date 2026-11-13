@@ -1,25 +1,16 @@
 import { memo } from 'react';
-import type { DashboardMode, IChartConfig } from '../../types/monitoring.ts';
-import { Button } from '../ui/Button/Button.tsx';
-import { EmptyState } from '../ui/EmptyState/EmptyState.tsx';
+import { useDashboardStore } from '../../../store/useDashboardStore.ts';
+import { Button, EmptyState } from '../../../components/ui';
 import { ChartWidget } from './ChartWidget.tsx';
 import styles from './Monitoring.module.css';
 
 export interface IDashboardGridProps {
-    readonly charts: readonly IChartConfig[];
-    readonly mode: DashboardMode;
-    readonly historyWindowMinutes: number;
-    readonly onRemoveChart: (id: string) => void;
     readonly onOpenAddModal: () => void;
 }
 
-export function DashboardGrid({
-    charts,
-    mode,
-    historyWindowMinutes,
-    onRemoveChart,
-    onOpenAddModal,
-}: IDashboardGridProps) {
+export function DashboardGrid({ onOpenAddModal }: IDashboardGridProps) {
+    const charts = useDashboardStore((state) => state.charts);
+
     if (charts.length === 0) {
         return (
             <div className={styles.emptyGridContainer}>
@@ -46,9 +37,6 @@ export function DashboardGrid({
                 <ChartWidget
                     key={chart.id}
                     chart={chart}
-                    mode={mode}
-                    historyWindowMinutes={historyWindowMinutes}
-                    onRemove={onRemoveChart}
                 />
             ))}
         </div>

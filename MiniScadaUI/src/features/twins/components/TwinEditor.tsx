@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import type { IDeviceConfig } from '../../types';
+import type { IDeviceConfig } from '../../../types';
 import {
     TWIN_RELATION_LABELS,
     TWIN_TYPE_LABELS,
     type IDigitalTwin,
-} from '../../types/digitalTwin';
+} from '../../../types/digitalTwin';
 import {
     AlertBanner,
     Button,
@@ -13,13 +13,13 @@ import {
     KeyValueListEditor,
     Select,
     type IKeyValueDraftItem,
-} from '../ui';
-import { FormSectionLayout } from '../layout';
+} from '../../../components/ui';
+import { FormSectionLayout } from '../../../components/layout';
 import { TwinChannelsSection } from './TwinChannelsSection';
 import {
     useTwinDraftEditor,
     type RelationDraft,
-} from '../../hooks/useTwinDraftEditor';
+} from '../hooks/useTwinDraftEditor';
 import styles from './TwinModal.module.css';
 
 const RELATION_TYPE_OPTIONS = Object.entries(TWIN_RELATION_LABELS).map(([k, label]) => ({

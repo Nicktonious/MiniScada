@@ -6,9 +6,9 @@ import {
     type ColumnDef,
     type SortingState,
 } from '@tanstack/react-table';
-import type { IDeviceConfig } from '../../types';
-import { extractConnectionInfo, isDeviceConfigEnabled } from '../../utils/deviceAdapter';
-import { DataTable } from '../ui';
+import type { IDeviceConfig } from '../../../types';
+import { extractConnectionInfo, isDeviceConfigEnabled } from '../utils/deviceAdapter';
+import { DataTable } from '../../../components/ui';
 import DeviceTableRow from './DeviceTableRow';
 
 export interface IDeviceTableProps {

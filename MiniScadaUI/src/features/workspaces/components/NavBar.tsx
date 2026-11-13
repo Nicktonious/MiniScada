@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useTheme } from '../../hooks/useTheme';
-import { useWorkspaceStore } from '../../store/useWorkspaceStore';
-import { cn } from '../../utils/cn';
-import { TopBarLayout } from '../layout';
-import { Button, DropdownMenu, type IDropdownMenuItem } from '../ui';
-import OpenWorkspaceModal from '../Workspaces/OpenWorkspaceModal';
-import SaveWorkspaceModal from '../Workspaces/SaveWorkspaceModal';
+import { useTheme } from '../../../hooks/useTheme';
+import { useWorkspaceStore } from '../../../store/useWorkspaceStore';
+import { cn } from '../../../utils/cn';
+import { TopBarLayout } from '../../../components/layout';
+import { Button, DropdownMenu, type IDropdownMenuItem } from '../../../components/ui';
+import OpenWorkspaceModal from './OpenWorkspaceModal';
+import SaveWorkspaceModal from './SaveWorkspaceModal';
 import styles from './NavBar.module.css';
 
 export interface INavBarProps {

@@ -1,7 +1,6 @@
 import { memo } from 'react';
-import { CHANNEL_TYPE_LABELS, type IChannel } from '../../types';
-import { AnalogChannelIndicator, DigitalChannelIndicator } from '../ChannelIndicators';
-import { EmptyState } from '../ui';
+import { CHANNEL_TYPE_LABELS, type IChannel } from '../../../types';
+import { AnalogChannelIndicator, DigitalChannelIndicator, EmptyState } from '../../../components/ui';
 import styles from './DeviceCard.module.css';
 
 export interface IDeviceChannelsListProps {

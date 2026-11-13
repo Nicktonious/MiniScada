@@ -1,27 +1,23 @@
 import { memo } from 'react';
-import { useDevices } from '../../store/useDeviceConfigStore.ts';
-import type { DashboardMode, IChartConfig } from '../../types/monitoring.ts';
-import { formatTelemetryValue, formatTimestamp } from '../../utils/telemetryFormatter.ts';
-import { Button } from '../ui/Button/Button.tsx';
-import { ChannelTypeBadge } from '../ui/StatusBadge/ChannelTypeBadge.tsx';
+import { useDevices } from '../../../store/useDeviceConfigStore.ts';
+import { useDashboardStore } from '../../../store/useDashboardStore.ts';
+import type { IChartConfig } from '../../../types/monitoring.ts';
+import { formatTelemetryValue, formatTimestamp } from '../../../utils/telemetryFormatter.ts';
+import { Button, ChannelTypeBadge } from '../../../components/ui';
 import { ChartComponent } from './ChartComponent.tsx';
-import { useChartData } from './useChartData.ts';
+import { useChartData } from '../hooks/useChartData.ts';
 import styles from './Monitoring.module.css';
 
 export interface IChartWidgetProps {
     readonly chart: IChartConfig;
-    readonly mode: DashboardMode;
-    readonly historyWindowMinutes: number;
-    readonly onRemove: (chartId: string) => void;
 }
 
-export function ChartWidget({
-    chart,
-    mode,
-    historyWindowMinutes,
-    onRemove,
-}: IChartWidgetProps) {
+export function ChartWidget({ chart }: IChartWidgetProps) {
     const devices = useDevices();
+    const mode = useDashboardStore((state) => state.mode);
+    const historyWindowMinutes = useDashboardStore((state) => state.history_window_minutes);
+    const removeChart = useDashboardStore((state) => state.removeChart);
+
     const { points, isLoading, error, latestPoint } = useChartData(
         chart,
         mode,
@@ -84,7 +80,7 @@ export function ChartWidget({
                         variant="ghost"
                         size="sm"
                         className={styles.removeWidgetBtn}
-                        onClick={() => onRemove(chart.id)}
+                        onClick={() => removeChart(chart.id)}
                         title="Удалить график с дашборда"
                         aria-label="Удалить график"
                     >

@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
-import type { IDeviceConfig } from '../../types';
-import type { IDigitalTwin } from '../../types/digitalTwin';
+import type { IDeviceConfig } from '../../../types';
+import type { IDigitalTwin } from '../../../types/digitalTwin';
 import TwinCard from './TwinCard';
 import styles from './TwinGrid.module.css';
 

@@ -6,7 +6,7 @@ import {
     fetchActiveWorkspaceFromApi,
     fetchWorkspacesFromApi,
     updateWorkspaceOnBackend,
-} from '../services/workspaceService.ts';
+} from '../features/workspaces/services/workspaceService.ts';
 import { getApiErrorMessage } from '../api/apiClient.ts';
 import type { IWorkspace, IWorkspaceSavePayload, IWorkspaceSummary } from '../types/workspace.ts';
 import { useDeviceConfigStore } from './useDeviceConfigStore.ts';

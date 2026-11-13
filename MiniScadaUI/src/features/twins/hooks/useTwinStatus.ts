@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { isDeviceOnlineState, useIsConnected, useTelemetryStore } from '../store/useTelemetryStore';
-import { extractAllTwinBindings, type IDigitalTwin } from '../types/digitalTwin';
-import type { IDeviceConfig } from '../types/config';
-import { isDeviceConfigEnabled } from '../utils/deviceAdapter';
+import { isDeviceOnlineState, useIsConnected, useTelemetryStore } from '../../../store/useTelemetryStore';
+import { extractAllTwinBindings, type IDigitalTwin } from '../../../types/digitalTwin';
+import type { IDeviceConfig } from '../../../types/config';
+import { isDeviceConfigEnabled } from '../../devices/utils/deviceAdapter';
 
 export interface ITwinTelemetrySummary {
     /** Общее количество привязанных каналов (телеметрия + свойства + компоненты) */

@@ -1,18 +1,18 @@
 import { memo, useCallback, useMemo, useState } from 'react';
-import { FILTER_ALL } from '../../constants/filters';
-import { useDevicesSummary } from '../../hooks/useDevicesSummary';
-import { useJsonImportToolbar } from '../../hooks/useJsonImportToolbar';
-import { useDeviceConfigStore, useDevices } from '../../store/useDeviceConfigStore';
-import type { IDeviceConfig } from '../../types';
+import { FILTER_ALL } from '../../../constants/filters';
+import { useDevicesSummary } from '../hooks/useDevicesSummary';
+import { useJsonImportToolbar } from '../../../hooks/useJsonImportToolbar';
+import { useDeviceConfigStore, useDevices } from '../../../store/useDeviceConfigStore';
+import type { IDeviceConfig } from '../../../types';
 import {
     extractConnectionInfo,
     isDeviceConfigEnabled,
     parseUploadedDeviceConfigs,
-} from '../../utils/deviceAdapter';
-import DeviceModal, { type DeviceModalMode } from '../DeviceModal/DeviceModal';
-import DeviceTable from '../DeviceTable/DeviceTable';
-import { OverviewPageLayout } from '../layout';
-import { AlertBanner, Checkbox, EmptyState, FilterBar, JsonFileUploadButton, PageHeader } from '../ui';
+} from '../utils/deviceAdapter';
+import DeviceModal, { type DeviceModalMode } from './DeviceModal';
+import DeviceTable from './DeviceTable';
+import { OverviewPageLayout } from '../../../components/layout';
+import { AlertBanner, Checkbox, EmptyState, FilterBar, JsonFileUploadButton, PageHeader } from '../../../components/ui';
 
 interface IDeviceModalState {
     readonly deviceId: string;

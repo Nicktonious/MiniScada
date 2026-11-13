@@ -6,10 +6,10 @@ import {
     REGISTER_TABLES_BY_CHANNEL_TYPE,
     type ChannelType,
     type RegisterTable,
-} from '../../types';
-import { cn } from '../../utils/cn';
-import type { IChannelEditDraft } from '../../utils/deviceAdapter';
-import { Button, Checkbox, FormField, Input, Select } from '../ui';
+} from '../../../types';
+import { cn } from '../../../utils/cn';
+import type { IChannelEditDraft } from '../utils/deviceAdapter';
+import { Button, Checkbox, FormField, Input, Select } from '../../../components/ui';
 import styles from './DeviceChannelEditor.module.css';
 
 const CHANNEL_TYPE_OPTIONS = Object.entries(CHANNEL_TYPE_SHORT_LABELS).map(([value, label]) => ({

@@ -1,5 +1,5 @@
-import { apiClient } from '../api/apiClient.ts';
-import type { IDigitalTwin, ITwinsGraphData } from '../types/digitalTwin.ts';
+import { apiClient } from '../../../api/apiClient.ts';
+import type { IDigitalTwin, ITwinsGraphData } from '../../../types/digitalTwin.ts';
 
 export interface ITwinsResponse {
     readonly twins: readonly IDigitalTwin[];

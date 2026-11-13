@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useDeviceConfigStore } from '../../store/useDeviceConfigStore';
-import { Select, type ISelectOption } from '../ui/Select/Select';
-import { cn } from '../../utils/cn';
+import { useDeviceConfigStore } from '../../../store/useDeviceConfigStore';
+import { Select, type ISelectOption } from '../../../components/ui';
+import { cn } from '../../../utils/cn';
 import styles from './GrafanaView.module.css';
 
 export interface IGrafanaViewProps {
@@ -81,7 +81,7 @@ export function GrafanaView({ className, src }: IGrafanaViewProps) {
                     deviceName: dev.name,
                     channelId: ch.channel_id,
                     channelName: ch.name,
-                    channelType: ch.channel_type,
+                    channelType: ch.type,
                     unit: ch.unit,
                 })),
             );

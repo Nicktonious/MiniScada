@@ -1,5 +1,5 @@
-import { apiClient, type ApiErrorResponse } from '../api/apiClient.ts';
-import type { IWorkspace, IWorkspaceSavePayload, IWorkspaceSummary } from '../types/workspace.ts';
+import { apiClient, type ApiErrorResponse } from '../../../api/apiClient.ts';
+import type { IWorkspace, IWorkspaceSavePayload, IWorkspaceSummary } from '../../../types/workspace.ts';
 
 function extractWorkspaceDto(data: unknown): IWorkspace | null {
     if (!data || typeof data !== 'object') {

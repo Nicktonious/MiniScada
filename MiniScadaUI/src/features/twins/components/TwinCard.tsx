@@ -1,8 +1,8 @@
-import { useTwinStatus, type ITwinTelemetrySummary } from '../../hooks/useTwinStatus';
-import type { IDeviceConfig } from '../../types';
-import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../types/digitalTwin';
-import { pluralizeRu } from '../../utils/pluralize';
-import { KebabMenu, StatusBadge, type IKebabMenuItem, type StatusBadgeVariant } from '../ui';
+import { useTwinStatus, type ITwinTelemetrySummary } from '../hooks/useTwinStatus';
+import type { IDeviceConfig } from '../../../types';
+import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../../types/digitalTwin';
+import { pluralizeRu } from '../../../utils/pluralize';
+import { KebabMenu, StatusBadge, type IKebabMenuItem, type StatusBadgeVariant } from '../../../components/ui';
 import { TwinChannelValue } from './TwinChannelValue';
 import styles from './TwinCard.module.css';
 

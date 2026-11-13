@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { useIsConnected } from '../../store/useTelemetryStore';
+import { useIsConnected } from '../../../store/useTelemetryStore';
 import styles from './NavBar.module.css';
 
 export interface IConnectionStatusBadgeProps {
@@ -11,7 +11,7 @@ export interface IConnectionStatusBadgeProps {
  * Индикатор состояния сетевого подключения к серверу телеметрии (SSE).
  * Изолирует подписку на `useIsConnected` из глобального стора.
  */
-function ConnectionStatusBadge({ compact = false }: IConnectionStatusBadgeProps) {
+export function ConnectionStatusBadge({ compact = false }: IConnectionStatusBadgeProps) {
     const isConnected = useIsConnected();
 
     const statusText = isConnected ? 'Система активна' : 'Связь с сервером потеряна';

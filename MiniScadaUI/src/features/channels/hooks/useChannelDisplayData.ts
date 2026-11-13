@@ -1,6 +1,6 @@
-import { useChannelTelemetry, useIsConnected } from '../store/useTelemetryStore';
-import type { IChannel, TelemetryQuality } from '../types';
-import { isAnalogChannel } from '../types';
+import { useChannelTelemetry, useIsConnected } from '../../../store/useTelemetryStore';
+import type { IChannel, TelemetryQuality } from '../../../types';
+import { isAnalogChannel } from '../../../types';
 
 export type DisplayQuality = TelemetryQuality | 'DISCONNECTED';
 

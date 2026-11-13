@@ -1,8 +1,7 @@
-import { useState, useCallback } from 'react';
-import { useDashboardStore } from '../../store/useDashboardStore.ts';
-import type { DashboardMode, IChartConfig } from '../../types/monitoring.ts';
-import { OverviewPageLayout } from '../Layout/OverviewPageLayout.tsx';
-import { PageHeader } from '../ui/PageHeader/PageHeader.tsx';
+import { useState } from 'react';
+import { useDashboardStore } from '../../../store/useDashboardStore.ts';
+import { OverviewPageLayout } from '../../../components/layout';
+import { PageHeader } from '../../../components/ui';
 import { AddChartModal } from './AddChartModal.tsx';
 import { DashboardGrid } from './DashboardGrid.tsx';
 import { DashboardHeader } from './DashboardHeader.tsx';
@@ -10,49 +9,9 @@ import { DashboardHeader } from './DashboardHeader.tsx';
 export function MonitoringView() {
     const mode = useDashboardStore((state) => state.mode);
     const historyWindowMinutes = useDashboardStore((state) => state.history_window_minutes);
-    const charts = useDashboardStore((state) => state.charts);
-    const setMode = useDashboardStore((state) => state.setMode);
-    const setHistoryWindow = useDashboardStore((state) => state.setHistoryWindow);
-    const addChart = useDashboardStore((state) => state.addChart);
-    const removeChart = useDashboardStore((state) => state.removeChart);
+    const chartsCount = useDashboardStore((state) => state.charts.length);
 
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-
-    const handleOpenAddModal = useCallback(() => {
-        setIsAddModalOpen(true);
-    }, []);
-
-    const handleCloseAddModal = useCallback(() => {
-        setIsAddModalOpen(false);
-    }, []);
-
-    const handleAddChart = useCallback(
-        (chart: Omit<IChartConfig, 'id'>) => {
-            addChart(chart);
-        },
-        [addChart],
-    );
-
-    const handleRemoveChart = useCallback(
-        (id: string) => {
-            removeChart(id);
-        },
-        [removeChart],
-    );
-
-    const handleModeChange = useCallback(
-        (newMode: DashboardMode) => {
-            setMode(newMode);
-        },
-        [setMode],
-    );
-
-    const handleHistoryWindowChange = useCallback(
-        (minutes: number) => {
-            setHistoryWindow(minutes);
-        },
-        [setHistoryWindow],
-    );
 
     return (
         <OverviewPageLayout
@@ -61,7 +20,7 @@ export function MonitoringView() {
                     title="Мониторинг сигналов"
                     subtitle="Потоковая визуализация параметров технологического процесса в реальном времени и ретроспективный анализ данных телеметрии."
                     stats={[
-                        { label: 'Виджетов на панели', value: charts.length },
+                        { label: 'Виджетов на панели', value: chartsCount },
                         {
                             label: 'Текущий режим',
                             value: mode === 'realtime' ? 'Realtime (Live)' : 'История (БД)',
@@ -73,31 +32,15 @@ export function MonitoringView() {
                     ]}
                 />
             }
-            filterBar={
-                <DashboardHeader
-                    mode={mode}
-                    historyWindowMinutes={historyWindowMinutes}
-                    onModeChange={handleModeChange}
-                    onHistoryWindowChange={handleHistoryWindowChange}
-                    onOpenAddModal={handleOpenAddModal}
-                />
-            }
+            filterBar={<DashboardHeader onOpenAddModal={() => setIsAddModalOpen(true)} />}
             modals={
                 <AddChartModal
                     isOpen={isAddModalOpen}
-                    onClose={handleCloseAddModal}
-                    onAdd={handleAddChart}
-                    existingCharts={charts}
+                    onClose={() => setIsAddModalOpen(false)}
                 />
             }
         >
-            <DashboardGrid
-                charts={charts}
-                mode={mode}
-                historyWindowMinutes={historyWindowMinutes}
-                onRemoveChart={handleRemoveChart}
-                onOpenAddModal={handleOpenAddModal}
-            />
+            <DashboardGrid onOpenAddModal={() => setIsAddModalOpen(true)} />
         </OverviewPageLayout>
     );
 }

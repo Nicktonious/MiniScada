@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { StatusBadge, type StatusBadgeVariant } from '../ui';
+import { StatusBadge, type StatusBadgeVariant } from '../../../components/ui';
 
 export interface IDeviceStatusBadgeProps {
     readonly isConfigEnabled: boolean;

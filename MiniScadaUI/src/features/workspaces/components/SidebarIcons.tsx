@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AppTabId } from '../../constants/navigation';
+import type { AppTabId } from '../../../constants/navigation';
 
 export function TabIcon({ tabId }: { readonly tabId: AppTabId }): ReactNode {
     switch (tabId) {

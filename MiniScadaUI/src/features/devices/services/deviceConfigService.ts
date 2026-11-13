@@ -1,5 +1,5 @@
-import { apiClient } from '../api/apiClient.ts';
-import type { IDeviceConfig } from '../types/index.ts';
+import { apiClient } from '../../../api/apiClient.ts';
+import type { IDeviceConfig } from '../../../types/index.ts';
 
 export interface IDevicesApiResponse {
     readonly count: number;

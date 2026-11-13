@@ -1,11 +1,11 @@
 import { memo } from 'react';
-import { useDeviceConfigStore } from '../../store/useDeviceConfigStore';
-import { useIsConnected, useIsDeviceOnline } from '../../store/useTelemetryStore';
-import type { IDeviceConfig } from '../../types';
-import { cn } from '../../utils/cn';
-import { extractConnectionInfo, isDeviceConfigEnabled } from '../../utils/deviceAdapter';
-import DeviceStatusBadge from '../DeviceStatusBadge/DeviceStatusBadge';
-import { KebabMenu, type IKebabMenuItem } from '../ui';
+import { useDeviceConfigStore } from '../../../store/useDeviceConfigStore';
+import { useIsConnected, useIsDeviceOnline } from '../../../store/useTelemetryStore';
+import type { IDeviceConfig } from '../../../types';
+import { cn } from '../../../utils/cn';
+import { extractConnectionInfo, isDeviceConfigEnabled } from '../utils/deviceAdapter';
+import DeviceStatusBadge from './DeviceStatusBadge';
+import { KebabMenu, type IKebabMenuItem } from '../../../components/ui';
 import styles from './DeviceTable.module.css';
 
 export interface IDeviceTableRowProps {

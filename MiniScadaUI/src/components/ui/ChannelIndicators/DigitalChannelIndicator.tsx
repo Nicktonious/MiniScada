@@ -1,8 +1,8 @@
 import { memo } from 'react';
-import { useDigitalChannelDisplayData } from '../../hooks/useChannelDisplayData';
-import type { IChannel } from '../../types';
-import { cn } from '../../utils/cn';
-import { StatusBadge } from '../ui';
+import { useDigitalChannelDisplayData } from '../../../features/channels';
+import type { IChannel } from '../../../types';
+import { cn } from '../../../utils/cn';
+import { StatusBadge } from '../StatusBadge/StatusBadge';
 import styles from './ChannelIndicators.module.css';
 
 export interface IDigitalChannelIndicatorProps {

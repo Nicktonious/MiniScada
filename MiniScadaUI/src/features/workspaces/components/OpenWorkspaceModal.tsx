@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useWorkspaceStore } from '../../store/useWorkspaceStore';
-import type { IWorkspaceSummary } from '../../types';
-import { cn } from '../../utils/cn';
-import { AlertBanner, Button, EmptyState, ModalDialog, SearchInput, StatusBadge } from '../ui';
+import { useWorkspaceStore } from '../../../store/useWorkspaceStore';
+import type { IWorkspaceSummary } from '../../../types';
+import { cn } from '../../../utils/cn';
+import { AlertBanner, Button, EmptyState, ModalDialog, SearchInput, StatusBadge } from '../../../components/ui';
 import styles from './OpenWorkspaceModal.module.css';
 
 export interface OpenWorkspaceModalProps {

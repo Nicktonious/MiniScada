@@ -1,6 +1,6 @@
-import type { IChannel } from '../types/config';
-import type { IDTDLTelemetry } from '../types/digitalTwin';
-import { getChannelModbusMeta } from './deviceAdapter';
+import type { IChannel } from '../../../types/config';
+import type { IDTDLTelemetry } from '../../../types/digitalTwin';
+import { getChannelModbusMeta } from '../../devices/utils/deviceAdapter';
 
 /**
  * Возвращает нормализованный Modbus-адрес регистра канала.

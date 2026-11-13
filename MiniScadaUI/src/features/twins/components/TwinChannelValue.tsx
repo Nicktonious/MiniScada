@@ -1,7 +1,6 @@
-import type { IChannel, IDeviceConfig } from '../../types';
-import { isDeviceConfigEnabled } from '../../utils/deviceAdapter';
-import { AnalogChannelIndicator, DigitalChannelIndicator } from '../ChannelIndicators';
-import { StatusBadge } from '../ui';
+import type { IChannel, IDeviceConfig } from '../../../types';
+import { isDeviceConfigEnabled } from '../../devices/utils/deviceAdapter';
+import { AnalogChannelIndicator, DigitalChannelIndicator, StatusBadge } from '../../../components/ui';
 import styles from './TwinChannelValue.module.css';
 
 export interface TwinChannelValueProps {

@@ -3,8 +3,8 @@ import {
     type DTDLSchemaType,
     type IDigitalTwin,
     type IDTDLTelemetry,
-} from '../types/digitalTwin';
-import type { IKeyValueDraftItem } from '../components/ui';
+} from '../../../types/digitalTwin';
+import type { IKeyValueDraftItem } from '../../../components/ui';
 
 export interface TelemetryDraft {
     readonly id: string;
@@ -107,7 +107,6 @@ export function validateAndBuildTwinDto(input: TwinDraftValidationInput): TwinVa
 
     // 2. Валидация потоков DTDL телеметрии
     const telemetry: IDTDLTelemetry[] = [];
-    const flatChannels: ITwinChannelBinding[] = [];
     const seenNames = new Set<string>();
 
     for (let i = 0; i < input.channelDrafts.length; i += 1) {

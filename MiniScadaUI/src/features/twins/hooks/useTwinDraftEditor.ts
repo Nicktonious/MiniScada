@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
-import type { IDeviceConfig } from '../types';
+import type { IDeviceConfig } from '../../../types';
 import {
     DEFAULT_RELATION_TYPE,
     DEFAULT_TWIN_TYPE,
     type DTDLSchemaType,
     type IDigitalTwin,
-} from '../types/digitalTwin';
-import type { IKeyValueDraftItem } from '../components/ui';
+} from '../../../types/digitalTwin';
+import type { IKeyValueDraftItem } from '../../../components/ui';
 import {
     validateAndBuildTwinDto,
     type RelationDraft,

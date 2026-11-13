@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { useTheme } from './useTheme';
-import type { IDigitalTwin, TwinNodeType } from '../types/digitalTwin';
-import { TWIN_RELATION_LABELS, TWIN_TYPE_LABELS } from '../types/digitalTwin';
+import { useTheme } from '../../../hooks/useTheme';
+import type { IDigitalTwin } from '../../../types/digitalTwin';
+import { TWIN_RELATION_LABELS, TWIN_TYPE_LABELS } from '../../../types/digitalTwin';
 
 export interface UseTwinsGraphOptions {
     readonly twins: readonly IDigitalTwin[];

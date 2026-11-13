@@ -1,9 +1,9 @@
 import { useMemo, useRef, useEffect } from 'react';
 import ReactEChartsComponent from 'echarts-for-react';
-import { useTwinsGraph } from '../../hooks/useTwinsGraph';
-import type { IDigitalTwin } from '../../types/digitalTwin';
-import { cn } from '../../utils/cn';
-import { EmptyState } from '../ui/EmptyState/EmptyState';
+import { useTwinsGraph } from '../hooks/useTwinsGraph';
+import type { IDigitalTwin } from '../../../types/digitalTwin';
+import { cn } from '../../../utils/cn';
+import { EmptyState } from '../../../components/ui';
 import styles from './TwinsGraphView.module.css';
 
 // Обработка ESM/CJS импорта в Vite

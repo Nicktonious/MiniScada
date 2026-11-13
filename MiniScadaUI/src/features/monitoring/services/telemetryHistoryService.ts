@@ -1,5 +1,5 @@
-import { apiClient } from '../api/apiClient.ts';
-import type { IBackendHistoryResponseDTO, ITelemetryPoint } from '../types/monitoring.ts';
+import { apiClient } from '../../../api/apiClient.ts';
+import type { IBackendHistoryResponseDTO, ITelemetryPoint } from '../../../types/monitoring.ts';
 
 /**
  * Запрашивает ретроспективный срез истории телеметрии канала с бэкенда

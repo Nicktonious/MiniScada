@@ -51,3 +51,9 @@ export {
     type IFilterSearchConfig,
     type IFilterSelectConfig,
 } from './FilterBar/FilterBar';
+export {
+    AnalogChannelIndicator,
+    DigitalChannelIndicator,
+    type IAnalogChannelIndicatorProps,
+    type IDigitalChannelIndicatorProps,
+} from './ChannelIndicators';

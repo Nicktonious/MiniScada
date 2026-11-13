@@ -1,6 +1,6 @@
-import type { IDeviceConfig } from '../../types';
-import type { IDigitalTwin } from '../../types/digitalTwin';
-import { ModalDialog } from '../ui';
+import type { IDeviceConfig } from '../../../types';
+import type { IDigitalTwin } from '../../../types/digitalTwin';
+import { ModalDialog } from '../../../components/ui';
 import TwinEditor from './TwinEditor';
 
 export interface TwinModalProps {

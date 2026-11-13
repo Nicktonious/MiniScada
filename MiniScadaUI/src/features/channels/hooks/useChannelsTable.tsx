@@ -6,45 +6,38 @@ import {
     getGroupedRowModel,
     getSortedRowModel,
     useReactTable,
-    type ColumnDef,
-    type ColumnFiltersState,
     type ExpandedState,
     type FilterFn,
     type GroupingState,
     type SortingState,
+    type ColumnFiltersState,
+    type Table,
+    type Row,
 } from '@tanstack/react-table';
-import { useDevices } from '../store/useDeviceConfigStore';
-import { FILTER_ALL } from '../constants/filters';
+import { useDevices } from '../../../store/useDeviceConfigStore';
+import { FILTER_ALL } from '../../../constants/filters';
 import {
     isDeviceOnlineState,
     useIsConnected,
     useTelemetryStore,
-} from '../store/useTelemetryStore';
+} from '../../../store/useTelemetryStore';
 import {
     CHANNEL_TYPE_LABELS,
     type ChannelType,
-    type IChannel,
-    type IDeviceConfig,
     TELEMETRY_QUALITY_COMM_FAILURE,
-} from '../types';
-import { getChannelAddress, getChannelDisplayName } from '../utils/channelUtils';
-import { isDeviceConfigEnabled } from '../utils/deviceAdapter';
-import { AnalogChannelIndicator, DigitalChannelIndicator } from '../components/ChannelIndicators';
-import { getDeviceStatusBadge } from '../components/DeviceStatusBadge/DeviceStatusBadge';
-import { ChannelTypeBadge, StatusBadge } from '../components/ui';
-import styles from '../components/ChannelsOverview/ChannelsOverview.module.css';
+} from '../../../types';
+import { isDeviceConfigEnabled } from '../../devices/utils/deviceAdapter';
+import { getDeviceStatusBadge } from '../../devices/components/DeviceStatusBadge';
+import type { IFilterBarProps, IPageStatItem } from '../../../components/ui';
+import {
+    getChannelsTableColumns,
+    type IFlattenedChannelItem,
+} from '../components/channelsTableColumns';
 
 export type GroupByMode = 'none' | 'source' | 'type' | 'status';
 export type ChannelStatusFilter = typeof FILTER_ALL | 'online' | 'offline' | 'disabled';
 
-export interface IFlattenedChannelItem {
-    readonly key: string;
-    readonly device: IDeviceConfig;
-    readonly channel: IChannel;
-    readonly isConfigEnabled: boolean;
-    readonly isOnline: boolean;
-    readonly statusCategoryLabel: string;
-}
+export type { IFlattenedChannelItem };
 
 const TYPE_NAMES = CHANNEL_TYPE_LABELS;
 
@@ -87,7 +80,14 @@ export function formatGroupTitle(columnId: string, value: unknown): string {
     return strVal;
 }
 
-export function useChannelsTable() {
+export interface IUseChannelsTableResult {
+    readonly table: Table<IFlattenedChannelItem>;
+    readonly tableRows: readonly Row<IFlattenedChannelItem>[];
+    readonly headerStats: readonly IPageStatItem[];
+    readonly filterBarProps: IFilterBarProps;
+}
+
+export function useChannelsTable(): IUseChannelsTableResult {
     const safeDevices = useDevices();
     const isConnected = useIsConnected();
     const devicesRuntime = useTelemetryStore((state) => state.devices);
@@ -136,141 +136,7 @@ export function useChannelsTable() {
     }, [safeDevices, isConnected, devicesRuntime, channelsRuntime]);
 
     // Декларативная колоночная конфигурация TanStack Table
-    const columns = useMemo<ColumnDef<IFlattenedChannelItem>[]>(
-        () => [
-            {
-                id: 'name',
-                header: 'Имя',
-                accessorFn: (row) => getChannelDisplayName(row.channel),
-                enableSorting: true,
-                cell: ({ row }) => {
-                    const item = row.original;
-                    const displayName = getChannelDisplayName(item.channel);
-                    const hasDistinctId = displayName !== item.channel.channel_id;
-
-                    return (
-                        <div className={styles.cellName}>
-                            <div className={styles.nameHeader}>
-                                <span className={styles.channelTitle}>{displayName}</span>
-                                {item.channel.hidden && (
-                                    <span className={styles.hiddenBadge}>Скрыт</span>
-                                )}
-                            </div>
-                            {hasDistinctId && (
-                                <code className={styles.subId}>{item.channel.channel_id}</code>
-                            )}
-                        </div>
-                    );
-                },
-            },
-            {
-                id: 'source',
-                header: 'Источник',
-                accessorFn: (row) => row.device.name || row.device.device_id,
-                enableSorting: true,
-                enableGrouping: true,
-                filterFn: (row, _colId, filterValue) => {
-                    return filterValue === 'ALL' || row.original.device.device_id === filterValue;
-                },
-                cell: ({ row }) => {
-                    const item = row.original;
-                    return (
-                        <div className={styles.cellSource}>
-                            <span className={styles.sourceName}>
-                                {item.device.name || item.device.device_id}
-                            </span>
-                            <span className={styles.sourceMeta}>
-                                {item.device.device_id} • Slave #{item.device.slave_id ?? 1}
-                            </span>
-                        </div>
-                    );
-                },
-            },
-            {
-                id: 'type',
-                header: 'Тип',
-                accessorFn: (row) => row.channel.type,
-                enableSorting: true,
-                enableGrouping: true,
-                filterFn: (row, _colId, filterValue) => {
-                    return filterValue === 'ALL' || row.original.channel.type === filterValue;
-                },
-                cell: ({ row }) => {
-                    const item = row.original;
-                    const address = getChannelAddress(item.channel);
-
-                    return (
-                        <div className={styles.cellType}>
-                            <ChannelTypeBadge type={item.channel.type} />
-                            <span className={styles.addressMeta}>рег. #{address}</span>
-                        </div>
-                    );
-                },
-            },
-            {
-                id: 'value',
-                header: 'Последнее значение',
-                enableSorting: false,
-                enableGrouping: false,
-                cell: ({ row }) => {
-                    const item = row.original;
-                    if (!item.isConfigEnabled) {
-                        return (
-                            <span
-                                className={styles.valueMuted}
-                                title="Источник отключен или канал скрыт"
-                            >
-                                —
-                            </span>
-                        );
-                    }
-                    return item.channel.type === 'AI' ? (
-                        <AnalogChannelIndicator
-                            channel={item.channel}
-                            showLabel={false}
-                        />
-                    ) : (
-                        <DigitalChannelIndicator
-                            channel={item.channel}
-                            showLabel={false}
-                            showStatusText
-                        />
-                    );
-                },
-            },
-            {
-                id: 'status',
-                header: 'Статус',
-                accessorFn: (row) => row.statusCategoryLabel,
-                enableSorting: true,
-                enableGrouping: true,
-                filterFn: (row, _colId, filterValue) => {
-                    if (filterValue === 'all') return true;
-                    if (filterValue === 'online') return row.original.isOnline;
-                    if (filterValue === 'offline')
-                        return !row.original.isOnline && row.original.isConfigEnabled;
-                    if (filterValue === 'disabled') return !row.original.isConfigEnabled;
-                    return true;
-                },
-                cell: ({ row }) => {
-                    const item = row.original;
-                    return (
-                        <StatusBadge
-                            variant={
-                                !item.isConfigEnabled
-                                    ? 'disabled'
-                                    : item.isOnline
-                                      ? 'online'
-                                      : 'offline'
-                            }
-                            label={item.statusCategoryLabel}
-                        />
-                    );
-                },
-            },
-        ],
-        [],
-    );
+    const columns = useMemo(() => getChannelsTableColumns(), []);
 
     // Преобразование внешнего стейта фильтров в columnFilters
     const columnFilters: ColumnFiltersState = useMemo(() => {
@@ -287,16 +153,13 @@ export function useChannelsTable() {
         return filters;
     }, [sourceFilter, typeFilter, statusFilter]);
 
-    // Преобразование groupBy в группировку колонок TanStack
+    // Преобразование режима группировки в grouping
     const grouping: GroupingState = useMemo(() => {
-        if (groupBy === 'source') return ['source'];
-        if (groupBy === 'type') return ['type'];
-        if (groupBy === 'status') return ['status'];
-        return [];
+        if (groupBy === 'none') return [];
+        return [groupBy];
     }, [groupBy]);
 
-    // Инициализация экземпляра TanStack Table
-    const table = useReactTable({
+    const table = useReactTable<IFlattenedChannelItem>({
         data: allChannelItems as IFlattenedChannelItem[],
         columns,
         state: {
@@ -312,10 +175,9 @@ export function useChannelsTable() {
         onExpandedChange: setExpanded,
         getCoreRowModel: getCoreRowModel(),
         getFilteredRowModel: getFilteredRowModel(),
-        getGroupedRowModel: getGroupedRowModel(),
         getSortedRowModel: getSortedRowModel(),
+        getGroupedRowModel: getGroupedRowModel(),
         getExpandedRowModel: getExpandedRowModel(),
-        autoResetExpanded: false,
     });
 
     const onlineChannelsCount = useMemo(
@@ -343,25 +205,99 @@ export function useChannelsTable() {
     const tableRows = table.getRowModel().rows;
     const filteredCount = table.getFilteredRowModel().rows.length;
 
+    const headerStats: readonly IPageStatItem[] = useMemo(
+        () => [
+            {
+                label: 'Показано',
+                value: `${filteredCount} из ${allChannelItems.length}`,
+            },
+            {
+                label: 'В сети',
+                value: `${onlineChannelsCount}/${allChannelItems.length} онлайн`,
+            },
+        ],
+        [filteredCount, allChannelItems.length, onlineChannelsCount],
+    );
+
+    const filterBarProps: IFilterBarProps = useMemo(
+        () => ({
+            search: {
+                value: searchQuery,
+                onChange: setSearchQuery,
+                placeholder: 'Найти канал…',
+                label: 'Поиск по имени / ID',
+            },
+            filters: [
+                {
+                    id: 'source',
+                    label: 'Источник',
+                    value: sourceFilter,
+                    onChange: (val) => setSourceFilter(val),
+                    options: [
+                        { value: FILTER_ALL, label: `Все источники (${safeDevices.length})` },
+                        ...safeDevices.map((dev) => ({
+                            value: dev.device_id,
+                            label: `${dev.name || dev.device_id} (${dev.device_id})`,
+                        })),
+                    ],
+                },
+                {
+                    id: 'type',
+                    label: 'Тип канала',
+                    value: typeFilter,
+                    onChange: (val) => setTypeFilter(val as typeof FILTER_ALL | ChannelType),
+                    options: [
+                        { value: FILTER_ALL, label: 'Все типы (DI / DO / AI)' },
+                        ...Object.entries(CHANNEL_TYPE_LABELS).map(([value, label]) => ({
+                            value,
+                            label,
+                        })),
+                    ],
+                },
+                {
+                    id: 'status',
+                    label: 'Статус',
+                    value: statusFilter,
+                    onChange: (val) => setStatusFilter(val as ChannelStatusFilter),
+                    options: [
+                        { value: FILTER_ALL, label: 'Все статусы' },
+                        { value: 'online', label: 'Только Online' },
+                        { value: 'offline', label: 'Только Offline (ошибка связи)' },
+                        { value: 'disabled', label: 'Отключенные / Скрытые' },
+                    ],
+                },
+                {
+                    id: 'groupBy',
+                    label: 'Группировка',
+                    value: groupBy,
+                    onChange: (val) => setGroupBy(val as GroupByMode),
+                    options: [
+                        { value: 'none', label: 'Без группировки' },
+                        { value: 'source', label: 'По источникам' },
+                        { value: 'type', label: 'По типу канала' },
+                        { value: 'status', label: 'По статусу' },
+                    ],
+                },
+            ],
+            hasActiveFilters,
+            onReset: handleResetFilters,
+            resetLabel: 'Сбросить фильтры и группировку',
+        }),
+        [
+            searchQuery,
+            sourceFilter,
+            typeFilter,
+            statusFilter,
+            groupBy,
+            safeDevices,
+            hasActiveFilters,
+        ],
+    );
+
     return {
-        safeDevices,
-        searchQuery,
-        setSearchQuery,
-        sourceFilter,
-        setSourceFilter,
-        typeFilter,
-        setTypeFilter,
-        statusFilter,
-        setStatusFilter,
-        groupBy,
-        setGroupBy,
-        allChannelItems,
-        columns,
         table,
         tableRows,
-        filteredCount,
-        onlineChannelsCount,
-        hasActiveFilters,
-        handleResetFilters,
+        headerStats,
+        filterBarProps,
     };
 }

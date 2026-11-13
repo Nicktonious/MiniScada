@@ -1,17 +1,12 @@
 import { memo } from 'react';
 import { flexRender, type Row } from '@tanstack/react-table';
-import { FILTER_ALL } from '../../constants/filters';
 import {
     formatGroupTitle,
     useChannelsTable,
-    type ChannelStatusFilter,
-    type GroupByMode,
     type IFlattenedChannelItem,
-} from '../../hooks/useChannelsTable';
-import { CHANNEL_TYPE_LABELS, type ChannelType } from '../../types';
-import { cn } from '../../utils/cn';
-import { OverviewPageLayout } from '../layout';
-import { EmptyState, FilterBar, PageHeader, DataTable } from '../ui';
+} from '../hooks/useChannelsTable';
+import { OverviewPageLayout } from '../../../components/layout';
+import { EmptyState, FilterBar, PageHeader, DataTable } from '../../../components/ui';
 import styles from './ChannelsOverview.module.css';
 
 export interface IChannelsOverviewProps {
@@ -54,16 +49,13 @@ interface ChannelDataRowProps {
 }
 
 function ChannelDataRow({ row }: ChannelDataRowProps) {
-    const item = row.original;
     return (
-        <tr
-            className={cn(
-                styles.row,
-                !item.isConfigEnabled && styles.rowDisabled,
-            )}
-        >
+        <tr className={styles.row}>
             {row.getVisibleCells().map((cell) => (
-                <td key={cell.id}>
+                <td
+                    key={cell.id}
+                    className={styles.cell}
+                >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
             ))}
@@ -76,27 +68,8 @@ function ChannelDataRow({ row }: ChannelDataRowProps) {
  * Табличный реестр каналов на базе @tanstack/react-table с сортировкой, фильтрацией и группировкой.
  */
 export function ChannelsOverview({ className }: IChannelsOverviewProps = {}) {
-    const {
-        safeDevices,
-        searchQuery,
-        setSearchQuery,
-        sourceFilter,
-        setSourceFilter,
-        typeFilter,
-        setTypeFilter,
-        statusFilter,
-        setStatusFilter,
-        groupBy,
-        setGroupBy,
-        allChannelItems,
-        columns,
-        table,
-        tableRows,
-        filteredCount,
-        onlineChannelsCount,
-        hasActiveFilters,
-        handleResetFilters,
-    } = useChannelsTable();
+    const { table, tableRows, headerStats, filterBarProps } = useChannelsTable();
+    const columnsCount = table.getVisibleLeafColumns().length;
 
     return (
         <OverviewPageLayout
@@ -105,83 +78,10 @@ export function ChannelsOverview({ className }: IChannelsOverviewProps = {}) {
                 <PageHeader
                     title="Каналы"
                     subtitle="Сводный реестр каналов ввода-вывода всех источников с фильтрацией и группировкой"
-                    stats={[
-                        {
-                            label: 'Показано',
-                            value: `${filteredCount} из ${allChannelItems.length}`,
-                        },
-                        {
-                            label: 'В сети',
-                            value: `${onlineChannelsCount}/${allChannelItems.length} онлайн`,
-                        },
-                    ]}
+                    stats={headerStats}
                 />
             }
-            filterBar={
-                <FilterBar
-                    search={{
-                        value: searchQuery,
-                        onChange: setSearchQuery,
-                        placeholder: 'Найти канал…',
-                        label: 'Поиск по имени / ID',
-                    }}
-                    filters={[
-                        {
-                            id: 'source',
-                            label: 'Источник',
-                            value: sourceFilter,
-                            onChange: (val) => setSourceFilter(val),
-                            options: [
-                                { value: FILTER_ALL, label: `Все источники (${safeDevices.length})` },
-                                ...safeDevices.map((dev) => ({
-                                    value: dev.device_id,
-                                    label: `${dev.name || dev.device_id} (${dev.device_id})`,
-                                })),
-                            ],
-                        },
-                        {
-                            id: 'type',
-                            label: 'Тип канала',
-                            value: typeFilter,
-                            onChange: (val) => setTypeFilter(val as typeof FILTER_ALL | ChannelType),
-                            options: [
-                                { value: FILTER_ALL, label: 'Все типы (DI / DO / AI)' },
-                                ...Object.entries(CHANNEL_TYPE_LABELS).map(([value, label]) => ({
-                                    value,
-                                    label,
-                                })),
-                            ],
-                        },
-                        {
-                            id: 'status',
-                            label: 'Статус',
-                            value: statusFilter,
-                            onChange: (val) => setStatusFilter(val as ChannelStatusFilter),
-                            options: [
-                                { value: FILTER_ALL, label: 'Все статусы' },
-                                { value: 'online', label: 'Только Online' },
-                                { value: 'offline', label: 'Только Offline (ошибка связи)' },
-                                { value: 'disabled', label: 'Отключенные / Скрытые' },
-                            ],
-                        },
-                        {
-                            id: 'groupBy',
-                            label: 'Группировка',
-                            value: groupBy,
-                            onChange: (val) => setGroupBy(val as GroupByMode),
-                            options: [
-                                { value: 'none', label: 'Без группировки' },
-                                { value: 'source', label: 'По источникам' },
-                                { value: 'type', label: 'По типу канала' },
-                                { value: 'status', label: 'По статусу' },
-                            ],
-                        },
-                    ]}
-                    hasActiveFilters={hasActiveFilters}
-                    onReset={handleResetFilters}
-                    resetLabel="Сбросить фильтры и группировку"
-                />
-            }
+            filterBar={<FilterBar {...filterBarProps} />}
         >
             {tableRows.length > 0 ? (
                 <DataTable
@@ -191,7 +91,7 @@ export function ChannelsOverview({ className }: IChannelsOverviewProps = {}) {
                         <ChannelGroupHeaderRow
                             key={row.id}
                             row={row}
-                            colSpan={columns.length}
+                            colSpan={columnsCount}
                         />
                     )}
                     renderRow={(row) => (
@@ -204,7 +104,11 @@ export function ChannelsOverview({ className }: IChannelsOverviewProps = {}) {
             ) : (
                 <EmptyState
                     title="Каналы не найдены"
-                    description="По выбранным условиям фильтрации нет подходящих каналов. Попробуйте изменить фильтры."
+                    description={
+                        filterBarProps.hasActiveFilters
+                            ? 'Ни один канал не соответствует заданным параметрам фильтрации. Попробуйте сбросить фильтры.'
+                            : 'В системе еще не создано ни одного устройства с каналами ввода-вывода.'
+                    }
                 />
             )}
         </OverviewPageLayout>

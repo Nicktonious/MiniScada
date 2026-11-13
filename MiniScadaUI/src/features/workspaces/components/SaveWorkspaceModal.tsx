@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { useDashboardStore } from '../../store/useDashboardStore';
-import { useDeviceConfigStore } from '../../store/useDeviceConfigStore';
-import { useTwinConfigStore } from '../../store/useTwinConfigStore';
-import { useWorkspaceStore } from '../../store/useWorkspaceStore';
-import { AlertBanner, Button, FormField, Input, ModalDialog, SegmentedControl } from '../ui';
+import { useDashboardStore } from '../../../store/useDashboardStore';
+import { useDeviceConfigStore } from '../../../store/useDeviceConfigStore';
+import { useTwinConfigStore } from '../../../store/useTwinConfigStore';
+import { useWorkspaceStore } from '../../../store/useWorkspaceStore';
+import { AlertBanner, Button, FormField, Input, ModalDialog, SegmentedControl } from '../../../components/ui';
 import styles from './SaveWorkspaceModal.module.css';
 
 export interface SaveWorkspaceModalProps {

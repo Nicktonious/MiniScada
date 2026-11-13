@@ -11,7 +11,7 @@ import {
     type RegisterTable,
     type DigitalRegisterTable,
     type AnalogRegisterTable,
-} from '../types/index.ts';
+} from '../../../types/index.ts';
 import {
     getChannelModbusMeta,
     getDefaultTableForChannelType,

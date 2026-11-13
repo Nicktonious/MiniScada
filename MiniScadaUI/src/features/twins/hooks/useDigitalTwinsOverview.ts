@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FILTER_ALL } from '../constants/filters';
-import { useDevices } from '../store/useDeviceConfigStore';
-import { useTwinConfigStore } from '../store/useTwinConfigStore';
-import type { IDeviceConfig } from '../types';
-import type { IDigitalTwin } from '../types/digitalTwin';
-import { downloadJsonFile } from '../utils/fileDownloader';
+import { FILTER_ALL } from '../../../constants/filters';
+import { useDevices } from '../../../store/useDeviceConfigStore';
+import { useTwinConfigStore } from '../../../store/useTwinConfigStore';
+import type { IDeviceConfig } from '../../../types';
+import type { IDigitalTwin } from '../../../types/digitalTwin';
+import { downloadJsonFile } from '../../../utils/fileDownloader';
 import { createDefaultTwinDraft } from '../utils/twinDefaults';
 
 export function useDigitalTwinsOverview() {
