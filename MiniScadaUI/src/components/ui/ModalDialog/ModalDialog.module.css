@@ -3,17 +3,17 @@
     max-height: 90vh;
     margin: auto;
     padding: 0;
-    border: 1px solid var(--border, #e5e4e7);
-    border-radius: 16px;
-    background-color: var(--bg, #ffffff);
-    color: var(--text, #6b6375);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
     overflow: hidden;
     box-sizing: border-box;
 }
 
 .dialog::backdrop {
-    background-color: rgba(8, 6, 13, 0.55);
+    background-color: var(--bg-overlay);
     backdrop-filter: blur(3px);
 }
 
@@ -31,15 +31,15 @@
     align-items: center;
     gap: 12px;
     padding: 12px 20px;
-    background-color: var(--social-bg, rgba(244, 243, 236, 0.5));
-    border-bottom: 1px solid var(--border, #e5e4e7);
+    background-color: var(--bg-subtle);
+    border-bottom: 1px solid var(--border);
 }
 
 .modalSubtitle {
     font-family: var(--mono, monospace);
     font-size: 12px;
     font-weight: 600;
-    color: var(--text, #6b6375);
+    color: var(--text-muted);
 }
 
 .closeBtn {
@@ -50,10 +50,10 @@
     font-size: 12px;
     font-weight: 600;
     font-family: inherit;
-    color: var(--text-h, #111827);
-    background-color: var(--bg, #ffffff);
-    border: 1px solid var(--border, #e5e4e7);
-    border-radius: 8px;
+    color: var(--text-h);
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
     cursor: pointer;
     transition:
         border-color 0.15s ease,
@@ -61,12 +61,32 @@
 }
 
 .closeBtn:hover {
-    border-color: var(--accent, #aa3bff);
-    color: var(--accent, #aa3bff);
+    border-color: var(--accent);
+    color: var(--accent);
 }
 
 .modalBody {
     padding: 20px;
     overflow-y: auto;
     flex: 1;
+}
+
+.modalFooter {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding-top: 20px;
+    margin-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.footerExtra {
+    margin-right: auto;
+}
+
+.footerButtons {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }

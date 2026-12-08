@@ -1,7 +1,6 @@
 import { flexRender, type Row, type Table } from '@tanstack/react-table';
 import { type ReactNode } from 'react';
 import { cn } from '../../../utils/cn';
-import { TableCard } from '../TableCard/TableCard';
 import styles from './DataTable.module.css';
 
 export interface DataTableProps<TData> {
@@ -27,11 +26,12 @@ export function DataTable<TData>({
     const rows = table.getRowModel().rows;
 
     return (
-        <TableCard className={className}>
-            <table
-                className={cn(styles.table, tableClassName)}
-                aria-label={ariaLabel}
-            >
+        <div className={cn(styles.tableCard, className)}>
+            <div className={styles.tableScroll}>
+                <table
+                    className={cn(styles.table, tableClassName)}
+                    aria-label={ariaLabel}
+                >
                 <thead>
                     {table.getHeaderGroups().map((headerGroup) => (
                         <tr key={headerGroup.id}>
@@ -102,7 +102,8 @@ export function DataTable<TData>({
                     })}
                 </tbody>
             </table>
-        </TableCard>
+        </div>
+    </div>
     );
 }
 

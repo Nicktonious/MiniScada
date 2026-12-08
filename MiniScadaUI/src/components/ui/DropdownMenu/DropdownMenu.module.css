@@ -8,12 +8,10 @@
     top: calc(100% + 4px);
     right: 0;
     min-width: 200px;
-    background-color: var(--bg, #ffffff);
-    border: 1px solid var(--border, #e5e4e7);
-    border-radius: 10px;
-    box-shadow:
-        0 10px 25px -5px rgba(0, 0, 0, 0.15),
-        0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
     padding: 6px;
     display: flex;
     flex-direction: column;
@@ -36,10 +34,10 @@
     font-weight: 500;
     font-family: inherit;
     text-align: left;
-    color: var(--text-h, #111827);
+    color: var(--text-h);
     background: transparent;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     transition:
         background-color 0.15s ease,
@@ -47,15 +45,15 @@
 }
 
 .dropdownItem:hover:not(:disabled) {
-    background-color: var(--social-bg, #f3f4f6);
+    background-color: var(--bg-subtle);
 }
 
 .dropdownItemDanger {
-    color: #ef4444;
+    color: var(--status-offline);
 }
 
 .dropdownItemDanger:hover:not(:disabled) {
-    background-color: rgba(239, 68, 68, 0.1);
+    background-color: var(--status-offline-bg);
 }
 
 .dropdownItem:disabled {
@@ -65,6 +63,6 @@
 
 .menuDivider {
     height: 1px;
-    background-color: var(--border, #e5e4e7);
+    background-color: var(--border);
     margin: 4px 0;
 }

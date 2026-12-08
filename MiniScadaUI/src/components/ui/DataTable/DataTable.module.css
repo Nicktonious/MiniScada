@@ -1,3 +1,22 @@
+.tableCard {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: visible;
+    box-sizing: border-box;
+}
+
+.tableScroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: visible;
+}
+
 .table {
     width: 100%;
     border-collapse: collapse;
@@ -6,8 +25,8 @@
 }
 
 .table thead tr {
-    border-bottom: 1px solid var(--border, #e5e4e7);
-    background-color: var(--social-bg, rgba(244, 243, 236, 0.5));
+    border-bottom: 1px solid var(--border);
+    background-color: var(--bg-subtle);
 }
 
 .table th {
@@ -16,7 +35,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--text, #6b6375);
+    color: var(--text-muted);
     white-space: nowrap;
 }
 
@@ -27,13 +46,13 @@
 }
 
 .thSortable:hover {
-    color: var(--text-h, #111827);
+    color: var(--text-h);
 }
 
 .sortIndicator {
     margin-left: 4px;
     font-size: 10px;
-    color: var(--accent, #aa3bff);
+    color: var(--accent);
 }
 
 .thActions {
@@ -42,7 +61,7 @@
 }
 
 .row {
-    border-bottom: 1px solid var(--border, #e5e4e7);
+    border-bottom: 1px solid var(--border);
     transition:
         background-color 0.15s ease,
         opacity 0.15s ease;
@@ -53,7 +72,7 @@
 }
 
 .row:hover {
-    background-color: var(--social-bg, rgba(244, 243, 236, 0.35));
+    background-color: var(--bg-subtle);
 }
 
 .row td {

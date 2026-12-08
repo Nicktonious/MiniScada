@@ -6,7 +6,7 @@ export type StatusBadgeVariant = 'online' | 'offline' | 'warning' | 'disabled';
 
 export interface IStatusBadgeProps {
     readonly variant: StatusBadgeVariant;
-    readonly label: string;
+    readonly label?: string;
     readonly tooltip?: string;
     readonly showDot?: boolean;
 }
@@ -19,13 +19,14 @@ const VARIANT_MAP: Record<StatusBadgeVariant, string> = {
 };
 
 /**
- * Универсальный бейдж статуса с индикаторной точкой (`Online`, `Offline`, `Частично`, `Disabled` и т.д.).
+ * Универсальный бейдж статуса с индикаторной точкой (`Online`, `Offline`, `Предупреждение`, `Отключен` и т.д.).
  */
 export function StatusBadge({ variant, label, tooltip, showDot = true }: IStatusBadgeProps) {
     return (
         <span
             className={cn(styles.statusBadge, VARIANT_MAP[variant])}
             title={tooltip}
+            aria-label={label || tooltip}
         >
             {showDot && (
                 <span
@@ -33,7 +34,7 @@ export function StatusBadge({ variant, label, tooltip, showDot = true }: IStatus
                     aria-hidden="true"
                 />
             )}
-            <span>{label}</span>
+            {label && <span>{label}</span>}
         </span>
     );
 }

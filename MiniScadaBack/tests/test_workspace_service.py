@@ -14,13 +14,14 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from MiniScadaBack.database.session import init_db
 from MiniScadaBack.domains import (
+    ChannelBinding,
     ChannelConfig,
+    DTDLTelemetry,
     DeviceConfig,
     DigitalTwinConfig,
     NoActiveWorkspaceError,
     TcpEndpoint,
-    TwinChannelBinding,
-    TwinRelation,
+    TwinRelationship,
     WorkspaceCreate,
     WorkspaceNotFoundError,
     WorkspaceRepository,
@@ -67,11 +68,15 @@ class TestWorkspaceService(unittest.IsolatedAsyncioTestCase):
             twin_id=twin_id,
             name=f"Twin {twin_id}",
             type="equipment",
-            channels=[
-                TwinChannelBinding(
-                    role="primary",
-                    device_id=dev_id,
-                    channel_id=ch_id,
+            telemetry=[
+                DTDLTelemetry(
+                    name="primary",
+                    label="Primary",
+                    schema="double",
+                    binding=ChannelBinding(
+                        device_id=dev_id,
+                        channel_id=ch_id,
+                    ),
                 )
             ],
         )
@@ -144,7 +149,7 @@ class TestWorkspaceService(unittest.IsolatedAsyncioTestCase):
         """Валидация ловит связь (relation) на несуществующий в проекте двойник."""
         dev = self._sample_device("d1")
         twin = self._sample_twin("t1", "d1", "ch_d1")
-        twin.relations = [TwinRelation(relation_type="feeds_into", target_twin_id="twin_ghost")]
+        twin.relationships = [TwinRelationship(name="feeds_into", target_twin_id="twin_ghost")]
 
         dto = WorkspaceCreate(
             name="Битые связи",

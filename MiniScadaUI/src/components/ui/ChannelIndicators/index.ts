@@ -1,5 +1,8 @@
-export { default as AnalogChannelIndicator } from './AnalogChannelIndicator';
-export type { IAnalogChannelIndicatorProps } from './AnalogChannelIndicator';
-
-export { default as DigitalChannelIndicator } from './DigitalChannelIndicator';
-export type { IDigitalChannelIndicatorProps } from './DigitalChannelIndicator';
+export {
+    ChannelIndicator,
+    AnalogChannelIndicator,
+    DigitalChannelIndicator,
+    type IChannelIndicatorProps,
+    type IAnalogChannelIndicatorProps,
+    type IDigitalChannelIndicatorProps,
+} from './ChannelIndicators';

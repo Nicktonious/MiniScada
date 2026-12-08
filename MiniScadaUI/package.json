@@ -13,6 +13,8 @@
         "format:check": "prettier --check ."
     },
     "dependencies": {
+        "@tanstack/react-query": "^5.107.1",
+        "@tanstack/react-table": "^8.21.3",
         "echarts": "^6.1.0",
         "echarts-for-react": "^3.0.6",
         "react": "^19.2.8",
@@ -29,6 +31,7 @@
         "eslint-plugin-react-refresh": "^0.5.6",
         "globals": "^17.12.0",
         "prettier": "^3.9.10",
+        "typescript": "^7.0.2",
         "vite": "^8.3.0"
     }
 }

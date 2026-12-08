@@ -1,0 +1,25 @@
+services:
+  grafana:
+    image: grafana/grafana:latest
+    container_name: scada_grafana
+    ports:
+      - "5005:3000"
+    environment:
+      - GF_INSTALL_PLUGINS=frser-sqlite-datasource
+      - GF_SECURITY_ALLOW_EMBEDDING=true
+      # Включаем анонимный доступ (если нужен для iframe, можно убрать, если нужна обычная авторизация)
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Editor
+      # Меняем none на lax или disabled, чтобы работала авторизация по HTTP
+      - GF_SECURITY_COOKIE_SAMESITE=disabled
+      # Явно задаем логин и пароль администратора
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      # Пробрасываем вашу БД в отдельную папку, чтобы не мешать внутренней базе Grafana
+      - ./Common/scada.db:/var/lib/grafana/telemetry/scada.db:ro
+      # Сохраняем настройки, дашборды и пароли самой Grafana
+      - grafana_data:/var/lib/grafana
+
+volumes:
+  grafana_data:

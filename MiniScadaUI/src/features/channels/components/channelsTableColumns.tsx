@@ -1,13 +1,29 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { getChannelAddress, getChannelDisplayName } from '../utils/channelUtils';
 import {
-    AnalogChannelIndicator,
-    DigitalChannelIndicator,
+    ChannelIndicator,
     ChannelTypeBadge,
     StatusBadge,
 } from '../../../components/ui';
 import type { IDeviceConfig, IChannel } from '../../../types';
+import { getChannelModbusMeta } from '../../devices/utils/deviceAdapter';
 import styles from './ChannelsOverview.module.css';
+
+/**
+ * Возвращает нормализованный Modbus-адрес регистра канала.
+ */
+export function getChannelAddress(channel: IChannel): number {
+    return getChannelModbusMeta(channel).address;
+}
+
+/**
+ * Возвращает человекочитаемое наименование канала с приоритетом: alias -> name -> channel_id -> fallbackId.
+ */
+export function getChannelDisplayName(channel?: IChannel | null, fallbackId?: string): string {
+    if (!channel) {
+        return fallbackId || '';
+    }
+    return channel.alias?.trim() || channel.name || channel.channel_id || fallbackId || '';
+}
 
 export interface IFlattenedChannelItem {
     readonly key: string;
@@ -99,24 +115,10 @@ export function getChannelsTableColumns(): ColumnDef<IFlattenedChannelItem>[] {
             enableGrouping: false,
             cell: ({ row }) => {
                 const item = row.original;
-                if (!item.isConfigEnabled) {
-                    return (
-                        <span
-                            className={styles.valueMuted}
-                            title="Источник отключен или канал скрыт"
-                        >
-                            —
-                        </span>
-                    );
-                }
-                return item.channel.type === 'AI' ? (
-                    <AnalogChannelIndicator
+                return (
+                    <ChannelIndicator
                         channel={item.channel}
-                        showLabel={false}
-                    />
-                ) : (
-                    <DigitalChannelIndicator
-                        channel={item.channel}
+                        isConfigEnabled={item.isConfigEnabled}
                         showLabel={false}
                         showStatusText
                     />

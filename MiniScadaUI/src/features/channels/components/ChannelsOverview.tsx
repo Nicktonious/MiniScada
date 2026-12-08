@@ -6,7 +6,7 @@ import {
     type IFlattenedChannelItem,
 } from '../hooks/useChannelsTable';
 import { OverviewPageLayout } from '../../../components/layout';
-import { EmptyState, FilterBar, PageHeader, DataTable } from '../../../components/ui';
+import { EmptyState, FilterToolbar, PageHeader, DataTable, SummaryHUD } from '../../../components/ui';
 import styles from './ChannelsOverview.module.css';
 
 export interface IChannelsOverviewProps {
@@ -68,7 +68,8 @@ function ChannelDataRow({ row }: ChannelDataRowProps) {
  * Табличный реестр каналов на базе @tanstack/react-table с сортировкой, фильтрацией и группировкой.
  */
 export function ChannelsOverview({ className }: IChannelsOverviewProps = {}) {
-    const { table, tableRows, headerStats, filterBarProps } = useChannelsTable();
+    const { table, tableRows, summaryMetrics, filterToolbarProps, totalChannelsCount, hasActiveFilters } =
+        useChannelsTable();
     const columnsCount = table.getVisibleLeafColumns().length;
 
     return (
@@ -78,10 +79,10 @@ export function ChannelsOverview({ className }: IChannelsOverviewProps = {}) {
                 <PageHeader
                     title="Каналы"
                     subtitle="Сводный реестр каналов ввода-вывода всех источников с фильтрацией и группировкой"
-                    stats={headerStats}
                 />
             }
-            filterBar={<FilterBar {...filterBarProps} />}
+            summary={<SummaryHUD metrics={summaryMetrics} />}
+            filterBar={<FilterToolbar {...filterToolbarProps} />}
         >
             {tableRows.length > 0 ? (
                 <DataTable
@@ -103,11 +104,15 @@ export function ChannelsOverview({ className }: IChannelsOverviewProps = {}) {
                 />
             ) : (
                 <EmptyState
-                    title="Каналы не найдены"
+                    title={
+                        totalChannelsCount > 0 && hasActiveFilters
+                            ? 'Нет каналов, соответствующих заданным фильтрам'
+                            : 'Каналы не настроены'
+                    }
                     description={
-                        filterBarProps.hasActiveFilters
-                            ? 'Ни один канал не соответствует заданным параметрам фильтрации. Попробуйте сбросить фильтры.'
-                            : 'В системе еще не создано ни одного устройства с каналами ввода-вывода.'
+                        totalChannelsCount > 0 && hasActiveFilters
+                            ? 'Попробуйте изменить поисковый запрос или сбросить фильтры источников и типов.'
+                            : 'Подключите и настройте Modbus-устройства во вкладке «Устройства».'
                     }
                 />
             )}

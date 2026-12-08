@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useTheme } from '../../../hooks/useTheme';
 import { useWorkspaceStore } from '../../../store/useWorkspaceStore';
 import { cn } from '../../../utils/cn';
 import { TopBarLayout } from '../../../components/layout';
 import { Button, DropdownMenu, type IDropdownMenuItem } from '../../../components/ui';
-import OpenWorkspaceModal from './OpenWorkspaceModal';
-import SaveWorkspaceModal from './SaveWorkspaceModal';
+import { WorkspaceModal, type WorkspaceModalMode } from './WorkspaceModal';
 import styles from './NavBar.module.css';
 
 export interface INavBarProps {
@@ -18,46 +17,33 @@ export interface INavBarProps {
  */
 export function NavBar({ className }: INavBarProps = {}) {
     const activeWorkspace = useWorkspaceStore((state) => state.activeWorkspace);
-
-    const [isOpenModalOpen, setIsOpenModalOpen] = useState(false);
-    const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
-    const [saveModalMode, setSaveModalMode] = useState<'update' | 'create_new'>('update');
-
+    const [modalMode, setModalMode] = useState<WorkspaceModalMode | null>(null);
     const { theme, toggleTheme } = useTheme();
-
-    const handleTriggerOpen = () => {
-        setIsOpenModalOpen(true);
-    };
-
-    const handleTriggerSave = (mode: 'update' | 'create_new') => {
-        setSaveModalMode(mode);
-        setIsSaveModalOpen(true);
-    };
 
     const workspaceDisplayText = activeWorkspace ? activeWorkspace.name : 'Черновик (не сохранено)';
 
     const workspaceMenuItems: readonly IDropdownMenuItem[] = [
         {
             label: 'Открыть рабочее пространство…',
-            onClick: handleTriggerOpen,
+            onClick: () => setModalMode('open'),
         },
         ...(activeWorkspace
             ? [
                   {
                       label: 'Сохранить изменения',
                       dividerBefore: true,
-                      onClick: () => handleTriggerSave('update'),
+                      onClick: () => setModalMode('save'),
                   },
                   {
                       label: 'Сохранить как новое…',
-                      onClick: () => handleTriggerSave('create_new'),
+                      onClick: () => setModalMode('save_as'),
                   },
               ]
             : [
                   {
                       label: 'Сохранить рабочее пространство…',
                       dividerBefore: true,
-                      onClick: () => handleTriggerSave('create_new'),
+                      onClick: () => setModalMode('save_as'),
                   },
               ]),
     ];
@@ -117,18 +103,13 @@ export function NavBar({ className }: INavBarProps = {}) {
                 rightSlot={rightSlot}
             />
 
-            <OpenWorkspaceModal
-                isOpen={isOpenModalOpen}
-                onClose={() => setIsOpenModalOpen(false)}
-            />
-
-            <SaveWorkspaceModal
-                isOpen={isSaveModalOpen}
-                initialMode={saveModalMode}
-                onClose={() => setIsSaveModalOpen(false)}
+            <WorkspaceModal
+                isOpen={Boolean(modalMode)}
+                mode={modalMode ?? 'open'}
+                onClose={() => setModalMode(null)}
             />
         </>
     );
 }
 
-export default NavBar;
+export default memo(NavBar);

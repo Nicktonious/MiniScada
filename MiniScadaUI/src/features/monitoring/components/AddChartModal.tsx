@@ -5,11 +5,11 @@ import type { ChartChannelType } from '../../../types/monitoring.ts';
 import { getChannelModbusMeta } from '../../devices/utils/deviceAdapter.ts';
 import {
     AlertBanner,
-    Button,
     EmptyState,
     FormField,
     Input,
     ModalDialog,
+    ModalFooter,
     Select,
 } from '../../../components/ui';
 import styles from './Monitoring.module.css';
@@ -175,23 +175,11 @@ export function AddChartModal({ isOpen, onClose }: IAddChartModalProps) {
                         </AlertBanner>
                     )}
 
-                    <div className={styles.modalFooterActions}>
-                        <Button
-                            variant="secondary"
-                            size="md"
-                            onClick={onClose}
-                        >
-                            Отмена
-                        </Button>
-                        <Button
-                            type="submit"
-                            variant="primary"
-                            size="md"
-                            disabled={!effectiveDeviceId || !effectiveChannelId || isAlreadyAdded}
-                        >
-                            Добавить график
-                        </Button>
-                    </div>
+                    <ModalFooter
+                        onCancel={onClose}
+                        submitLabel="Добавить график"
+                        isSubmitDisabled={!effectiveDeviceId || !effectiveChannelId || isAlreadyAdded}
+                    />
                 </form>
             )}
         </ModalDialog>

@@ -4,20 +4,32 @@
     align-items: center;
     gap: 12px;
     padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     font-size: 13px;
 }
 
 .variantSuccess {
-    color: var(--status-online-text, #15803d);
-    background-color: var(--status-online-bg, #dcfce7);
-    border: 1px solid var(--status-online-border, #86efac);
+    color: var(--status-online-text);
+    background-color: var(--status-online-bg);
+    border: 1px solid var(--status-online-border);
 }
 
 .variantError {
-    color: var(--status-offline-text, #b91c1c);
-    background-color: var(--status-offline-bg, #fee2e2);
-    border: 1px solid var(--status-offline-border, #fca5a5);
+    color: var(--status-offline-text);
+    background-color: var(--status-offline-bg);
+    border: 1px solid var(--status-offline-border);
+}
+
+.variantWarning {
+    color: var(--status-warning-text);
+    background-color: var(--status-warning-bg);
+    border: 1px solid var(--status-warning-border);
+}
+
+.variantInfo {
+    color: var(--status-info-text);
+    background-color: var(--status-info-bg);
+    border: 1px solid var(--status-info-border);
 }
 
 .dismissBtn {
@@ -28,4 +40,9 @@
     cursor: pointer;
     padding: 2px 6px;
     line-height: 1;
+    border-radius: var(--radius-sm);
+}
+
+.dismissBtn:hover {
+    background-color: rgba(0, 0, 0, 0.05);
 }

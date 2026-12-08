@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Union
 from sqlalchemy.exc import IntegrityError
 
 from MiniScadaBack.domains.devices.models import DeviceConfig
-from MiniScadaBack.domains.twins.models import DigitalTwinConfig
+from MiniScadaBack.domains.twins.models import ChannelBinding, DigitalTwinConfig
 from MiniScadaBack.domains.workspaces.models import (
     WorkspaceCreate,
     WorkspaceRead,
@@ -25,6 +25,35 @@ from MiniScadaBack.domains.workspaces.models import (
 from MiniScadaBack.domains.workspaces.repository import WorkspaceRepository
 
 logger = logging.getLogger("MiniScadaBack.WorkspaceService")
+
+
+def extract_all_twin_bindings(twin: DigitalTwinConfig) -> List[Tuple[str, ChannelBinding]]:
+    """
+    Извлекает все привязки к Modbus-каналам из двойника DTDL:
+    - корневая телеметрия (twin.telemetry)
+    - свойства reported (twin.properties.reported)
+    - телеметрия и свойства вложенных компонентов (twin.components)
+    Возвращает список кортежей (path, binding), например ("telemetry.discharge_pressure", binding).
+    """
+    bindings: List[Tuple[str, ChannelBinding]] = []
+
+    for tel in twin.telemetry:
+        if tel.binding:
+            bindings.append((f"telemetry.{tel.name}", tel.binding))
+
+    for prop_name, prop in twin.properties.reported.items():
+        if prop.binding:
+            bindings.append((f"properties.reported.{prop_name}", prop.binding))
+
+    for comp_name, comp in twin.components.items():
+        for tel in comp.telemetry:
+            if tel.binding:
+                bindings.append((f"components.{comp_name}.telemetry.{tel.name}", tel.binding))
+        for prop_name, prop in comp.properties.reported.items():
+            if prop.binding:
+                bindings.append((f"components.{comp_name}.properties.reported.{prop_name}", prop.binding))
+
+    return bindings
 
 
 class WorkspaceServiceError(Exception):
@@ -311,15 +340,16 @@ class WorkspaceService:
             if isinstance(dev_raw, dict) and "device_id" in dev_raw
         }
 
-        for binding in twin.channels:
+        bindings = extract_all_twin_bindings(twin)
+        for path, binding in bindings:
             if binding.device_id not in active_device_channels:
                 raise WorkspaceValidationError(
-                    f"Двойник '{twin.twin_id}': привязка параметра '{binding.role}' ссылается "
+                    f"Двойник '{twin.twin_id}': привязка '{path}' ссылается "
                     f"на неизвестное в активном пространстве устройство '{binding.device_id}'"
                 )
             if binding.channel_id not in active_device_channels[binding.device_id]:
                 raise WorkspaceValidationError(
-                    f"Двойник '{twin.twin_id}': привязка параметра '{binding.role}' ссылается "
+                    f"Двойник '{twin.twin_id}': привязка '{path}' ссылается "
                     f"на несуществующий канал '{binding.channel_id}' в устройстве '{binding.device_id}'"
                 )
 
@@ -421,25 +451,26 @@ class WorkspaceService:
 
         # Проверка связей графа двойников
         for twin in parsed_twins:
-            for rel in twin.relations:
+            for rel in twin.relationships:
                 if rel.target_twin_id not in twin_ids:
                     raise WorkspaceValidationError(
-                        f"Двойник '{twin.twin_id}': связь '{rel.relation_type}' ссылается "
+                        f"Двойник '{twin.twin_id}': связь '{rel.name}' ссылается "
                         f"на несуществующий в этом пространстве двойник '{rel.target_twin_id}'"
                     )
 
-        # Проверка привязок каналов телеметрии
+        # Проверка привязок каналов телеметрии и свойств
         for twin in parsed_twins:
-            for binding in twin.channels:
+            bindings = extract_all_twin_bindings(twin)
+            for path, binding in bindings:
                 if binding.device_id not in channels_by_device:
                     raise WorkspaceValidationError(
-                        f"Двойник '{twin.twin_id}': привязка параметра '{binding.role}' ссылается "
+                        f"Двойник '{twin.twin_id}': привязка '{path}' ссылается "
                         f"на неизвестное устройство '{binding.device_id}'"
                     )
                 dev_channels = channels_by_device[binding.device_id]
                 if binding.channel_id not in dev_channels:
                     raise WorkspaceValidationError(
-                        f"Двойник '{twin.twin_id}': привязка параметра '{binding.role}' ссылается "
+                        f"Двойник '{twin.twin_id}': привязка '{path}' ссылается "
                         f"на несуществующий канал '{binding.channel_id}' в устройстве '{binding.device_id}'"
                     )
 

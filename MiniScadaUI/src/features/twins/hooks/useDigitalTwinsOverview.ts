@@ -1,11 +1,57 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FILTER_ALL } from '../../../constants/filters';
 import { useDevices } from '../../../store/useDeviceConfigStore';
 import { useTwinConfigStore } from '../../../store/useTwinConfigStore';
 import type { IDeviceConfig } from '../../../types';
-import type { IDigitalTwin } from '../../../types/digitalTwin';
+import {
+    DEFAULT_TWIN_TYPE,
+    type IDigitalTwin,
+} from '../../../types/digitalTwin';
 import { downloadJsonFile } from '../../../utils/fileDownloader';
-import { createDefaultTwinDraft } from '../utils/twinDefaults';
+import { useFilterEngine } from '../../../utils/filtering';
+import { createTwinFilterEngine } from '../utils/twinFilterEngine';
+
+/**
+ * Фабричная функция для создания черновика нового цифрового двойника по стандарту DTDL v2.0.
+ */
+export function createDefaultTwinDraft(
+    existingTwinsCount: number,
+    firstDev?: IDeviceConfig,
+): IDigitalTwin {
+    const firstCh = firstDev?.channels?.[0];
+    const nextIdx = existingTwinsCount + 1;
+    return {
+        schema_version: '2.0',
+        twin_id: `twin_unit_${nextIdx}`,
+        name: `Технологический узел №${nextIdx}`,
+        dtdl_model_id: `dtmi:miniscada:models:${DEFAULT_TWIN_TYPE};2`,
+        type: DEFAULT_TWIN_TYPE,
+        description: 'Сложное составное устройство',
+        properties: {
+            desired: {
+                location: { value: 'Цех №1', schema: 'string' },
+            },
+            reported: {
+                location: { value: 'Цех №1', schema: 'string' },
+            },
+        },
+        telemetry:
+            firstDev && firstCh
+                ? [
+                      {
+                          name: firstCh.channel_id,
+                          label: firstCh.alias || firstCh.name,
+                          schema: firstCh.channel_id.startsWith('di_') ? 'boolean' : 'double',
+                          binding: {
+                              device_id: firstDev.device_id,
+                              channel_id: firstCh.channel_id,
+                          },
+                      },
+                  ]
+                : [],
+        components: {},
+        relationships: [],
+    };
+}
 
 export function useDigitalTwinsOverview() {
     const devices: readonly IDeviceConfig[] = useDevices();
@@ -16,8 +62,22 @@ export function useDigitalTwinsOverview() {
     const upsertTwin = useTwinConfigStore((state) => state.upsertTwin);
     const deleteTwinStore = useTwinConfigStore((state) => state.deleteTwin);
 
-    const [searchQuery, setSearchQuery] = useState('');
-    const [typeFilter, setTypeFilter] = useState<string>(FILTER_ALL);
+    // ООП-движок фильтрации двойников
+    const twinEngine = useMemo(() => createTwinFilterEngine(), []);
+    const {
+        filteredItems: filteredTwins,
+        searchQuery,
+        setSearchQuery,
+        filterValues,
+        setFilterValue,
+        resetFilters,
+        descriptors,
+        activeFiltersCount,
+        hasActiveFilters,
+    } = useFilterEngine({
+        engine: twinEngine,
+        items: twins,
+    });
 
     const [modalTwinId, setModalTwinId] = useState<string | null>(null);
     const [modalMode, setModalMode] = useState<'edit' | 'create' | null>(null);
@@ -79,30 +139,6 @@ export function useDigitalTwinsOverview() {
         setModalMode('edit');
     }, []);
 
-    const filteredTwins = useMemo(() => {
-        const q = searchQuery.trim().toLowerCase();
-        return twins.filter((twin) => {
-            if (typeFilter !== FILTER_ALL && twin.type !== typeFilter) {
-                return false;
-            }
-            if (!q) return true;
-            const matchesBasic =
-                twin.name.toLowerCase().includes(q) ||
-                twin.twin_id.toLowerCase().includes(q) ||
-                (twin.dtdl_model_id && twin.dtdl_model_id.toLowerCase().includes(q)) ||
-                (twin.description && twin.description.toLowerCase().includes(q));
-            if (matchesBasic) return true;
-
-            return (twin.telemetry || []).some(
-                (t) =>
-                    t.name.toLowerCase().includes(q) ||
-                    t.binding.device_id.toLowerCase().includes(q) ||
-                    t.binding.channel_id.toLowerCase().includes(q) ||
-                    (t.label && t.label.toLowerCase().includes(q)),
-            );
-        });
-    }, [twins, searchQuery, typeFilter]);
-
     const totalBoundChannels = useMemo(
         () => twins.reduce((acc, t) => acc + (t.telemetry?.length ?? 0), 0),
         [twins],
@@ -115,22 +151,17 @@ export function useDigitalTwinsOverview() {
 
     const existingTwinIds = useMemo(() => twins.map((t) => t.twin_id), [twins]);
 
-    const hasActiveFilters = searchQuery.trim() !== '' || typeFilter !== FILTER_ALL;
-
-    const handleResetFilters = useCallback(() => {
-        setSearchQuery('');
-        setTypeFilter(FILTER_ALL);
-    }, []);
-
     return {
         devices,
         twins,
         searchQuery,
         setSearchQuery,
-        typeFilter,
-        setTypeFilter,
+        filterValues,
+        setFilterValue,
+        resetFilters,
+        descriptors,
+        activeFiltersCount,
         hasActiveFilters,
-        handleResetFilters,
         filteredTwins,
         totalBoundChannels,
         modalMode,

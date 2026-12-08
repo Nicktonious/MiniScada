@@ -3,13 +3,15 @@ import { cn } from '../../utils/cn';
 import styles from './OverviewPageLayout.module.css';
 
 export interface OverviewPageLayoutProps {
-    /** Заголовок страницы, ключевые метрики и действия (PageHeader) */
+    /** Заголовок страницы и основные действия (PageHeader) */
     readonly header?: ReactNode;
+    /** Сводная панель ключевых показателей экрана (SummaryHUD) */
+    readonly summary?: ReactNode;
     /** Оповещения и баннеры статуса (AlertBanner) */
     readonly banner?: ReactNode;
     /** Устаревшая панель действий (действия перенесены в PageHeader) */
     readonly toolbar?: ReactNode;
-    /** Панель фильтрации и поиска (FilterBar) */
+    /** Панель фильтрации и поиска (FilterToolbar) */
     readonly filterBar?: ReactNode;
     /** Основное содержимое (таблица, сетка карточек или EmptyState) */
     readonly children: ReactNode;
@@ -23,6 +25,7 @@ export interface OverviewPageLayoutProps {
  */
 export function OverviewPageLayout({
     header,
+    summary,
     banner,
     toolbar,
     filterBar,
@@ -33,6 +36,7 @@ export function OverviewPageLayout({
     return (
         <div className={cn(styles.pageContainer, className)}>
             {header}
+            {summary}
             {banner}
             {toolbar}
             {filterBar}

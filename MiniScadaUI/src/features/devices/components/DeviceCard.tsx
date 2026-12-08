@@ -1,13 +1,18 @@
 import { memo } from 'react';
 import { useDeviceConfigStore } from '../../../store/useDeviceConfigStore';
 import { useIsConnected, useIsDeviceOnline } from '../../../store/useTelemetryStore';
-import type { IChannel, IDeviceConfig } from '../../../types';
+import { CHANNEL_TYPE_LABELS, type IChannel, type IDeviceConfig } from '../../../types';
 import { cn } from '../../../utils/cn';
 import { extractConnectionInfo, isDeviceConfigEnabled } from '../utils/deviceAdapter';
-import DeviceStatusBadge from './DeviceStatusBadge';
-import { Button } from '../../../components/ui';
+import { getDeviceStatusMeta } from '../../../utils/statusUtils';
+import {
+    AnalogChannelIndicator,
+    Button,
+    DigitalChannelIndicator,
+    EmptyState,
+    StatusBadge,
+} from '../../../components/ui';
 import DeviceChannelEditor from './DeviceChannelEditor';
-import DeviceChannelsList from './DeviceChannelsList';
 import styles from './DeviceCard.module.css';
 
 export interface IDeviceCardProps {
@@ -49,17 +54,101 @@ function DeviceConnectionInfo({
             </div>
             <div className={styles.connField}>
                 <span className={styles.connLabel}>Опрос</span>
-                <span className={styles.connValue}>
-                    {isConfigEnabled ? connectionInfo.polling : 'Отключен'}
-                </span>
+                <span className={styles.connValue}>{connectionInfo.polling}</span>
             </div>
+            {!isConfigEnabled && (
+                <div className={styles.connField}>
+                    <span className={styles.connLabel}>Статус</span>
+                    <span className={styles.disabledNote}>Опрос отключен</span>
+                </div>
+            )}
+        </div>
+    );
+}
+
+interface DigitalChannelGroupProps {
+    readonly title: string;
+    readonly channels: readonly IChannel[];
+}
+
+function DigitalChannelGroup({ title, channels }: DigitalChannelGroupProps) {
+    if (channels.length === 0) return null;
+
+    return (
+        <div className={styles.group}>
+            <span className={styles.groupTitle}>{title}</span>
+            <div className={styles.indicatorsRow}>
+                {channels.map((channel) => (
+                    <DigitalChannelIndicator
+                        key={channel.channel_id}
+                        channel={channel}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function DeviceChannelsView({ channels }: { readonly channels: readonly IChannel[] }) {
+    const visibleChannels = channels.filter((ch) => ch && !ch.hidden);
+    const hiddenCount = channels.length - visibleChannels.length;
+
+    const diChannels = visibleChannels.filter((ch) => ch.type === 'DI');
+    const doChannels = visibleChannels.filter((ch) => ch.type === 'DO');
+    const aiChannels = visibleChannels.filter((ch) => ch.type === 'AI');
+
+    return (
+        <div className={styles.channelsSection}>
+            <DigitalChannelGroup
+                title={CHANNEL_TYPE_LABELS.DI}
+                channels={diChannels}
+            />
+
+            <DigitalChannelGroup
+                title={CHANNEL_TYPE_LABELS.DO}
+                channels={doChannels}
+            />
+
+            {aiChannels.length > 0 && (
+                <div className={styles.group}>
+                    <span className={styles.groupTitle}>{CHANNEL_TYPE_LABELS.AI}</span>
+                    <div className={styles.aiList}>
+                        {aiChannels.map((channel) => (
+                            <AnalogChannelIndicator
+                                key={channel.channel_id}
+                                channel={channel}
+                            />
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {visibleChannels.length === 0 && channels.length === 0 && (
+                <EmptyState
+                    compact
+                    title="Нет сконфигурированных каналов"
+                />
+            )}
+
+            {visibleChannels.length === 0 && channels.length > 0 && (
+                <EmptyState
+                    compact
+                    title={`Все каналы этого устройства скрыты (${hiddenCount} шт.)`}
+                />
+            )}
+
+            {hiddenCount > 0 && visibleChannels.length > 0 && (
+                <div className={styles.hiddenChannelsFooter}>
+                    <span>Скрыто каналов: {hiddenCount}</span>
+                </div>
+            )}
         </div>
     );
 }
 
 /**
  * Карточка Modbus-устройства с выводом информации о подключении,
- * визуализацией каналов (DeviceChannelsList) и редактором (DeviceChannelEditor).
+ * визуализацией каналов и переключением на редактор (DeviceChannelEditor).
  */
 export function DeviceCard({
     device,
@@ -115,11 +204,7 @@ export function DeviceCard({
                         {isConfigEnabled ? 'Выкл' : 'Вкл'}
                     </Button>
 
-                    <DeviceStatusBadge
-                        isConfigEnabled={isConfigEnabled}
-                        isOnline={isOnline}
-                        isConnected={isConnected}
-                    />
+                    <StatusBadge {...getDeviceStatusMeta(isConfigEnabled, isOnline, isConnected)} />
                 </div>
             </header>
 
@@ -135,7 +220,7 @@ export function DeviceCard({
                     onCancel={() => onToggleEditing?.(false)}
                 />
             ) : (
-                <DeviceChannelsList channels={allChannels} />
+                <DeviceChannelsView channels={allChannels} />
             )}
         </article>
     );

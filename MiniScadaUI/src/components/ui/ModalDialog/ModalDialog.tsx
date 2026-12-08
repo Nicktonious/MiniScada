@@ -1,5 +1,59 @@
 import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react';
+import { cn } from '../../../utils/cn';
+import { Button } from '../Button/Button';
 import styles from './ModalDialog.module.css';
+
+export interface IModalFooterProps {
+    readonly onCancel?: () => void;
+    readonly cancelLabel?: string;
+    readonly submitLabel?: string;
+    readonly submittingLabel?: string;
+    readonly isSubmitting?: boolean;
+    readonly isSubmitDisabled?: boolean;
+    readonly extraActions?: ReactNode;
+    readonly className?: string;
+}
+
+/**
+ * Унифицированный подвал модального окна с кнопками действий (Отмена / Подтвердить).
+ */
+export function ModalFooter({
+    onCancel,
+    cancelLabel = 'Отмена',
+    submitLabel = 'Сохранить',
+    submittingLabel = 'Сохранение…',
+    isSubmitting = false,
+    isSubmitDisabled = false,
+    extraActions,
+    className,
+}: IModalFooterProps) {
+    return (
+        <div className={cn(styles.modalFooter, className)}>
+            {extraActions && <div className={styles.footerExtra}>{extraActions}</div>}
+            <div className={styles.footerButtons}>
+                {onCancel && (
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        size="md"
+                        disabled={isSubmitting}
+                        onClick={onCancel}
+                    >
+                        {cancelLabel}
+                    </Button>
+                )}
+                <Button
+                    type="submit"
+                    variant="primary"
+                    size="md"
+                    disabled={isSubmitting || isSubmitDisabled}
+                >
+                    {isSubmitting ? submittingLabel : submitLabel}
+                </Button>
+            </div>
+        </div>
+    );
+}
 
 export interface IModalDialogProps {
     /** Открыто ли модальное окно */

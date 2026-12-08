@@ -1,10 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://miniscada.local/schemas/digital-twin-config.v1.json",
-  "title": "DigitalTwinConfig",
-  "description": "Конфигурация цифрового двойника: тип, свойства, подключенная телеметрия и связи с другими двойниками. Хранится в колонке JSONB таблицы scada_configs (kind = 'twin').",
+  "$id": "https://miniscada.local/schemas/digital-twin-dtdl.v2.json",
+  "title": "DigitalTwinDTDLConfig",
+  "description": "Спецификация цифрового двойника на базе Azure Digital Twins Definition Language (DTDL v2/v3): Telemetry, Properties (Desired/Reported), Components, Relationships. Хранится в scada_configs (kind = 'twin').",
   "type": "object",
-  "required": ["schema_version", "twin_id", "name", "type", "properties", "channels", "relations"],
+  "required": [
+    "schema_version",
+    "twin_id",
+    "name",
+    "dtdl_model_id",
+    "telemetry",
+    "properties",
+    "components",
+    "relationships"
+  ],
   "additionalProperties": false,
   "properties": {
     "$schema": {
@@ -12,91 +21,216 @@
     },
     "schema_version": {
       "type": "string",
-      "description": "Версия схемы конфигурации",
-      "enum": ["1.0"]
+      "description": "Версия схемы DTDL",
+      "enum": ["2.0"]
     },
     "twin_id": {
       "type": "string",
-      "description": "Уникальный идентификатор двойника (slug); совпадает с config_id в таблице",
+      "description": "Уникальный идентификатор цифрового двойника",
       "pattern": "^[a-zA-Z0-9_-]+$"
     },
     "name": {
       "type": "string",
       "minLength": 1,
-      "description": "Отображаемое наименование"
+      "description": "Отображаемое наименование двойника"
     },
     "type": {
       "type": "string",
-      "description": "Тип узла",
+      "description": "Категория технологического узла",
       "enum": ["equipment", "tank", "warehouse", "conveyor", "custom"]
+    },
+    "dtdl_model_id": {
+      "type": "string",
+      "description": "Идентификатор модели Digital Twin Model Identifier (DTMI)",
+      "pattern": "^dtmi:[a-zA-Z0-9_:-]+;[0-9]+$"
     },
     "description": {
       "type": "string",
-      "description": "Описание двойника"
+      "description": "Подробное инженерное описание узла"
+    },
+    "telemetry": {
+      "type": "array",
+      "description": "Потоки телеметрии датчиков (read-only time series)",
+      "items": { "$ref": "#/$defs/telemetryItem" }
     },
     "properties": {
       "type": "object",
-      "description": "Статические паспортные свойства (ключ → скалярное значение)",
-      "additionalProperties": {
-        "type": ["string", "number", "boolean"]
+      "description": "Конфигурация свойств двойника: Desired (уставки SCADA) и Reported (фактическое состояние устройства)",
+      "required": ["desired", "reported"],
+      "additionalProperties": false,
+      "properties": {
+        "desired": {
+          "type": "object",
+          "description": "Желаемое состояние / уставки оператора или алгоритмов SCADA",
+          "additionalProperties": { "$ref": "#/$defs/propertyDesired" }
+        },
+        "reported": {
+          "type": "object",
+          "description": "Фактически подтвержденное состояние из регистров Modbus или паспортных данных",
+          "additionalProperties": { "$ref": "#/$defs/propertyReported" }
+        }
       }
     },
-    "channels": {
-      "type": "array",
-      "description": "Подключенная телеметрия: привязки каналов устройств. Значение role уникально внутри двойника",
-      "items": { "$ref": "#/$defs/channelBinding" }
+    "components": {
+      "type": "object",
+      "description": "Компоненты двойника (составные модули/агрегаты)",
+      "additionalProperties": { "$ref": "#/$defs/componentItem" }
     },
-    "relations": {
+    "relationships": {
       "type": "array",
-      "description": "Связи с другими двойниками. Самоссылки и повторы пары (relation_type, target_twin_id) запрещены",
-      "items": { "$ref": "#/$defs/relation" }
+      "description": "Топологические связи с другими цифровыми двойниками",
+      "items": { "$ref": "#/$defs/relationshipItem" }
     }
   },
   "$defs": {
     "channelBinding": {
       "type": "object",
-      "required": ["role", "device_id", "channel_id"],
+      "required": ["device_id", "channel_id"],
       "additionalProperties": false,
       "properties": {
-        "role": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Логическая роль параметра в рамках двойника (например, discharge_pressure)"
-        },
         "device_id": {
           "type": "string",
           "minLength": 1,
-          "description": "device_id устройства-источника (scada_configs, kind = 'device')"
+          "description": "Идентификатор Modbus устройства"
         },
         "channel_id": {
           "type": "string",
           "minLength": 1,
-          "description": "channel_id канала в устройстве-источнике"
-        },
-        "label": {
-          "type": ["string", "null"],
-          "description": "Отображаемое имя параметра в двойнике"
-        },
-        "meta": {
-          "type": "object",
-          "description": "Метаданные канала в двойнике (группа, уставки, теги)",
-          "additionalProperties": { "type": "string" }
+          "description": "Идентификатор канала Modbus"
         }
       }
     },
-    "relation": {
+    "telemetryItem": {
       "type": "object",
-      "required": ["relation_type", "target_twin_id"],
+      "required": ["name", "schema", "binding"],
       "additionalProperties": false,
       "properties": {
-        "relation_type": {
+        "name": {
           "type": "string",
-          "enum": ["feeds_into", "consumes_from", "is_part_of", "depends_on"]
+          "minLength": 1,
+          "description": "Уникальное программное имя потока телеметрии в двойнике"
+        },
+        "label": {
+          "type": ["string", "null"],
+          "description": "Человекочитаемое отображаемое название"
+        },
+        "schema": {
+          "type": "string",
+          "enum": ["double", "float", "integer", "long", "boolean", "string", "dateTime"],
+          "description": "Тип данных телеметрии по спецификации DTDL"
+        },
+        "unit": {
+          "type": ["string", "null"],
+          "description": "Инженерная единица измерения величины"
+        },
+        "binding": {
+          "$ref": "#/$defs/channelBinding"
+        }
+      }
+    },
+    "propertyDesired": {
+      "type": "object",
+      "required": ["value"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": ["string", "number", "boolean"],
+          "description": "Значение уставки / желаемого состояния"
+        },
+        "schema": {
+          "type": "string",
+          "enum": ["double", "float", "integer", "long", "boolean", "string"]
+        },
+        "unit": {
+          "type": ["string", "null"],
+          "description": "Единица измерения уставки"
+        }
+      }
+    },
+    "propertyReported": {
+      "type": "object",
+      "required": ["value"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": ["string", "number", "boolean", "null"],
+          "description": "Фактическое значение, подтвержденное устройством"
+        },
+        "schema": {
+          "type": "string",
+          "enum": ["double", "float", "integer", "long", "boolean", "string"]
+        },
+        "unit": {
+          "type": ["string", "null"],
+          "description": "Единица измерения фактического значения"
+        },
+        "binding": {
+          "$ref": "#/$defs/channelBinding"
+        },
+        "last_sync": {
+          "type": ["string", "null"],
+          "description": "Метка времени последнего подтверждения (ISO 8601)"
+        }
+      }
+    },
+    "componentItem": {
+      "type": "object",
+      "required": ["name", "component_model"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Отображаемое имя компонента"
+        },
+        "component_model": {
+          "type": "string",
+          "description": "DTMI идентификатор интерфейса компонента",
+          "pattern": "^dtmi:[a-zA-Z0-9_:-]+;[0-9]+$"
+        },
+        "description": {
+          "type": "string",
+          "description": "Описание узла"
+        },
+        "telemetry": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/telemetryItem" }
+        },
+        "properties": {
+          "type": "object",
+          "default": { "desired": {}, "reported": {} },
+          "properties": {
+            "desired": {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/propertyDesired" }
+            },
+            "reported": {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/propertyReported" }
+            }
+          }
+        }
+      }
+    },
+    "relationshipItem": {
+      "type": "object",
+      "required": ["name", "target_twin_id"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Тип связи (например, feeds_into, consumes_from, is_part_of, depends_on)"
         },
         "target_twin_id": {
           "type": "string",
           "pattern": "^[a-zA-Z0-9_-]+$",
-          "description": "twin_id целевого двойника, обязан существовать в том же рабочем пространстве"
+          "description": "ID целевого цифрового двойника"
+        },
+        "properties": {
+          "type": "object",
+          "description": "Параметры и характеристики самой связи (диаметр трубы, пропускная способность, кабель)"
         }
       }
     }

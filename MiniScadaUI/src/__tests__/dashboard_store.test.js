@@ -1,7 +1,7 @@
 import test, { describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { useDashboardStore } from '../store/useDashboardStore.ts';
-import { fetchChannelHistory } from '../services/telemetryHistoryService.ts';
+import { fetchChannelHistory } from '../features/monitoring/services/telemetryHistoryService.ts';
 
 describe('Zustand useDashboardStore & telemetryHistoryService', () => {
     beforeEach(() => {

@@ -33,15 +33,18 @@ from MiniScadaBack.domains.telemetry.recorder import TelemetryHistoryRecorder
 from MiniScadaBack.domains.telemetry.repository import TelemetryHistoryRepository
 from MiniScadaBack.domains.telemetry.service import TelemetryQueryService
 from MiniScadaBack.domains.twins.models import (
+    ChannelBinding,
+    DTDLTelemetry,
     DigitalTwinConfig,
+    PropertyDesired,
+    PropertyReported,
     PropertyValue,
-    RelationType,
-    TwinChannelBinding,
-    TwinDeleteResponse,
+    TwinComponent,
     TwinImportPayload,
-    TwinImportResponse,
-    TwinRelation,
+    TwinProperties,
+    TwinRelationship,
     TwinsListResponse,
+    TwinsResponse,
     TwinType,
 )
 from MiniScadaBack.domains.twins.service import DigitalTwinService
@@ -103,15 +106,18 @@ __all__ = [
     "DeviceService",
     # Digital Twins
     "DigitalTwinConfig",
-    "TwinChannelBinding",
-    "TwinRelation",
+    "ChannelBinding",
+    "DTDLTelemetry",
+    "PropertyDesired",
+    "PropertyReported",
+    "TwinProperties",
+    "TwinComponent",
+    "TwinRelationship",
     "TwinType",
-    "RelationType",
     "PropertyValue",
     "TwinImportPayload",
     "TwinsListResponse",
-    "TwinImportResponse",
-    "TwinDeleteResponse",
+    "TwinsResponse",
     "DigitalTwinService",
     # Telemetry
     "DateTimeUTC",

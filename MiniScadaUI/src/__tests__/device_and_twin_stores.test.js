@@ -203,19 +203,21 @@ describe('Zustand useTwinConfigStore', () => {
     test('fetchTwins корректно сохраняет пустой массив [] при отсутствии двойников на сервере', async () => {
         useTwinConfigStore.getState().setTwins([
             {
-                schema_version: '1.0',
+                schema_version: '2.0',
                 twin_id: 'old_twin',
                 name: 'Старый двойник',
+                dtdl_model_id: 'dtmi:miniscada:models:equipment;2',
                 type: 'equipment',
-                properties: {},
-                channels: [],
-                relations: [],
+                telemetry: [],
+                properties: { desired: {}, reported: {} },
+                components: {},
+                relationships: [],
             },
         ]);
         assert.equal(useTwinConfigStore.getState().twins.length, 1);
 
         globalThis.fetch = async () => {
-            return new Response(JSON.stringify({ twins: [], count: 0 }), {
+            return new Response(JSON.stringify({ twins: [] }), {
                 status: 200,
                 headers: { 'Content-Type': 'application/json' },
             });
@@ -231,22 +233,26 @@ describe('Zustand useTwinConfigStore', () => {
 
     test('importTwins, upsertTwin и deleteTwin обновляют стейт из ответа сервера', async () => {
         const twinA = {
-            schema_version: '1.0',
+            schema_version: '2.0',
             twin_id: 'twin_A',
             name: 'Двойник А',
+            dtdl_model_id: 'dtmi:miniscada:models:equipment;2',
             type: 'equipment',
-            properties: {},
-            channels: [],
-            relations: [],
+            telemetry: [],
+            properties: { desired: {}, reported: {} },
+            components: {},
+            relationships: [],
         };
         const twinB = {
-            schema_version: '1.0',
+            schema_version: '2.0',
             twin_id: 'twin_B',
             name: 'Двойник Б',
+            dtdl_model_id: 'dtmi:miniscada:models:tank;2',
             type: 'tank',
-            properties: {},
-            channels: [],
-            relations: [],
+            telemetry: [],
+            properties: { desired: {}, reported: {} },
+            components: {},
+            relationships: [],
         };
 
         // 1. Импорт
@@ -293,13 +299,15 @@ describe('Zustand useTwinConfigStore', () => {
         };
 
         const twin = {
-            schema_version: '1.0',
+            schema_version: '2.0',
             twin_id: 'bad_twin',
             name: 'Плохой',
+            dtdl_model_id: 'dtmi:miniscada:models:equipment;2',
             type: 'unknown',
-            properties: {},
-            channels: [],
-            relations: [],
+            telemetry: [],
+            properties: { desired: {}, reported: {} },
+            components: {},
+            relationships: [],
         };
 
         await assert.rejects(

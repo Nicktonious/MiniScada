@@ -72,3 +72,10 @@
     opacity: 0.6;
     font-weight: normal;
 }
+
+.disabledChannel {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-muted, #9ca3af);
+    font-family: var(--mono, monospace);
+}

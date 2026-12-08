@@ -3,7 +3,7 @@
 Является проекцией поверх активного рабочего пространства (WorkspaceService):
 - исключает Dual Write Path, гарантируя сохранение в scada_configs активного пространства;
 - контролирует ссылочную целостность привязок параметров к реальным каналам Modbus;
-- контролирует топологическую связность графа цифровых двойников.
+- контролирует топологическую связность графа цифровых двойников DTDL v2.0.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ logger = logging.getLogger("MiniScadaBack.DigitalTwinService")
 
 class DigitalTwinService:
     """
-    Application Service для работы с цифровыми двойниками (Digital Twins).
+    Application Service для работы с цифровыми двойниками (Digital Twins) по стандарту DTDL v2.0.
     Проецирует операции над двойниками на текущее активное рабочее пространство.
     """
 
@@ -57,7 +57,7 @@ class DigitalTwinService:
         replace: bool = False,
     ) -> int:
         """
-        Пакетный импорт конфигураций цифровых двойников в активное рабочее пространство.
+        Пакетный импорт спецификаций цифровых двойников в активное рабочее пространство.
         """
         return await self.workspace_service.import_twins_to_active_workspace(
             twins=twins,
@@ -73,24 +73,31 @@ class DigitalTwinService:
     async def get_twins_graph(self) -> Dict[str, Any]:
         """
         Формирует граф топологических связей цифровых двойников (узлы и ребра)
-        для визуализации мнемосхемы и графа в React UI.
+        для визуализации топологии и взаимосвязей в React UI.
         """
         twins = await self.list_twins()
         nodes = []
         edges = []
 
         for twin in twins:
+            telemetry_count = len(twin.telemetry) + sum(
+                len(c.telemetry) for c in twin.components.values()
+            )
             nodes.append({
                 "id": twin.twin_id,
                 "label": twin.name,
                 "type": twin.type,
-                "channel_count": len(twin.channels),
+                "dtdl_model_id": twin.dtdl_model_id,
+                "telemetry_count": telemetry_count,
+                "components_count": len(twin.components),
             })
-            for rel in twin.relations:
+            for rel in twin.relationships:
                 edges.append({
                     "source": twin.twin_id,
                     "target": rel.target_twin_id,
-                    "relation_type": rel.relation_type,
+                    "name": rel.name,
+                    "relation_type": rel.name,
+                    "properties": rel.properties,
                 })
 
         return {"nodes": nodes, "edges": edges}

@@ -172,13 +172,15 @@ describe('Zustand useWorkspaceStore', () => {
         useDeviceConfigStore.getState().setDevices([customDevice]);
 
         const customTwin = {
-            schema_version: '1.0',
+            schema_version: '2.0',
             twin_id: 'twin_test_1',
             name: 'Тестовый двойник',
+            dtdl_model_id: 'dtmi:miniscada:models:equipment;2',
             type: 'equipment',
-            properties: { speed_rpm: 1500 },
-            channels: [],
-            relations: [],
+            properties: { desired: { speed_rpm: { value: 1500 } }, reported: { speed_rpm: { value: 1500 } } },
+            telemetry: [],
+            components: {},
+            relationships: [],
         };
         useTwinConfigStore.getState().setTwins([customTwin]);
 
@@ -266,13 +268,15 @@ describe('Zustand useWorkspaceStore', () => {
         ]);
         useTwinConfigStore.getState().setTwins([
             {
-                schema_version: '1.0',
+                schema_version: '2.0',
                 twin_id: 'twin_A',
                 name: 'Двойник А',
+                dtdl_model_id: 'dtmi:miniscada:models:equipment;2',
                 type: 'equipment',
-                properties: {},
-                channels: [],
-                relations: [],
+                properties: { desired: {}, reported: {} },
+                telemetry: [],
+                components: {},
+                relationships: [],
             },
         ]);
         const wsA = await useWorkspaceStore.getState().saveWorkspace({ name: 'Стенд А' });
@@ -290,13 +294,15 @@ describe('Zustand useWorkspaceStore', () => {
         ]);
         useTwinConfigStore.getState().setTwins([
             {
-                schema_version: '1.0',
+                schema_version: '2.0',
                 twin_id: 'twin_B',
                 name: 'Двойник Б',
+                dtdl_model_id: 'dtmi:miniscada:models:tank;2',
                 type: 'tank',
-                properties: {},
-                channels: [],
-                relations: [],
+                properties: { desired: {}, reported: {} },
+                telemetry: [],
+                components: {},
+                relationships: [],
             },
         ]);
         const wsB = await useWorkspaceStore.getState().saveWorkspace({

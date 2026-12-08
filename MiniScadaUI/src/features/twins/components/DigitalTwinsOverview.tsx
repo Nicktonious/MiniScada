@@ -1,23 +1,24 @@
-import { useState } from 'react';
-import { FILTER_ALL } from '../../../constants/filters';
+import { memo, useMemo, useState } from 'react';
 import { useDigitalTwinsOverview } from '../hooks/useDigitalTwinsOverview';
-import { useJsonImportToolbar } from '../../../hooks/useJsonImportToolbar';
-import { parseDigitalTwinsJsonPayload, TWIN_TYPE_LABELS, type IDigitalTwin } from '../../../types/digitalTwin';
+import type { IDeviceConfig } from '../../../types';
+import { parseDigitalTwinsJsonPayload, type IDigitalTwin } from '../../../types/digitalTwin';
 import { OverviewPageLayout } from '../../../components/layout';
 import {
-    AlertBanner,
     Button,
-    Checkbox,
     EmptyState,
-    FilterBar,
-    JsonFileUploadButton,
+    FilterToolbar,
+    JsonImportControl,
+    ModalDialog,
     PageHeader,
     SegmentedControl,
+    SummaryHUD,
     type ISegmentedOption,
+    type ISummaryMetric,
 } from '../../../components/ui';
-import TwinGrid from './TwinGrid';
-import TwinModal from './TwinModal';
+import TwinCard from './TwinCard';
+import TwinEditor from './TwinEditor';
 import TwinsGraphView from './TwinsGraphView';
+import styles from './TwinCard.module.css';
 
 export interface DigitalTwinsOverviewProps {
     readonly className?: string;
@@ -30,6 +31,37 @@ const VIEW_MODE_OPTIONS: readonly ISegmentedOption<TwinViewMode>[] = [
     { id: 'graph', label: '☊ Топология графа' },
 ];
 
+interface ITwinGridSectionProps {
+    readonly twins: readonly IDigitalTwin[];
+    readonly devicesMap: ReadonlyMap<string, IDeviceConfig>;
+    readonly onOpenEdit: (twin: IDigitalTwin) => void;
+    readonly onDeleteTwin: (twin: IDigitalTwin) => void;
+    readonly onExportTwin: (twin: IDigitalTwin) => void;
+}
+
+function TwinGridSection({
+    twins,
+    devicesMap,
+    onOpenEdit,
+    onDeleteTwin,
+    onExportTwin,
+}: ITwinGridSectionProps) {
+    return (
+        <section className={styles.twinsGrid}>
+            {twins.map((twin) => (
+                <TwinCard
+                    key={twin.twin_id}
+                    twin={twin}
+                    devicesMap={devicesMap}
+                    onOpenEdit={onOpenEdit}
+                    onDeleteTwin={onDeleteTwin}
+                    onExportTwin={onExportTwin}
+                />
+            ))}
+        </section>
+    );
+}
+
 export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = {}) {
     const [viewMode, setViewMode] = useState<TwinViewMode>('grid');
 
@@ -38,10 +70,12 @@ export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = 
         twins,
         searchQuery,
         setSearchQuery,
-        typeFilter,
-        setTypeFilter,
+        filterValues,
+        setFilterValue,
+        resetFilters,
+        descriptors,
+        activeFiltersCount,
         hasActiveFilters,
-        handleResetFilters,
         filteredTwins,
         totalBoundChannels,
         modalMode,
@@ -57,24 +91,40 @@ export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = 
         closeModal,
     } = useDigitalTwinsOverview();
 
-    const {
-        replaceModeId,
-        replaceOnImport,
-        setReplaceOnImport,
-        isImporting,
-        feedback,
-        clearFeedback,
-        handleFilesSelected,
-    } = useJsonImportToolbar<IDigitalTwin>({
-        parseFn: parseDigitalTwinsJsonPayload,
-        onSave: async (items, replace) => {
-            await handleImportTwins(items, replace);
-        },
-        entityName: 'цифровых двойников',
-    });
+    const devicesMap = useMemo(
+        () => new Map<string, IDeviceConfig>(devices.map((d) => [d.device_id, d])),
+        [devices],
+    );
+
+    const summaryMetrics: readonly ISummaryMetric[] = useMemo(
+        () => [
+            {
+                label: 'Всего двойников',
+                value: twins.length,
+                tone: 'neutral',
+            },
+            {
+                label: 'Привязано каналов',
+                value: totalBoundChannels,
+                tone: 'accent',
+            },
+            {
+                label: 'Источников в системе',
+                value: devices.length,
+                tone: 'neutral',
+            },
+            {
+                label: 'Активный фильтр',
+                value: filteredTwins.length,
+                subValue: `из ${twins.length} показано`,
+                tone: hasActiveFilters ? 'accent' : 'neutral',
+            },
+        ],
+        [twins.length, totalBoundChannels, devices.length, filteredTwins.length, hasActiveFilters],
+    );
 
     const headerActions = (
-        <>
+        <div className="flex flex-wrap items-center gap-2">
             <Button
                 variant="primary"
                 onClick={handleCreateNewTwin}
@@ -82,43 +132,22 @@ export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = 
                 + Создать двойник
             </Button>
 
-            <JsonFileUploadButton
-                variant="ghost"
-                title="Импортировать JSON-файлы цифровых двойников"
-                disabled={isImporting}
-                onBeforeOpen={clearFeedback}
-                onFilesSelected={handleFilesSelected}
-            >
-                Импорт JSON…
-            </JsonFileUploadButton>
-
             <Button
                 variant="secondary"
                 onClick={handleExportAllTwins}
-                disabled={twins.length === 0 || isImporting}
+                disabled={twins.length === 0}
                 title="Скачать текущие конфигурации всех двойников в JSON-файл"
             >
                 Скачать JSON
             </Button>
 
-            <Checkbox
-                id={replaceModeId}
-                label="Заменять при импорте"
-                checked={replaceOnImport}
-                onChange={(e) => setReplaceOnImport(e.target.checked)}
-                disabled={isImporting}
+            <JsonImportControl
+                entityName="цифровых двойников"
+                parseFn={parseDigitalTwinsJsonPayload}
+                onImport={handleImportTwins}
             />
-        </>
+        </div>
     );
-
-    const banner = feedback ? (
-        <AlertBanner
-            variant={feedback.type}
-            onDismiss={clearFeedback}
-        >
-            {feedback.message}
-        </AlertBanner>
-    ) : null;
 
     return (
         <OverviewPageLayout
@@ -127,83 +156,91 @@ export function DigitalTwinsOverview({ className }: DigitalTwinsOverviewProps = 
                 <PageHeader
                     title="Цифровые двойники сложных устройств"
                     subtitle="Агрегация каналов из различных источников Modbus с назначением логических ролей и метаинформации"
-                    stats={[
-                        { label: 'Двойников', value: twins.length },
-                        { label: 'Сгруппировано каналов', value: totalBoundChannels },
-                    ]}
                     actions={headerActions}
                 />
             }
-            banner={banner}
+            summary={<SummaryHUD metrics={summaryMetrics} />}
             filterBar={
-                <FilterBar
+                <FilterToolbar
                     search={{
                         value: searchQuery,
                         onChange: setSearchQuery,
-                        placeholder: 'Поиск по названию, twin_id, роли или каналу...',
-                        label: 'Поиск по двойникам',
+                        placeholder: 'Поиск по ID, названию или описанию двойника…',
+                        label: 'Поиск двойников',
                     }}
-                    filters={[
-                        {
-                            id: 'type',
-                            label: 'Тип узла',
-                            value: typeFilter,
-                            onChange: setTypeFilter,
-                            options: [
-                                { value: FILTER_ALL, label: 'Все типы узлов' },
-                                ...Object.entries(TWIN_TYPE_LABELS).map(([key, label]) => ({
-                                    value: key,
-                                    label,
-                                })),
-                            ],
-                        },
-                    ]}
-                    hasActiveFilters={hasActiveFilters}
-                    onReset={handleResetFilters}
-                    extraControls={
-                        <SegmentedControl<TwinViewMode>
+                    descriptors={descriptors}
+                    filterValues={filterValues}
+                    onFilterChange={setFilterValue}
+                    activeFiltersCount={activeFiltersCount}
+                    onReset={resetFilters}
+                    extraSlot={
+                        <SegmentedControl
                             options={VIEW_MODE_OPTIONS}
                             value={viewMode}
-                            onChange={setViewMode}
-                            ariaLabel="Режим отображения цифровых двойников"
+                            onChange={(val) => setViewMode(val as TwinViewMode)}
+                            ariaLabel="Режим представления двойников"
                         />
                     }
                 />
             }
             modals={
-                <TwinModal
-                    twin={activeModalTwin}
-                    isCreateMode={modalMode === 'create'}
-                    existingTwinIds={existingTwinIds}
-                    devices={devices}
+                <ModalDialog
+                    isOpen={modalMode !== 'closed' && Boolean(activeModalTwin)}
+                    title={
+                        modalMode === 'create'
+                            ? 'Создание цифрового двойника'
+                            : 'Редактирование цифрового двойника'
+                    }
                     onClose={closeModal}
-                    onSaveTwin={handleSaveTwin}
-                />
+                >
+                    {activeModalTwin && (
+                        <TwinEditor
+                            initialTwin={activeModalTwin}
+                            isCreateMode={modalMode === 'create'}
+                            existingTwinIds={existingTwinIds}
+                            devices={devices}
+                            onSave={handleSaveTwin}
+                            onCancel={closeModal}
+                        />
+                    )}
+                </ModalDialog>
             }
         >
-            {viewMode === 'graph' ? (
-                <TwinsGraphView
-                    twins={filteredTwins}
-                    searchQuery={searchQuery}
-                    typeFilter={typeFilter}
-                    onOpenEdit={openEditModal}
-                />
+            {twins.length === 0 ? (
+                <EmptyState
+                    title="Цифровые двойники не настроены"
+                    description="Двойники позволяют агрегировать физические каналы разных контроллеров в единую виртуальную модель (насос, задвижка, датчик) с унифицированными ролями."
+                >
+                    <div className="flex gap-3 justify-center">
+                        <Button
+                            variant="primary"
+                            onClick={handleCreateNewTwin}
+                        >
+                            Создать первого двойника
+                        </Button>
+                    </div>
+                </EmptyState>
             ) : filteredTwins.length === 0 ? (
                 <EmptyState
-                    title="Цифровые двойники не найдены"
-                    description="Создайте новый двойник или импортируйте JSON-конфигурацию."
+                    title="Нет двойников, соответствующих заданным фильтрам"
+                    description="Попробуйте изменить поисковый запрос или сбросить фильтры по типам оборудования."
+                />
+            ) : viewMode === 'grid' ? (
+                <TwinGridSection
+                    twins={filteredTwins}
+                    devicesMap={devicesMap}
+                    onOpenEdit={openEditModal}
+                    onDeleteTwin={handleDeleteTwin}
+                    onExportTwin={handleExportSingleTwin}
                 />
             ) : (
-                <TwinGrid
+                <TwinsGraphView
                     twins={filteredTwins}
-                    devices={devices}
-                    onOpenEdit={openEditModal}
-                    onExportTwin={handleExportSingleTwin}
-                    onDeleteTwin={handleDeleteTwin}
+                    onSelectTwin={openEditModal}
                 />
             )}
         </OverviewPageLayout>
     );
 }
 
-export default DigitalTwinsOverview;
+export default memo(DigitalTwinsOverview);

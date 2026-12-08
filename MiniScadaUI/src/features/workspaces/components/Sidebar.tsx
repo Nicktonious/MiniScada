@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { DEFAULT_NAV_TABS, type AppTabId } from '../../../constants/navigation';
 import { cn } from '../../../utils/cn';
 import { SidebarLayout } from '../../../components/layout';
-import ConnectionStatusBadge from './ConnectionStatusBadge';
+import { StatusBadge } from '../../../components/ui';
+import { useIsConnected } from '../../../store/useTelemetryStore';
 import { TabIcon } from './SidebarIcons';
 import styles from './Sidebar.module.css';
 
@@ -18,13 +19,14 @@ export interface ISidebarProps {
  */
 export function Sidebar({ activeTab = 'devices', onTabChange }: ISidebarProps) {
     const [isCollapsed, setIsCollapsed] = useState(false);
+    const isConnected = useIsConnected();
 
     const handleTabClick = (tabId: AppTabId) => {
         onTabChange?.(tabId);
     };
 
     const header = (
-        <div className={styles.brandHeader}>
+        <div className={cn(styles.brandHeader, isCollapsed && styles.brandHeaderCollapsed)}>
             {!isCollapsed && (
                 <button
                     type="button"
@@ -48,11 +50,8 @@ export function Sidebar({ activeTab = 'devices', onTabChange }: ISidebarProps) {
                 aria-label={
                     isCollapsed ? 'Развернуть боковую панель' : 'Свернуть боковую панель'
                 }
-                title={
-                    isCollapsed ? 'Развернуть боковую панель' : 'Свернуть боковую панель'
-                }
             >
-                {isCollapsed ? '»' : '«'}
+                {isCollapsed ? '→' : '←'}
             </button>
         </div>
     );
@@ -60,23 +59,27 @@ export function Sidebar({ activeTab = 'devices', onTabChange }: ISidebarProps) {
     const nav = (
         <nav
             className={styles.nav}
-            role="tablist"
-            aria-orientation="vertical"
-            aria-label="Основные разделы системы"
+            aria-label="Вкладки системы"
         >
             {DEFAULT_NAV_TABS.map((tab) => {
                 const isActive = activeTab === tab.id;
                 return (
                     <button
                         key={tab.id}
-                        role="tab"
                         type="button"
-                        aria-selected={isActive}
-                        title={tab.label}
-                        className={cn(styles.tabBtn, isActive && styles.tabBtnActive)}
+                        className={cn(
+                            styles.tabBtn,
+                            isActive && styles.tabBtnActive,
+                            isCollapsed && styles.tabBtnCollapsed,
+                        )}
                         onClick={() => handleTabClick(tab.id)}
+                        aria-current={isActive ? 'page' : undefined}
+                        title={isCollapsed ? tab.label : undefined}
                     >
-                        <span className={styles.tabIcon}>
+                        <span
+                            className={styles.tabIcon}
+                            aria-hidden="true"
+                        >
                             <TabIcon tabId={tab.id} />
                         </span>
                         {!isCollapsed && (
@@ -88,7 +91,20 @@ export function Sidebar({ activeTab = 'devices', onTabChange }: ISidebarProps) {
         </nav>
     );
 
-    const footerSlot = <ConnectionStatusBadge compact={isCollapsed} />;
+    const footerSlot = (
+        <div className={styles.footerWrapper}>
+            <StatusBadge
+                variant={isConnected ? 'online' : 'offline'}
+                label={isCollapsed ? undefined : isConnected ? 'Система активна' : 'Связь потеряна'}
+                tooltip={
+                    isConnected
+                        ? 'Соединение с SSE сервером активно'
+                        : 'Нет подключения к серверу телеметрии'
+                }
+                showDot={true}
+            />
+        </div>
+    );
 
     return (
         <SidebarLayout

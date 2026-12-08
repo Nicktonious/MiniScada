@@ -12,10 +12,10 @@
     font-size: 18px;
     line-height: 1;
     font-weight: 700;
-    color: var(--text, #6b6375);
+    color: var(--text);
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     cursor: pointer;
     transition:
         background-color 0.15s ease,
@@ -25,13 +25,13 @@
 
 .kebabBtn:hover,
 .kebabBtnActive {
-    color: var(--text-h, #111827);
-    background-color: var(--code-bg, #f4f3ec);
-    border-color: var(--border, #e5e4e7);
+    color: var(--text-h);
+    background-color: var(--bg-subtle);
+    border-color: var(--border);
 }
 
 .kebabBtn:focus-visible {
-    outline: 2px solid var(--accent, #aa3bff);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
 
@@ -45,52 +45,51 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    background-color: var(--bg, #ffffff);
-    border: 1px solid var(--border, #e5e4e7);
-    border-radius: 10px;
-    box-shadow: var(--shadow, 0 10px 15px -3px rgba(0, 0, 0, 0.12));
-    text-align: left;
-}
-
-.menuDivider {
-    height: 1px;
-    background-color: var(--border, #e5e4e7);
-    margin: 3px 0;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
 }
 
 .menuItem {
     width: 100%;
-    padding: 8px 12px;
+    padding: 7px 10px;
     font-size: 13px;
     font-weight: 500;
     font-family: inherit;
-    color: var(--text-h, #111827);
+    text-align: left;
+    color: var(--text-h);
     background: transparent;
     border: none;
-    border-radius: 6px;
-    text-align: left;
+    border-radius: var(--radius-sm);
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     transition:
-        background-color 0.12s ease,
-        color 0.12s ease;
+        background-color 0.15s ease,
+        color 0.15s ease;
 }
 
-.menuItem:hover {
-    background-color: var(--social-bg, rgba(244, 243, 236, 0.7));
+.menuItem:hover:not(:disabled) {
+    background-color: var(--bg-subtle);
 }
 
-.menuItemDanger {
-    color: var(--status-offline-text, #b91c1c);
+.itemDanger {
+    color: var(--status-offline);
 }
 
-.menuItemDanger:hover {
-    background-color: var(--status-offline-bg, #fee2e2);
+.itemDanger:hover:not(:disabled) {
+    background-color: var(--status-offline-bg);
 }
 
-.menuItemSuccess {
-    color: var(--status-online-text, #15803d);
+.menuItem:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
-.menuItemSuccess:hover {
-    background-color: var(--status-online-bg, #dcfce7);
+.menuDivider {
+    height: 1px;
+    background-color: var(--border);
+    margin: 4px 0;
 }

@@ -1,32 +1,55 @@
-import { useState, type FormEvent } from 'react';
+import { memo, useState, type FormEvent, type ReactNode } from 'react';
 import type { IDeviceConfig } from '../../../types';
 import {
     TWIN_RELATION_LABELS,
     TWIN_TYPE_LABELS,
     type IDigitalTwin,
 } from '../../../types/digitalTwin';
+import type { ChannelBindingDraft } from '../utils/twinDraftValidation';
 import {
     AlertBanner,
     Button,
     FormField,
     Input,
     KeyValueListEditor,
+    ModalFooter,
     Select,
     type IKeyValueDraftItem,
 } from '../../../components/ui';
-import { FormSectionLayout } from '../../../components/layout';
-import { TwinChannelsSection } from './TwinChannelsSection';
 import {
     useTwinDraftEditor,
     type RelationDraft,
 } from '../hooks/useTwinDraftEditor';
-import styles from './TwinModal.module.css';
+import styles from './TwinEditor.module.css';
 
 const RELATION_TYPE_OPTIONS = Object.entries(TWIN_RELATION_LABELS).map(([k, label]) => ({
     value: k,
     label,
 }));
 
+interface SectionBoxProps {
+    readonly title: string;
+    readonly actionSlot?: ReactNode;
+    readonly hint?: ReactNode;
+    readonly children?: ReactNode;
+}
+
+function SectionBox({ title, actionSlot, hint, children }: SectionBoxProps) {
+    return (
+        <section className={styles.editorSection}>
+            <div className={styles.sectionHeaderRow}>
+                <h4 className={styles.sectionSubTitle}>{title}</h4>
+                {actionSlot}
+            </div>
+            {hint && <p className={styles.emptyHint}>{hint}</p>}
+            {children}
+        </section>
+    );
+}
+
+// -----------------------------------------------------------------------------
+// 1. Секция общих паспортных данных двойника
+// -----------------------------------------------------------------------------
 interface TwinGeneralSectionProps {
     readonly twinId: string;
     readonly name: string;
@@ -40,7 +63,7 @@ interface TwinGeneralSectionProps {
     readonly onDescriptionChange: (value: string) => void;
 }
 
-export function TwinGeneralSection({
+function TwinGeneralSection({
     twinId,
     name,
     type,
@@ -53,7 +76,7 @@ export function TwinGeneralSection({
     onDescriptionChange,
 }: TwinGeneralSectionProps) {
     return (
-        <FormSectionLayout title="1. Паспорт цифрового двойника (DTDL v2.0)">
+        <SectionBox title="1. Паспорт цифрового двойника (DTDL v2.0)">
             <div className={styles.formGrid}>
                 <FormField label="ID двойника (twin_id) *">
                     <Input
@@ -70,63 +93,229 @@ export function TwinGeneralSection({
                         type="text"
                         value={name}
                         onChange={(e) => onNameChange(e.target.value)}
-                        placeholder="Насосная станция подачи №1"
+                        placeholder="Насосная станция №1"
                         required
                     />
                 </FormField>
 
-                <FormField label="Тип узла">
+                <FormField label="Тип оборудования *">
                     <Select
                         value={type}
                         onChange={(e) => onTypeChange(e.target.value)}
                         options={Object.entries(TWIN_TYPE_LABELS).map(([key, label]) => ({
                             value: key,
-                            label: `${label} (${key})`,
+                            label,
                         }))}
                     />
                 </FormField>
 
-                <FormField label="DTMI идентификатор модели (DTDL) *">
+                <FormField label="DTDL Model ID (dtmi) *">
                     <Input
                         type="text"
                         value={dtdlModelId}
                         onChange={(e) => onDtdlModelIdChange(e.target.value)}
-                        placeholder="dtmi:miniscada:models:equipment;2"
+                        placeholder="dtmi:miniscada:PumpStation;1"
+                        required
+                    />
+                </FormField>
+            </div>
+
+            <FormField label="Описание (опционально)">
+                <textarea
+                    className={styles.textarea}
+                    value={description}
+                    onChange={(e) => onDescriptionChange(e.target.value)}
+                    placeholder="Краткое назначение и расположение двойника"
+                    rows={2}
+                />
+            </FormField>
+        </SectionBox>
+    );
+}
+
+// -----------------------------------------------------------------------------
+// 2. Секция привязки потоков телеметрии Modbus к DTDL свойствам
+// -----------------------------------------------------------------------------
+interface ChannelBindingDraftCardProps {
+    readonly chDraft: ChannelBindingDraft;
+    readonly index: number;
+    readonly devices: readonly IDeviceConfig[];
+    readonly onRemoveChannelBinding: (id: string) => void;
+    readonly onDeviceChange: (id: string, deviceId: string) => void;
+    readonly onChannelChange: (id: string, channelId: string) => void;
+    readonly onUpdateBindingField: (
+        id: string,
+        field: 'name' | 'label' | 'unit',
+        value: string,
+    ) => void;
+}
+
+function ChannelBindingDraftCard({
+    chDraft,
+    index,
+    devices,
+    onRemoveChannelBinding,
+    onDeviceChange,
+    onChannelChange,
+    onUpdateBindingField,
+}: ChannelBindingDraftCardProps) {
+    const selectedDevice = devices.find((d) => d.device_id === chDraft.device_id);
+    const deviceChannels = selectedDevice?.channels || [];
+
+    return (
+        <div className={styles.channelDraftBox}>
+            <div className={styles.channelDraftTop}>
+                <span className={styles.channelDraftIndex}>Поток телеметрии #{index + 1}</span>
+                <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => onRemoveChannelBinding(chDraft.id)}
+                    title="Удалить привязку этого потока"
+                >
+                    ✕
+                </Button>
+            </div>
+
+            <div className={styles.formGrid}>
+                <FormField label="Имя DTDL телеметрии (name) *">
+                    <Input
+                        type="text"
+                        value={chDraft.name}
+                        onChange={(e) => onUpdateBindingField(chDraft.id, 'name', e.target.value)}
+                        placeholder="pressure, rpm, current…"
                         required
                     />
                 </FormField>
 
-                <FormField
-                    label="Описание"
-                    fullWidth
-                >
+                <FormField label="Отображаемая подпись (label)">
                     <Input
                         type="text"
-                        value={description}
-                        onChange={(e) => onDescriptionChange(e.target.value)}
-                        placeholder="Назначение агрегата или технологического узла"
+                        value={chDraft.label}
+                        onChange={(e) => onUpdateBindingField(chDraft.id, 'label', e.target.value)}
+                        placeholder="Давление на входе насоса"
+                    />
+                </FormField>
+
+                <FormField label="Источник Modbus *">
+                    <Select
+                        value={chDraft.device_id}
+                        onChange={(e) => onDeviceChange(chDraft.id, e.target.value)}
+                        options={[
+                            { value: '', label: '— Выберите устройство —' },
+                            ...devices.map((d) => ({
+                                value: d.device_id,
+                                label: `${d.name || d.device_id} (${d.device_id})`,
+                            })),
+                        ]}
+                    />
+                </FormField>
+
+                <FormField label="Канал телеметрии *">
+                    <Select
+                        value={chDraft.channel_id}
+                        onChange={(e) => onChannelChange(chDraft.id, e.target.value)}
+                        disabled={!chDraft.device_id}
+                        options={[
+                            { value: '', label: '— Выберите канал —' },
+                            ...deviceChannels.map((c) => ({
+                                value: c.channel_id,
+                                label: `${c.name || c.alias || c.channel_id} [${c.type}]`,
+                            })),
+                        ]}
+                    />
+                </FormField>
+
+                <FormField label="Ед. измерения (unit)">
+                    <Input
+                        type="text"
+                        value={chDraft.unit}
+                        onChange={(e) => onUpdateBindingField(chDraft.id, 'unit', e.target.value)}
+                        placeholder="bar, °C, RPM, %"
                     />
                 </FormField>
             </div>
-        </FormSectionLayout>
+        </div>
     );
 }
 
+interface TwinChannelsSectionProps {
+    readonly channelDrafts: readonly ChannelBindingDraft[];
+    readonly devices: readonly IDeviceConfig[];
+    readonly onAddChannelBinding: () => void;
+    readonly onRemoveChannelBinding: (id: string) => void;
+    readonly onDeviceChange: (id: string, deviceId: string) => void;
+    readonly onChannelChange: (id: string, channelId: string) => void;
+    readonly onUpdateBindingField: (
+        id: string,
+        field: 'name' | 'label' | 'unit',
+        value: string,
+    ) => void;
+}
+
+function TwinChannelsSection({
+    channelDrafts,
+    devices,
+    onAddChannelBinding,
+    onRemoveChannelBinding,
+    onDeviceChange,
+    onChannelChange,
+    onUpdateBindingField,
+}: TwinChannelsSectionProps) {
+    return (
+        <SectionBox
+            title={`2. Потоки телеметрии DTDL (Telemetry: ${channelDrafts.length})`}
+            actionSlot={
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={onAddChannelBinding}
+                >
+                    + Добавить поток телеметрии
+                </Button>
+            }
+            hint={
+                channelDrafts.length === 0 &&
+                'Потоки телеметрии датчиков не настроены. Добавьте привязку к каналам Modbus.'
+            }
+        >
+            {channelDrafts.length > 0 && (
+                <div className={styles.channelDraftsContainer}>
+                    {channelDrafts.map((ch, index) => (
+                        <ChannelBindingDraftCard
+                            key={ch.id}
+                            chDraft={ch}
+                            index={index}
+                            devices={devices}
+                            onRemoveChannelBinding={onRemoveChannelBinding}
+                            onDeviceChange={onDeviceChange}
+                            onChannelChange={onChannelChange}
+                            onUpdateBindingField={onUpdateBindingField}
+                        />
+                    ))}
+                </div>
+            )}
+        </SectionBox>
+    );
+}
+
+// -----------------------------------------------------------------------------
+// 3. Секция паспортных свойств (Properties)
+// -----------------------------------------------------------------------------
 interface TwinPropertiesSectionProps {
     readonly propertyDrafts: readonly IKeyValueDraftItem[];
     readonly onAddProperty: () => void;
-    readonly onUpdateProperty: (id: string, field: 'key' | 'value', val: string) => void;
+    readonly onUpdateProperty: (id: string, key: string, value: string) => void;
     readonly onRemoveProperty: (id: string) => void;
 }
 
-export function TwinPropertiesSection({
+function TwinPropertiesSection({
     propertyDrafts,
     onAddProperty,
     onUpdateProperty,
     onRemoveProperty,
 }: TwinPropertiesSectionProps) {
     return (
-        <FormSectionLayout
+        <SectionBox
             title={`3. Паспортные свойства (${propertyDrafts.length})`}
             actionSlot={
                 <Button
@@ -152,10 +341,13 @@ export function TwinPropertiesSection({
                     onRemove={onRemoveProperty}
                 />
             )}
-        </FormSectionLayout>
+        </SectionBox>
     );
 }
 
+// -----------------------------------------------------------------------------
+// 4. Секция топологических связей графа (Relationships)
+// -----------------------------------------------------------------------------
 interface TwinRelationsSectionProps {
     readonly relationDrafts: readonly RelationDraft[];
     readonly existingTwinIds: readonly string[];
@@ -169,7 +361,7 @@ interface TwinRelationsSectionProps {
     readonly onRemoveRelation: (id: string) => void;
 }
 
-export function TwinRelationsSection({
+function TwinRelationsSection({
     relationDrafts,
     existingTwinIds,
     currentTwinId,
@@ -180,8 +372,8 @@ export function TwinRelationsSection({
     const availableTwinTargets = existingTwinIds.filter((id) => id !== currentTwinId.trim());
 
     return (
-        <FormSectionLayout
-            title={`4. Связи в графе топологии (${relationDrafts.length})`}
+        <SectionBox
+            title={`4. Топологические связи графа (${relationDrafts.length})`}
             actionSlot={
                 <Button
                     variant="ghost"
@@ -193,7 +385,7 @@ export function TwinRelationsSection({
             }
             hint={
                 relationDrafts.length === 0 &&
-                'Связи между цифровыми двойниками не заданы.'
+                'Связи с другими цифровыми двойниками не созданы. Добавьте связь для отображения топологии графа.'
             }
         >
             {relationDrafts.length > 0 && (
@@ -210,17 +402,18 @@ export function TwinRelationsSection({
                                 }
                                 options={RELATION_TYPE_OPTIONS}
                             />
+
                             <Input
                                 type="text"
-                                list="existing-twins-datalist"
-                                placeholder="ID целевого двойника (target_twin_id)"
+                                list={`twins-datalist-${rel.id}`}
                                 value={rel.target_twin_id}
                                 onChange={(e) =>
                                     onUpdateRelation(rel.id, 'target_twin_id', e.target.value)
                                 }
+                                placeholder="Целевой ID двойника…"
                             />
+
                             <Button
-                                type="button"
                                 variant="danger"
                                 size="sm"
                                 onClick={() => onRemoveRelation(rel.id)}
@@ -230,7 +423,8 @@ export function TwinRelationsSection({
                             </Button>
                         </div>
                     ))}
-                    <datalist id="existing-twins-datalist">
+
+                    <datalist id="twins-datalist-global">
                         {availableTwinTargets.map((id) => (
                             <option
                                 key={id}
@@ -240,7 +434,7 @@ export function TwinRelationsSection({
                     </datalist>
                 </div>
             )}
-        </FormSectionLayout>
+        </SectionBox>
     );
 }
 
@@ -253,6 +447,9 @@ export interface TwinEditorProps {
     readonly onCancel: () => void;
 }
 
+/**
+ * Редактор цифрового двойника: паспорт DTDL, привязки каналов, свойства и связи.
+ */
 export function TwinEditor({
     initialTwin,
     isCreateMode,
@@ -346,24 +543,13 @@ export function TwinEditor({
                 onRemoveRelation={actions.handleRemoveRelation}
             />
 
-            <div className={styles.editorFooter}>
-                <Button
-                    variant="secondary"
-                    onClick={onCancel}
-                    disabled={isSaving}
-                >
-                    Отмена
-                </Button>
-                <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={isSaving}
-                >
-                    {isSaving ? 'Сохранение...' : 'Сохранить цифровой двойник'}
-                </Button>
-            </div>
+            <ModalFooter
+                onCancel={onCancel}
+                isSubmitting={isSaving}
+                submitLabel={isCreateMode ? 'Создать цифровой двойник' : 'Сохранить изменения'}
+            />
         </form>
     );
 }
 
-export default TwinEditor;
+export default memo(TwinEditor);

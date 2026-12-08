@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, memo } from 'react';
 import { useDeviceConfigStore } from '../../../store/useDeviceConfigStore';
-import { Select, type ISelectOption } from '../../../components/ui';
-import { cn } from '../../../utils/cn';
+import { OverviewPageLayout } from '../../../components/layout';
+import { PageHeader, Select, type ISelectOption } from '../../../components/ui';
 import styles from './GrafanaView.module.css';
 
 export interface IGrafanaViewProps {
@@ -19,7 +19,6 @@ const DEFAULT_GRAFANA_URL =
     (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GRAFANA_URL) ||
     'http://localhost:5005';
 
-// Резервный дашборд по умолчанию
 const FALLBACK_DASHBOARD_URL = '/d/admb2lz/test1';
 
 export function GrafanaView({ className, src }: IGrafanaViewProps) {
@@ -33,10 +32,8 @@ export function GrafanaView({ className, src }: IGrafanaViewProps) {
 
         async function fetchDashboards() {
             try {
-                // Пробуем запросить через Vite-прокси (/grafana-api)
                 let res = await fetch('/grafana-api/search?type=dash-db').catch(() => null);
 
-                // Если прокси недоступен, пробуем напрямую
                 if (!res || !res.ok) {
                     res = await fetch(`${DEFAULT_GRAFANA_URL}/api/search?type=dash-db`).catch(() => null);
                 }
@@ -51,7 +48,6 @@ export function GrafanaView({ className, src }: IGrafanaViewProps) {
                         }));
                         setDashboards(items);
 
-                        // Если выбранный путь еще дефолтный или его нет в списке, выбираем первый
                         setSelectedPath((current) => {
                             const exists = items.some((item) => item.url === current);
                             return exists ? current : items[0].url;
@@ -59,7 +55,6 @@ export function GrafanaView({ className, src }: IGrafanaViewProps) {
                     }
                 }
             } catch (err) {
-                // Ошибку не ломаем, fallback на test1 продолжит работать
                 console.warn('[GrafanaView] Не удалось загрузить список дашбордов:', err);
             }
         }
@@ -71,23 +66,12 @@ export function GrafanaView({ className, src }: IGrafanaViewProps) {
         };
     }, []);
 
-    // Список каналов, опрос которых сейчас включен в активном рабочем пространстве
-    const activeChannels = useMemo(() => {
+    const activeChannelsCount = useMemo(() => {
         return devices
             .filter((dev) => dev.enabled)
-            .flatMap((dev) =>
-                (dev.channels || []).map((ch) => ({
-                    deviceId: dev.device_id,
-                    deviceName: dev.name,
-                    channelId: ch.channel_id,
-                    channelName: ch.name,
-                    channelType: ch.type,
-                    unit: ch.unit,
-                })),
-            );
+            .reduce((acc, dev) => acc + (dev.channels?.length || 0), 0);
     }, [devices]);
 
-    // Опции для выпадающего списка
     const dashboardOptions: readonly ISelectOption[] = useMemo(() => {
         if (dashboards.length === 0) {
             return [{ value: FALLBACK_DASHBOARD_URL, label: 'test1' }];
@@ -101,44 +85,40 @@ export function GrafanaView({ className, src }: IGrafanaViewProps) {
     const effectivePath = src || selectedPath || FALLBACK_DASHBOARD_URL;
     const iframeSrc = src || `${DEFAULT_GRAFANA_URL}${effectivePath}?kiosk`;
     const openDirectUrl = `${DEFAULT_GRAFANA_URL}${effectivePath}`;
+    const selectedDashboardTitle = dashboards.find((d) => d.url === effectivePath)?.title || 'test1';
 
     return (
-        <section
-            className={cn(styles.container, className)}
-            aria-label="Встроенная аналитическая панель Grafana"
-        >
-            <header className={styles.headerBar}>
-                <div className={styles.titleGroup}>
-                    <h2 className={styles.title}>Аналитика Grafana</h2>
-                    <span className={styles.badge}>
-                        ● Активных каналов: {activeChannels.length}
-                    </span>
-                </div>
-
-                <div className={styles.channelsSummary}>
-                    <span>Включенные каналы:</span>
-                    {activeChannels.length === 0 ? (
-                        <span>нет активных каналов</span>
-                    ) : (
-                        activeChannels.map((ch) => (
-                            <span
-                                key={`${ch.deviceId}_${ch.channelId}`}
-                                className={styles.channelChip}
-                                title={`Устройство: ${ch.deviceName} (${ch.deviceId}) • Тип: ${ch.channelType} ${ch.unit ? `[${ch.unit}]` : ''}`}
-                            >
-                                {ch.channelId}
-                            </span>
-                        ))
-                    )}
-                </div>
-
-                <div className={styles.actionsGroup}>
+        <OverviewPageLayout
+            className={className}
+            header={
+                <PageHeader
+                    title="Аналитика Grafana"
+                    subtitle="Встроенная аналитическая панель Grafana и ретроспективные графики телеметрии"
+                    stats={[
+                        { label: 'Активных сигналов', value: activeChannelsCount },
+                        { label: 'Текущий дашборд', value: selectedDashboardTitle },
+                    ]}
+                    actions={
+                        <a
+                            href={openDirectUrl}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className={styles.openLink}
+                            title="Открыть выбранный дашборд в Grafana в отдельной вкладке браузера"
+                        >
+                            Открыть в Grafana ↗
+                        </a>
+                    }
+                />
+            }
+            filterBar={
+                <div className={styles.filterToolbar}>
                     <div className={styles.dashboardPicker}>
                         <label
                             htmlFor="grafana-dashboard-select"
                             className={styles.pickerLabel}
                         >
-                            Дашборд:
+                            Выбор дашборда:
                         </label>
                         <Select
                             id="grafana-dashboard-select"
@@ -150,19 +130,9 @@ export function GrafanaView({ className, src }: IGrafanaViewProps) {
                             aria-label="Выбор дашборда Grafana"
                         />
                     </div>
-
-                    <a
-                        href={openDirectUrl}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className={styles.openLink}
-                        title="Открыть выбранный дашборд в Grafana в отдельной вкладке браузера"
-                    >
-                        Открыть в Grafana ↗
-                    </a>
                 </div>
-            </header>
-
+            }
+        >
             <div className={styles.iframeWrapper}>
                 <iframe
                     src={iframeSrc}
@@ -171,8 +141,8 @@ export function GrafanaView({ className, src }: IGrafanaViewProps) {
                     allow="fullscreen"
                 />
             </div>
-        </section>
+        </OverviewPageLayout>
     );
 }
 
-export default GrafanaView;
+export default memo(GrafanaView);

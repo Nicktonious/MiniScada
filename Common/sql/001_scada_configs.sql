@@ -34,7 +34,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS scada_workspaces_single_active
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS scada_configs (
     workspace_id UUID        NOT NULL REFERENCES scada_workspaces (workspace_id) ON DELETE CASCADE,
-    kind         TEXT        NOT NULL CHECK (kind IN ('device', 'twin')),
+    kind         TEXT        NOT NULL CHECK (kind IN ('device', 'twin', 'dashboard')),
     config_id    TEXT        NOT NULL CHECK (config_id ~ '^[a-zA-Z0-9_-]+$'),
     config       JSONB       NOT NULL,
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -45,13 +45,23 @@ CREATE TABLE IF NOT EXISTS scada_configs (
     CONSTRAINT scada_configs_is_object
         CHECK (jsonb_typeof(config) = 'object'),
     CONSTRAINT scada_configs_has_schema_version
-        CHECK (config ? 'schema_version'),
+        CHECK (kind = 'dashboard' OR config ? 'schema_version'),
 
     -- Идентификатор внутри JSON совпадает с config_id (нет расхождения "колонка / документ")
     CONSTRAINT scada_configs_id_matches
         CHECK (
-            (kind = 'device' AND config ->> 'device_id' = config_id) OR
-            (kind = 'twin'   AND config ->> 'twin_id'   = config_id)
+            (kind = 'device'    AND config ->> 'device_id' = config_id) OR
+            (kind = 'twin'      AND config ->> 'twin_id'   = config_id) OR
+            (kind = 'dashboard' AND config_id = 'main')
+        ),
+
+    -- Минимальная структура дашборда мониторинга
+    CONSTRAINT scada_configs_dashboard_shape
+        CHECK (
+            kind <> 'dashboard' OR (
+                config ? 'mode'
+                AND jsonb_typeof(config -> 'charts') = 'array'
+            )
         ),
 
     -- Минимальная структура устройства

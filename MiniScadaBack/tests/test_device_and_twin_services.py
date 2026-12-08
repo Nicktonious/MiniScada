@@ -12,14 +12,15 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from MiniScadaBack.database.session import init_db
 from MiniScadaBack.domains import (
+    ChannelBinding,
     ChannelConfig,
+    DTDLTelemetry,
     DeviceConfig,
     DeviceService,
     DigitalTwinConfig,
     DigitalTwinService,
     TcpEndpoint,
-    TwinChannelBinding,
-    TwinRelation,
+    TwinRelationship,
     WorkspaceCreate,
     WorkspaceRepository,
     WorkspaceService,
@@ -72,11 +73,15 @@ class TestDeviceAndTwinServices(unittest.IsolatedAsyncioTestCase):
             twin_id=twin_id,
             name=f"Twin {twin_id}",
             type="equipment",
-            channels=[
-                TwinChannelBinding(
-                    role="speed",
-                    device_id=dev_id,
-                    channel_id=ch_id,
+            telemetry=[
+                DTDLTelemetry(
+                    name="speed",
+                    label="Скорость",
+                    schema="double",
+                    binding=ChannelBinding(
+                        device_id=dev_id,
+                        channel_id=ch_id,
+                    ),
                 )
             ],
         )
@@ -141,7 +146,7 @@ class TestDeviceAndTwinServices(unittest.IsolatedAsyncioTestCase):
             twin_id="t_consumer",
             name="Потребитель",
             type="equipment",
-            relations=[TwinRelation(relation_type="consumes_from", target_twin_id="t_boiler")],
+            relationships=[TwinRelationship(name="consumes_from", target_twin_id="t_boiler")],
         )
 
         # Пакетный импорт

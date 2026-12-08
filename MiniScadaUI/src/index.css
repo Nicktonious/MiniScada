@@ -1,34 +1,96 @@
 :root {
-    --text: #6b6375;
-    --text-h: #08060d;
+    /* -------------------------------------------------------------------------- */
+    /* 1. Поверхности и фоны (Surfaces & Backgrounds)                             */
+    /* -------------------------------------------------------------------------- */
     --bg: #ffffff;
-    --border: #e5e4e7;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f8fafc;
+    --bg-muted: #f1f5f9;
+    --bg-overlay: rgba(15, 23, 42, 0.55);
     --code-bg: #f4f3ec;
-    --accent: #aa3bff;
-    --accent-bg: rgba(170, 59, 255, 0.1);
-    --accent-border: rgba(170, 59, 255, 0.5);
-    --social-bg: rgba(244, 243, 236, 0.5);
-    --shadow: rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+    --social-bg: #f8fafc; /* алиас для совместимости */
 
-    /* Семантические токены статусов (Online / Offline / Neutral) */
-    --status-online: #22c55e;
+    /* -------------------------------------------------------------------------- */
+    /* 2. Границы (Borders)                                                       */
+    /* -------------------------------------------------------------------------- */
+    --border: #e2e8f0;
+    --border-subtle: #cbd5e1;
+    --border-strong: #94a3b8;
+
+    /* -------------------------------------------------------------------------- */
+    /* 3. Текст (Typography Colors)                                               */
+    /* -------------------------------------------------------------------------- */
+    --text: #475569;
+    --text-h: #0f172a;
+    --text-muted: #64748b;
+    --text-on-accent: #ffffff;
+
+    /* -------------------------------------------------------------------------- */
+    /* 4. Акцентный цвет (Brand Accent)                                           */
+    /* -------------------------------------------------------------------------- */
+    --accent: #9333ea;
+    --accent-hover: #7e22ce;
+    --accent-bg: rgba(147, 51, 234, 0.08);
+    --accent-border: rgba(147, 51, 234, 0.35);
+
+    /* -------------------------------------------------------------------------- */
+    /* 5. Семантические статусы (Online / Offline / Warning / Info / Neutral)     */
+    /* -------------------------------------------------------------------------- */
+    /* Online / Success */
+    --status-online: #16a34a;
     --status-online-text: #15803d;
     --status-online-bg: #dcfce7;
     --status-online-border: #86efac;
-    --status-online-glow: rgba(34, 197, 94, 0.55);
+    --status-online-glow: rgba(22, 163, 74, 0.45);
 
-    --status-offline: #ef4444;
+    /* Offline / Danger / Error */
+    --status-offline: #dc2626;
     --status-offline-text: #b91c1c;
     --status-offline-bg: #fee2e2;
     --status-offline-border: #fca5a5;
-    --status-offline-glow: rgba(239, 68, 68, 0.5);
+    --status-offline-glow: rgba(220, 38, 38, 0.45);
 
-    --status-neutral: #94a3b8;
-    --status-neutral-border: #64748b;
+    /* Warning / Alerts / Channel DO */
+    --status-warning: #d97706;
+    --status-warning-text: #b45309;
+    --status-warning-bg: #fef3c7;
+    --status-warning-border: #fcd34d;
 
-    --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-    --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-    --mono: ui-monospace, Consolas, monospace;
+    /* Info / Channel DI */
+    --status-info: #2563eb;
+    --status-info-text: #1d4ed8;
+    --status-info-bg: #dbeafe;
+    --status-info-border: #93c5fd;
+
+    /* Neutral / Disabled */
+    --status-neutral: #64748b;
+    --status-neutral-border: #94a3b8;
+
+    /* -------------------------------------------------------------------------- */
+    /* 6. Скругления (Border Radius Tokens)                                       */
+    /* -------------------------------------------------------------------------- */
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-full: 9999px;
+
+    /* -------------------------------------------------------------------------- */
+    /* 7. Тени и кольца фокуса (Shadows & Focus Rings)                            */
+    /* -------------------------------------------------------------------------- */
+    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+    --shadow: var(--shadow-sm);
+
+    --focus-ring: 0 0 0 3px rgba(147, 51, 234, 0.2);
+    --focus-ring-error: 0 0 0 3px rgba(220, 38, 38, 0.2);
+
+    /* -------------------------------------------------------------------------- */
+    /* 8. Шрифты (Typography)                                                     */
+    /* -------------------------------------------------------------------------- */
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --heading: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     font: 18px/145% var(--sans);
     letter-spacing: 0.18px;
@@ -45,63 +107,128 @@
     }
 }
 
+/* -------------------------------------------------------------------------- */
+/* ТЕМНАЯ ТЕМА (Dark Theme)                                                   */
+/* -------------------------------------------------------------------------- */
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme='light']) {
-        --text: #9ca3af;
-        --text-h: #f3f4f6;
-        --bg: #16171d;
-        --border: #2e303a;
-        --code-bg: #1f2028;
-        --accent: #c084fc;
-        --accent-bg: rgba(192, 132, 252, 0.15);
-        --accent-border: rgba(192, 132, 252, 0.5);
-        --social-bg: rgba(47, 48, 58, 0.5);
-        --shadow: rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+        --bg: #14161f;
+        --bg-surface: #14161f;
+        --bg-subtle: #1c1f2b;
+        --bg-muted: #282c3d;
+        --bg-overlay: rgba(0, 0, 0, 0.75);
+        --code-bg: #1c1f2b;
+        --social-bg: #1c1f2b;
 
+        --border: #282c3d;
+        --border-subtle: #363b52;
+        --border-strong: #4f5677;
+
+        --text: #cbd5e1;
+        --text-h: #f8fafc;
+        --text-muted: #828ba4;
+
+        --accent: #c084fc;
+        --accent-hover: #d8b4fe;
+        --accent-bg: rgba(192, 132, 252, 0.12);
+        --accent-border: rgba(192, 132, 252, 0.4);
+
+        /* Online */
         --status-online: #22c55e;
         --status-online-text: #86efac;
-        --status-online-bg: rgba(21, 128, 61, 0.2);
+        --status-online-bg: rgba(34, 197, 94, 0.15);
         --status-online-border: rgba(34, 197, 94, 0.4);
-        --status-online-glow: rgba(34, 197, 94, 0.6);
+        --status-online-glow: rgba(34, 197, 94, 0.55);
 
+        /* Offline */
         --status-offline: #ef4444;
         --status-offline-text: #fca5a5;
-        --status-offline-bg: rgba(185, 28, 28, 0.2);
+        --status-offline-bg: rgba(239, 68, 68, 0.15);
         --status-offline-border: rgba(239, 68, 68, 0.4);
         --status-offline-glow: rgba(239, 68, 68, 0.55);
 
-        --status-neutral: #64748b;
-        --status-neutral-border: #475569;
+        /* Warning */
+        --status-warning: #f59e0b;
+        --status-warning-text: #fde68a;
+        --status-warning-bg: rgba(245, 158, 11, 0.15);
+        --status-warning-border: rgba(245, 158, 11, 0.4);
+
+        /* Info */
+        --status-info: #3b82f6;
+        --status-info-text: #bfdbfe;
+        --status-info-bg: rgba(59, 130, 246, 0.15);
+        --status-info-border: rgba(59, 130, 246, 0.4);
+
+        /* Neutral */
+        --status-neutral: #828ba4;
+        --status-neutral-border: #4f5677;
+
+        /* Тени темной темы */
+        --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
+        --shadow-md: 0 4px 8px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+        --shadow-lg: 0 12px 20px -4px rgba(0, 0, 0, 0.6);
+        --shadow: var(--shadow-sm);
+
+        --focus-ring: 0 0 0 3px rgba(192, 132, 252, 0.25);
+        --focus-ring-error: 0 0 0 3px rgba(239, 68, 68, 0.25);
     }
 }
 
 :root[data-theme='dark'] {
     color-scheme: dark;
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
+    --bg: #14161f;
+    --bg-surface: #14161f;
+    --bg-subtle: #1c1f2b;
+    --bg-muted: #282c3d;
+    --bg-overlay: rgba(0, 0, 0, 0.75);
+    --code-bg: #1c1f2b;
+    --social-bg: #1c1f2b;
+
+    --border: #282c3d;
+    --border-subtle: #363b52;
+    --border-strong: #4f5677;
+
+    --text: #cbd5e1;
+    --text-h: #f8fafc;
+    --text-muted: #828ba4;
+
     --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow: rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+    --accent-hover: #d8b4fe;
+    --accent-bg: rgba(192, 132, 252, 0.12);
+    --accent-border: rgba(192, 132, 252, 0.4);
 
     --status-online: #22c55e;
     --status-online-text: #86efac;
-    --status-online-bg: rgba(21, 128, 61, 0.2);
+    --status-online-bg: rgba(34, 197, 94, 0.15);
     --status-online-border: rgba(34, 197, 94, 0.4);
-    --status-online-glow: rgba(34, 197, 94, 0.6);
+    --status-online-glow: rgba(34, 197, 94, 0.55);
 
     --status-offline: #ef4444;
     --status-offline-text: #fca5a5;
-    --status-offline-bg: rgba(185, 28, 28, 0.2);
+    --status-offline-bg: rgba(239, 68, 68, 0.15);
     --status-offline-border: rgba(239, 68, 68, 0.4);
     --status-offline-glow: rgba(239, 68, 68, 0.55);
 
-    --status-neutral: #64748b;
-    --status-neutral-border: #475569;
+    --status-warning: #f59e0b;
+    --status-warning-text: #fde68a;
+    --status-warning-bg: rgba(245, 158, 11, 0.15);
+    --status-warning-border: rgba(245, 158, 11, 0.4);
+
+    --status-info: #3b82f6;
+    --status-info-text: #bfdbfe;
+    --status-info-bg: rgba(59, 130, 246, 0.15);
+    --status-info-border: rgba(59, 130, 246, 0.4);
+
+    --status-neutral: #828ba4;
+    --status-neutral-border: #4f5677;
+
+    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 4px 8px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 12px 20px -4px rgba(0, 0, 0, 0.6);
+    --shadow: var(--shadow-sm);
+
+    --focus-ring: 0 0 0 3px rgba(192, 132, 252, 0.25);
+    --focus-ring-error: 0 0 0 3px rgba(239, 68, 68, 0.25);
 }
 
 :root[data-theme='light'] {
@@ -149,17 +276,12 @@ p {
     margin: 0;
 }
 
-code,
-.counter {
-    font-family: var(--mono);
-    display: inline-flex;
-    border-radius: 4px;
-    color: var(--text-h);
-}
-
 code {
-    font-size: 15px;
+    font-family: var(--mono);
+    font-size: 14px;
     line-height: 135%;
-    padding: 4px 8px;
+    padding: 3px 6px;
+    border-radius: var(--radius-sm);
+    color: var(--text-h);
     background: var(--code-bg);
 }

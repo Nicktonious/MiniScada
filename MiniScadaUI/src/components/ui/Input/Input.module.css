@@ -1,10 +1,10 @@
 .input {
     width: 100%;
     font-family: inherit;
-    color: var(--text-h, #111827);
-    background-color: var(--bg, #ffffff);
-    border: 1px solid var(--border, #e5e4e7);
-    border-radius: 8px;
+    color: var(--text-h);
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
     box-sizing: border-box;
     transition:
         border-color 0.15s ease,
@@ -12,41 +12,42 @@
 }
 
 .input::placeholder {
-    color: var(--text, #9ca3af);
+    color: var(--text-muted);
     opacity: 0.8;
 }
 
 .input:focus {
     outline: none;
-    border-color: var(--accent, #aa3bff);
-    box-shadow: 0 0 0 3px rgba(170, 59, 255, 0.15);
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
 }
 
 .input:disabled {
     opacity: 0.6;
     cursor: not-allowed;
-    background-color: rgba(0, 0, 0, 0.03);
+    background-color: var(--bg-subtle);
 }
 
 .error {
-    border-color: #ef4444;
+    border-color: var(--status-offline);
 }
 
 .error:focus {
-    border-color: #ef4444;
-    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+    border-color: var(--status-offline);
+    box-shadow: var(--focus-ring-error);
 }
 
 /* Sizes */
 .sizeMd {
     padding: 8px 12px;
     font-size: 13px;
+    border-radius: var(--radius-md);
 }
 
 .sizeSm {
     padding: 5px 8px;
     font-size: 12px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
 }
 
 /* Search input specific */
@@ -60,30 +61,29 @@
 .searchIcon {
     position: absolute;
     left: 10px;
-    color: var(--text, #9ca3af);
-    pointer-events: none;
-    display: inline-flex;
     font-size: 13px;
+    color: var(--text-muted);
+    pointer-events: none;
 }
 
-.searchInputWithIcon {
-    padding-left: 32px;
+.searchInput {
+    padding-left: 32px !important;
 }
 
-.clearBtn {
+.clearButton {
     position: absolute;
     right: 8px;
     background: transparent;
     border: none;
-    color: var(--text, #9ca3af);
+    color: var(--text-muted);
+    font-size: 14px;
     cursor: pointer;
     padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 11px;
+    border-radius: var(--radius-sm);
     line-height: 1;
 }
 
-.clearBtn:hover {
-    color: var(--text-h, #111827);
-    background-color: var(--hover-bg, rgba(0, 0, 0, 0.05));
+.clearButton:hover {
+    color: var(--text-h);
+    background-color: var(--bg-subtle);
 }

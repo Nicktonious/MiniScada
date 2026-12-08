@@ -1,27 +1,41 @@
+import { memo } from 'react';
 import { useTwinStatus, type ITwinTelemetrySummary } from '../hooks/useTwinStatus';
-import type { IDeviceConfig } from '../../../types';
+import type { IChannel, IDeviceConfig } from '../../../types';
 import { TWIN_TYPE_LABELS, type IDigitalTwin } from '../../../types/digitalTwin';
 import { pluralizeRu } from '../../../utils/pluralize';
-import { KebabMenu, StatusBadge, type IKebabMenuItem, type StatusBadgeVariant } from '../../../components/ui';
-import { TwinChannelValue } from './TwinChannelValue';
+import { isDeviceConfigEnabled } from '../../devices/utils/deviceAdapter';
+import { getTwinStatusMeta } from '../../../utils/statusUtils';
+import {
+    ChannelIndicator,
+    KebabMenu,
+    StatusBadge,
+    type IKebabMenuItem,
+} from '../../../components/ui';
 import styles from './TwinCard.module.css';
 
 const PREVIEW_TELEMETRY_LIMIT = 3;
 
-function resolveTwinStatusBadge(summary: ITwinTelemetrySummary): {
-    variant: StatusBadgeVariant;
-    label: string;
-} {
-    if (summary.total === 0) {
-        return { variant: 'disabled', label: 'Нет каналов' };
-    }
-    if (summary.onlineCount === summary.total) {
-        return { variant: 'online', label: 'Online' };
-    }
-    if (summary.onlineCount > 0) {
-        return { variant: 'warning', label: `Частично ${summary.onlineCount}/${summary.total}` };
-    }
-    return { variant: 'offline', label: 'Offline' };
+interface TwinChannelValueProps {
+    readonly deviceConfig?: IDeviceConfig;
+    readonly channelConfig?: IChannel;
+    readonly label: string;
+}
+
+function TwinChannelValue({ deviceConfig, channelConfig, label }: TwinChannelValueProps) {
+    const isConfigEnabled = Boolean(deviceConfig && isDeviceConfigEnabled(deviceConfig));
+
+    return (
+        <span className={styles.channelValue}>
+            <ChannelIndicator
+                channel={channelConfig}
+                isConfigEnabled={isConfigEnabled}
+                label={label}
+                showLabel={false}
+                showStatusText
+                showOfflineBadge
+            />
+        </span>
+    );
 }
 
 export interface TwinCardProps {
@@ -43,7 +57,7 @@ export function TwinCard({
     onDeleteTwin,
 }: TwinCardProps) {
     const statusSummary = useTwinStatus(twin, devicesMap);
-    const statusBadge = resolveTwinStatusBadge(statusSummary);
+    const statusBadge = getTwinStatusMeta(statusSummary);
 
     const menuItems: IKebabMenuItem[] = [
         { label: 'Редактировать', onClick: () => onOpenEdit(twin) },
@@ -56,7 +70,6 @@ export function TwinCard({
         },
     ];
 
-    // Потоки DTDL телеметрии датчиков
     const telemetryItems = (twin.telemetry || []).map((t) => ({
         name: t.name,
         label: t.label || t.name,
@@ -139,19 +152,15 @@ export function TwinCard({
                 <StatusBadge
                     variant={statusBadge.variant}
                     label={statusBadge.label}
-                    tooltip={
-                        statusSummary.unresolvedCount > 0
-                            ? `Не найдено каналов: ${statusSummary.unresolvedCount}`
-                            : undefined
-                    }
                 />
+
                 <span className={styles.counts}>
-                    {telemetryCount} {pluralizeRu(telemetryCount, ['поток', 'потока', 'потоков'])} телеметрии ·{' '}
-                    {relationsCount} {pluralizeRu(relationsCount, ['связь', 'связи', 'связей'])}
+                    {telemetryCount} {pluralizeRu(telemetryCount, 'канал', 'канала', 'каналов')}
+                    {relationsCount > 0 && ` · ${relationsCount} связей`}
                 </span>
             </footer>
         </article>
     );
 }
 
-export default TwinCard;
+export default memo(TwinCard);

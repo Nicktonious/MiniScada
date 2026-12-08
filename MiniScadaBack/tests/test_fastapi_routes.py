@@ -236,18 +236,22 @@ class TestFastAPIRoutes(unittest.TestCase):
         self.assertEqual(res_list.status_code, 200)
         self.assertIn("twins", res_list.json())
 
-        # POST /api/twins/import
+        # POST /api/twins/import -> всегда возвращает {"twins": [...]}
         twin_data = {
+            "schema_version": "2.0",
             "twin_id": "twin_01",
             "name": "Twin 1",
+            "dtdl_model_id": "dtmi:miniscada:models:equipment;2",
             "type": "equipment",
-            "properties": {"power": 1500},
-            "channels": [],
-            "relations": [],
+            "telemetry": [],
+            "properties": {"desired": {}, "reported": {}},
+            "components": {},
+            "relationships": [],
         }
         res_import = self.client.post("/api/twins/import", json={"twins": [twin_data]})
         self.assertEqual(res_import.status_code, 201)
-        self.assertEqual(res_import.json()["imported"], 1)
+        self.assertIn("twins", res_import.json())
+        self.assertEqual(len(res_import.json()["twins"]), 1)
 
         # GET /api/twins/:id
         res_get_twin = self.client.get("/api/twins/twin_01")
@@ -260,16 +264,18 @@ class TestFastAPIRoutes(unittest.TestCase):
         self.assertIn("nodes", res_graph.json())
         self.assertIn("edges", res_graph.json())
 
-        # PUT /api/twins/:id
+        # PUT /api/twins/:id -> всегда возвращает {"twins": [...]}
         twin_data["name"] = "Updated Twin 1"
         res_put = self.client.put("/api/twins/twin_01", json=twin_data)
         self.assertEqual(res_put.status_code, 200)
-        self.assertEqual(res_put.json()["name"], "Updated Twin 1")
+        self.assertIn("twins", res_put.json())
+        self.assertEqual(res_put.json()["twins"][0]["name"], "Updated Twin 1")
 
-        # DELETE /api/twins/:id
+        # DELETE /api/twins/:id -> всегда возвращает {"twins": [...]}
         res_del = self.client.delete("/api/twins/twin_01")
         self.assertEqual(res_del.status_code, 200)
-        self.assertEqual(res_del.json()["deleted_id"], "twin_01")
+        self.assertIn("twins", res_del.json())
+        self.assertEqual(len(res_del.json()["twins"]), 0)
 
         # GET удаленного двойника -> 404
         res_get_del = self.client.get("/api/twins/twin_01")

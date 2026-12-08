@@ -12,10 +12,8 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from MiniScadaBack.dependencies import get_twin_service
 from MiniScadaBack.domains.twins.models import (
     DigitalTwinConfig,
-    TwinDeleteResponse,
     TwinImportPayload,
-    TwinImportResponse,
-    TwinsListResponse,
+    TwinsResponse,
 )
 from MiniScadaBack.domains.twins.service import DigitalTwinService
 from MiniScadaBack.domains.workspaces.service import (
@@ -28,17 +26,17 @@ router = APIRouter(prefix="/twins", tags=["Digital Twins"])
 
 @router.get(
     "",
-    response_model=TwinsListResponse,
+    response_model=TwinsResponse,
     summary="Получить список цифровых двойников",
     description="Возвращает реестр цифровых двойников активного рабочего пространства.",
 )
-@router.get("/", response_model=TwinsListResponse, include_in_schema=False)
+@router.get("/", response_model=TwinsResponse, include_in_schema=False)
 async def list_twins(
     service: DigitalTwinService = Depends(get_twin_service),
-) -> TwinsListResponse:
+) -> TwinsResponse:
     """Возвращает реестр цифровых двойников активного пространства."""
     twins = await service.list_twins()
-    return TwinsListResponse(twins=twins)
+    return TwinsResponse(twins=twins)
 
 
 @router.get(
@@ -77,10 +75,10 @@ async def get_twin(
 
 @router.post(
     "/import",
-    response_model=TwinImportResponse,
+    response_model=TwinsResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Импортировать пакет цифровых двойников",
-    description="Пакетно сохраняет конфигурации цифровых двойников в активное рабочее пространство.",
+    description="Пакетно сохраняет конфигурации цифровых двойников и возвращает актуальный реестр двойников.",
     responses={
         400: {"description": "Нет активного пространства или ошибка валидации топологии/привязок"}
     },
@@ -89,25 +87,21 @@ async def import_twins(
     payload: TwinImportPayload,
     replace: bool = Query(default=False, description="Заменить существующих двойников вместо дополнения"),
     service: DigitalTwinService = Depends(get_twin_service),
-) -> TwinImportResponse:
-    """Пакетный импорт спецификаций цифровых двойников."""
+) -> TwinsResponse:
+    """Пакетный импорт спецификаций цифровых двойников. Всегда возвращает актуальный список двойников."""
     try:
-        imported_count = await service.import_twins(twins=payload.twins, replace=replace)
+        await service.import_twins(twins=payload.twins, replace=replace)
         all_twins = await service.list_twins()
-        return TwinImportResponse(
-            success=True,
-            imported=imported_count,
-            total=len(all_twins),
-        )
+        return TwinsResponse(twins=all_twins)
     except (NoActiveWorkspaceError, WorkspaceValidationError) as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 @router.put(
     "/{twin_id}",
-    response_model=DigitalTwinConfig,
+    response_model=TwinsResponse,
     summary="Создать или обновить цифровой двойник",
-    description="Сохраняет конфигурацию отдельного цифрового двойника в активное рабочее пространство.",
+    description="Сохраняет конфигурацию отдельного цифрового двойника и возвращает актуальный реестр двойников.",
     responses={
         400: {"description": "Нет активного пространства или ошибка валидации связей"},
     },
@@ -116,20 +110,22 @@ async def save_twin(
     twin_id: str = Path(..., description="Уникальный строковый идентификатор двойника"),
     payload: DigitalTwinConfig = ...,
     service: DigitalTwinService = Depends(get_twin_service),
-) -> DigitalTwinConfig:
-    """Создает или обновляет спецификацию цифрового двойника."""
+) -> TwinsResponse:
+    """Создает или обновляет спецификацию цифрового двойника. Всегда возвращает актуальный список двойников."""
     try:
         payload.twin_id = twin_id
-        return await service.save_twin(payload)
+        await service.save_twin(payload)
+        all_twins = await service.list_twins()
+        return TwinsResponse(twins=all_twins)
     except (NoActiveWorkspaceError, WorkspaceValidationError) as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 @router.delete(
     "/{twin_id}",
-    response_model=TwinDeleteResponse,
+    response_model=TwinsResponse,
     summary="Удалить цифровой двойник",
-    description="Удаляет спецификацию цифрового двойника из активного рабочего пространства.",
+    description="Удаляет спецификацию цифрового двойника и возвращает актуальный реестр двойников.",
     responses={
         400: {"description": "Нет активного пространства"},
         404: {"description": "Цифровой двойник не найден"},
@@ -138,8 +134,8 @@ async def save_twin(
 async def delete_twin(
     twin_id: str = Path(..., description="Уникальный строковый идентификатор удаляемого двойника"),
     service: DigitalTwinService = Depends(get_twin_service),
-) -> TwinDeleteResponse:
-    """Удаляет цифровой двойник из активного пространства."""
+) -> TwinsResponse:
+    """Удаляет цифровой двойник из активного пространства. Всегда возвращает актуальный список двойников."""
     try:
         deleted = await service.delete_twin(twin_id=twin_id)
         if not deleted:
@@ -147,6 +143,7 @@ async def delete_twin(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Цифровой двойник '{twin_id}' не найден в активном пространстве",
             )
-        return TwinDeleteResponse(success=True, deleted_id=twin_id)
+        all_twins = await service.list_twins()
+        return TwinsResponse(twins=all_twins)
     except NoActiveWorkspaceError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
